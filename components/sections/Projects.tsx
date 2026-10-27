@@ -1,0 +1,74 @@
+import { ArrowRight, ExternalLink } from "lucide-react";
+import { Card } from "@/components/ui/Card";
+import { Chip } from "@/components/ui/Chip";
+import { SectionHeader } from "@/components/ui/SectionHeader";
+import { PitchLines } from "@/components/chalk/PitchLines";
+import { chapterById } from "@/content/chapters";
+import { projects } from "@/content/projects";
+
+const chapter = chapterById("projects");
+
+/**
+ * T-043. One card per project.
+ *
+ * "Case study" points at `#project-{slug}`. The hash router already resolves that route; the
+ * panel itself arrives in T-061, so for now the link sets the hash and the router logs it.
+ */
+export default function Projects() {
+  return (
+    <div className="mx-auto max-w-(--container-content) px-4 py-16 md:py-24">
+      <SectionHeader id="projects-heading" label={chapter.label} title={chapter.title} />
+      <ul className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+        {projects.map((project) => (
+          <Card as="li" key={project.slug} className="group flex flex-col p-0">
+            {/* Board-blue thumbnail with chalk lines, rather than a screenshot (section 6). */}
+            <div className="relative flex h-40 items-center justify-center overflow-hidden rounded-t-(--radius-card) bg-board">
+              <PitchLines size={320} className="opacity-70" />
+              <p className="absolute bottom-3 left-4 font-chalk text-chalk text-gold">
+                {project.type}
+              </p>
+            </div>
+
+            <div className="flex flex-1 flex-col p-5">
+              <h3 className="font-display text-h3 font-semibold md:text-h3-lg">{project.title}</h3>
+              <p className="mt-2 text-body text-muted">{project.summary}</p>
+
+              <ul className="mt-4 flex flex-wrap gap-2">
+                {project.stack.map((tech) => (
+                  <li key={tech}>
+                    <Chip>{tech}</Chip>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="mt-auto flex items-center gap-4 pt-5">
+                {/* TODO(T-061): the project panel opens from this hash. */}
+                <a
+                  href={`#project-${project.slug}`}
+                  className="inline-flex items-center gap-1.5 text-ui font-semibold hover:text-gold"
+                >
+                  Case study
+                  <ArrowRight
+                    aria-hidden="true"
+                    className="h-4 w-4 transition-transform group-hover:translate-x-1"
+                  />
+                  <span className="sr-only">for {project.title}</span>
+                </a>
+                <a
+                  href={project.repoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-ui font-semibold text-muted hover:text-gold"
+                >
+                  GitHub
+                  <ExternalLink aria-hidden="true" className="h-3.5 w-3.5" />
+                  <span className="sr-only">repository for {project.title}</span>
+                </a>
+              </div>
+            </div>
+          </Card>
+        ))}
+      </ul>
+    </div>
+  );
+}

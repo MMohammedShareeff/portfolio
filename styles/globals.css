@@ -1,0 +1,213 @@
+@import "tailwindcss";
+
+@source "../app";
+@source "../components";
+@source "../content";
+@source "../lib";
+
+/* next-themes puts a class on <html> (CLAUDE.md section 10), so the dark variant has to follow
+   that class rather than the operating system media query. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Design tokens: CLAUDE.md section 5. Never hard-code a hex value in a component. */
+:root {
+  --page: #f4f8fd;
+  --surface: #ffffff;
+  --line: #d3e1f2;
+  --board: #1b4f95;
+  --navy: #0b2545;
+  --ink: #0b2545;
+  --muted: #4d6588;
+  --tint: #ddeaf8;
+  --gold: #ffc93c;
+  --on-gold: #3a2a00;
+  --chalk: rgba(255, 255, 255, 0.28);
+  --success: #1f9d6b;
+  --danger: #d64545;
+  /* Text on the board bands is always white or this (CLAUDE.md section 5). */
+  --on-board: #dcebff;
+  color-scheme: light;
+}
+
+.dark {
+  --page: #06142a;
+  --surface: #0e2547;
+  --line: #1d3c68;
+  --board: #0f3466;
+  --navy: #081d38;
+  --ink: #e9f2ff;
+  --muted: #9bb5d8;
+  --tint: #12305a;
+  --gold: #ffc93c;
+  --on-gold: #3a2a00;
+  --chalk: rgba(220, 235, 255, 0.18);
+  --success: #3fd09a;
+  --danger: #ff7a7a;
+  --on-board: #dcebff;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-line: var(--line);
+  --color-board: var(--board);
+  --color-navy: var(--navy);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-tint: var(--tint);
+  --color-gold: var(--gold);
+  --color-on-gold: var(--on-gold);
+  --color-chalk: var(--chalk);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+  --color-on-board: var(--on-board);
+
+  --font-display: var(--font-sora), ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-chalk: var(--font-caveat), ui-sans-serif, cursive;
+
+  /* Type scale: CLAUDE.md section 5. The plain token is the mobile size, -lg the desktop one. */
+  --text-display: 2.375rem;
+  --text-display--line-height: 1.05;
+  --text-display--letter-spacing: -0.02em;
+  --text-display-lg: 4rem;
+  --text-display-lg--line-height: 1.02;
+  --text-display-lg--letter-spacing: -0.02em;
+
+  --text-h2: 1.75rem;
+  --text-h2--line-height: 1.15;
+  --text-h2-lg: 2.25rem;
+  --text-h2-lg--line-height: 1.12;
+
+  --text-h3: 1.0625rem;
+  --text-h3--line-height: 1.3;
+  --text-h3-lg: 1.125rem;
+  --text-h3-lg--line-height: 1.3;
+
+  --text-body: 1rem;
+  --text-body--line-height: 1.6;
+  --text-body-lg: 1.0625rem;
+  --text-body-lg--line-height: 1.6;
+
+  --text-ui: 0.8125rem;
+  --text-ui--line-height: 1.4;
+  --text-ui-lg: 0.875rem;
+  --text-ui-lg--line-height: 1.4;
+
+  --text-chalk: 1.375rem;
+  --text-chalk--line-height: 1.2;
+  --text-chalk-lg: 1.5rem;
+  --text-chalk-lg--line-height: 1.2;
+
+  --radius-card: 15px;
+  --container-content: 1200px;
+  /* Running text stays at roughly 65 characters (CLAUDE.md section 5). */
+  --container-prose: 65ch;
+}
+
+@layer base {
+  /* Nav and progress bar links smooth-scroll to their chapter (CLAUDE.md decision D5).
+     The reduced-motion block at the end of this file turns this back to auto. */
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--page);
+    color: var(--ink);
+    font-family: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+    font-size: var(--text-body);
+    line-height: 1.6;
+  }
+
+  @media (width >= 48rem) {
+    body {
+      font-size: var(--text-body-lg);
+    }
+  }
+
+  /* Gold focus ring, 2px offset: CLAUDE.md section 13. */
+  :focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+  }
+}
+
+/* The hero load sequence (CLAUDE.md section 9). Done in CSS rather than JavaScript so the hero
+   is still readable if the JavaScript fails: without CSS there is no animation and no opacity,
+   and the reduced-motion block at the end of this file collapses the duration to nothing. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ring-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94) rotate(-6deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@layer components {
+  .animate-rise {
+    animation: rise 0.5s both ease-out;
+  }
+
+  .animate-ring-in {
+    animation: ring-in 0.6s both ease-out;
+  }
+
+  /* The chapter progress bar scrolls sideways when it does not fit, but the scrollbar itself
+     would add a second grey line right under the nav, so it is hidden. */
+  .no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* The theme toggle's short "floodlight" fade: CLAUDE.md section 9. */
+  .theme-fade,
+  .theme-fade * {
+    transition:
+      background-color 200ms ease,
+      border-color 200ms ease,
+      color 200ms ease,
+      fill 200ms ease,
+      stroke 200ms ease;
+  }
+}
+
+/* CLAUDE.md section 9: show final states, drop scroll-linked drawing and reveals. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

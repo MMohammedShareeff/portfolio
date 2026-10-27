@@ -1,0 +1,8 @@
+.next
+node_modules
+pnpm-lock.yaml
+mockups
+public
+next-env.d.ts
+CLAUDE.MD
+TICKETS.MD
