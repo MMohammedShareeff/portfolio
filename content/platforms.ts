@@ -25,6 +25,9 @@ function staticStats(
     handle,
     updatedAt: "2026-10-01T00:00:00.000Z",
     ok: false,
+    // Step 3 of the chain, and the card says so: a stand-in number never wears a timestamp as if
+    // it had been fetched (T-075, CLAUDE.md section 11).
+    source: "static",
     ...data,
   };
 }

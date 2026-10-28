@@ -1,6 +1,7 @@
 import { ArrowRight, Crown, Goal, Palette, Puzzle } from "lucide-react";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { PanelLink } from "@/components/ui/PanelLink";
+import { ChalkDart } from "@/components/chalk/ChalkDart";
 import { PitchLines } from "@/components/chalk/PitchLines";
 import { chapterById } from "@/content/chapters";
 import { rooms, type Room } from "@/content/rooms";
@@ -39,7 +40,7 @@ export default function TrainingGround() {
                 <PanelLink
                   panel="room"
                   hash={`#room-${room.id}`}
-                  className="group flex h-full flex-col rounded-(--radius-card) border border-on-board/25 p-5 transition-[transform,border-color] hover:border-gold motion-safe:duration-200 motion-safe:hover:-translate-y-[3px]"
+                  className="card-lift group flex h-full flex-col rounded-(--radius-card) border border-on-board/25 p-5"
                 >
                   <span className="w-fit rounded-xl bg-on-board/10 p-2.5">
                     <Icon aria-hidden="true" className="h-5 w-5" />
@@ -58,7 +59,12 @@ export default function TrainingGround() {
                     Enter room
                     <ArrowRight
                       aria-hidden="true"
-                      className="h-4 w-4 transition-transform group-hover:translate-x-1"
+                      className="h-4 w-4 transition-transform motion-safe:group-hover:translate-x-1"
+                    />
+                    {/* `chalk` rather than `line`: this card is on the board band. */}
+                    <ChalkDart
+                      tone="chalk"
+                      className="opacity-0 transition-opacity group-hover:opacity-100"
                     />
                     <span className="sr-only">{room.title}</span>
                   </span>

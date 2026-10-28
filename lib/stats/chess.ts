@@ -1,4 +1,4 @@
-import type { PlatformStats } from "./types";
+import type { RawPlatformStats } from "./types";
 
 /**
  * lichess and chess.com (T-074, CLAUDE.md section 11). Both are public and need no key.
@@ -16,7 +16,7 @@ export function normalizeLichess(
   handle: string,
   perfs: Record<string, LichessPerf> | undefined,
   now = new Date(),
-): PlatformStats {
+): RawPlatformStats {
   const pick = (name: string) => perfs?.[name]?.rating;
 
   const ratings = {
@@ -41,7 +41,7 @@ export function normalizeLichess(
   };
 }
 
-export async function fetchLichess(handle: string): Promise<PlatformStats> {
+export async function fetchLichess(handle: string): Promise<RawPlatformStats> {
   const response = await fetch(`https://lichess.org/api/user/${encodeURIComponent(handle)}`, {
     headers: { accept: "application/json" },
     next: { revalidate: 3600 },
@@ -63,7 +63,7 @@ export function normalizeChessCom(
   handle: string,
   stats: Record<string, ChessComEntry | undefined> | undefined,
   now = new Date(),
-): PlatformStats {
+): RawPlatformStats {
   const pick = (key: string) => stats?.[key]?.last?.rating;
 
   const ratings = {
@@ -87,7 +87,7 @@ export function normalizeChessCom(
   };
 }
 
-export async function fetchChessCom(handle: string): Promise<PlatformStats> {
+export async function fetchChessCom(handle: string): Promise<RawPlatformStats> {
   const response = await fetch(
     `https://api.chess.com/pub/player/${encodeURIComponent(handle.toLowerCase())}/stats`,
     { headers: { accept: "application/json" }, next: { revalidate: 3600 } },

@@ -1,25 +1,42 @@
 "use client";
 
 import { Crown } from "lucide-react";
-import { platforms } from "@/content/platforms";
+import { platforms, type PlatformId } from "@/content/platforms";
 import type { Room } from "@/content/rooms";
+import { StatsFreshness } from "@/components/ui/StatsFreshness";
+import { useLiveStats } from "@/lib/useLiveStats";
 
 /**
  * The Chess room's twist (T-064, CLAUDE.md section 7): a checkered corner, rating badges and the
  * games worth keeping.
  *
  * **The ratings live in `content/platforms.ts`, not here**, which is the same place the competitive
- * programming chapter reads from, so a rating is only ever written down once. They are the static
- * fallbacks today and the card says so; T-074 makes them live and D11 puts the chess ratings in
- * this room rather than in chapter 4.
+ * programming chapter reads from, so a rating is only ever written down once. Those values are the
+ * starting point; T-075 asks the cached proxy for the live ones as soon as the room opens, and each
+ * badge says which it is showing. D11 puts the chess ratings in this room rather than in chapter 4.
+ *
+ * The fetch runs on mount with no visibility check, unlike chapter 4: the panel is dynamically
+ * imported and only mounts when somebody opens the room, so opening it *is* the signal.
+ *
+ * A live response also carries every speed, not just the rapid headline, so the badge grows a row
+ * of blitz, bullet and puzzle ratings when they exist. The static fallbacks have only one number,
+ * so nothing appears there until a real handle answers.
  *
  * The checkerboard is a CSS gradient rather than 64 elements: it is decoration, and decoration
  * should not cost a hundred DOM nodes.
  */
-const CHESS_PLATFORMS = ["lichess", "chesscom"] as const;
+const CHESS_PLATFORMS: readonly PlatformId[] = ["lichess", "chesscom"];
+
+/** The speeds a badge shows under the headline, in the order a chess site lists them. */
+const SPEEDS = [
+  ["blitz", "Blitz"],
+  ["bullet", "Bullet"],
+  ["puzzles", "Puzzles"],
+] as const;
 
 export function ChessRoom({ room }: { room: Room }) {
   const chess = room.chess;
+  const { stats, loading } = useLiveStats(CHESS_PLATFORMS, true);
   if (!chess) return null;
 
   return (
@@ -46,9 +63,21 @@ export function ChessRoom({ room }: { room: Room }) {
           <h4 className="font-display text-h3 font-semibold">Ratings</h4>
         </div>
 
+        {/* One announcement for the pair, and it says how the check ended rather than leaving a
+            screen reader on "Checking…" forever. */}
+        <p role="status" className="sr-only">
+          {loading
+            ? "Checking the live chess ratings."
+            : Object.keys(stats).length > 0
+              ? "Chess ratings updated."
+              : ""}
+        </p>
+
         <ul className="relative mt-4 flex flex-wrap gap-3">
           {CHESS_PLATFORMS.map((id) => {
             const platform = platforms[id];
+            const live = stats[id] ?? platform.fallback;
+            const speeds = SPEEDS.filter(([key]) => typeof live.ratings?.[key] === "number");
             return (
               <li
                 key={id}
@@ -56,13 +85,30 @@ export function ChessRoom({ room }: { room: Room }) {
               >
                 <p className="text-ui font-semibold text-on-board/70">{platform.label}</p>
                 <p className="mt-0.5 font-display text-h2 font-bold tabular-nums">
-                  {platform.fallback.rating ?? "—"}
+                  {live.rating ?? "—"}
                 </p>
+                {typeof live.ratings?.rapid === "number" ? (
+                  <p className="text-ui text-on-board/70">Rapid</p>
+                ) : null}
+                {speeds.length > 0 ? (
+                  <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
+                    {speeds.map(([key, label]) => (
+                      <li key={key} className="text-ui text-on-board/70">
+                        {label}{" "}
+                        <span className="font-semibold text-on-board tabular-nums">
+                          {live.ratings?.[key]}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                {/* The same honesty as chapter 4: a number that is not live gets no "Live" dot. */}
+                <StatsFreshness stats={live} loading={loading} className="mt-2 text-on-board/70" />
                 <a
                   href={platform.profileUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-1 inline-block text-ui font-semibold text-gold hover:underline"
+                  className="mt-1 block text-ui font-semibold text-gold hover:underline"
                 >
                   {platform.handle}
                 </a>
@@ -70,11 +116,6 @@ export function ChessRoom({ room }: { room: Room }) {
             );
           })}
         </ul>
-
-        {/* The same honesty as chapter 4: a number that is not live does not get a "Live" dot. */}
-        <p className="relative mt-3 text-ui text-on-board/70">
-          Static sample data until the live chess call lands (T-074).
-        </p>
 
         <p className="relative mt-5 max-w-(--container-prose) text-body text-on-board/90">
           <span className="font-semibold">Working on:</span> {chess.working}

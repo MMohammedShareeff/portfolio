@@ -1,12 +1,17 @@
 import { SectionHeader } from "@/components/ui/SectionHeader";
-import { StatTile } from "@/components/ui/StatTile";
+import { HeadlineStats } from "./about/HeadlineStats";
 import { chapterById } from "@/content/chapters";
 import { profile } from "@/content/profile";
 import { headlineStats } from "@/content/stats";
 
 const chapter = chapterById("about");
 
-/** T-041. About paragraph plus the 2x2 grid of stat tiles (CLAUDE.md section 6). */
+/**
+ * T-041. About paragraph plus the 2x2 grid of stat tiles (CLAUDE.md section 6).
+ *
+ * The paragraphs stay server-rendered; the tiles are a client component because two of the four
+ * are a platform's live number, which chapter 4 also shows (T-076).
+ */
 export default function About() {
   return (
     <div className="mx-auto max-w-(--container-content) px-4 py-16 md:py-24">
@@ -19,13 +24,7 @@ export default function About() {
             </p>
           ))}
         </div>
-        <ul className="grid grid-cols-2 gap-4">
-          {headlineStats.map((stat) => (
-            <li key={stat.id}>
-              <StatTile value={stat.value} label={stat.label} />
-            </li>
-          ))}
-        </ul>
+        <HeadlineStats stats={headlineStats} />
       </div>
     </div>
   );

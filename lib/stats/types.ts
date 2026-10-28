@@ -1,3 +1,13 @@
+/**
+ * Where a `PlatformStats` value came from (T-075).
+ *
+ * `ok` says "this is live", but it cannot tell the two failure cases apart, and the UI has to:
+ * a number this server fetched twenty minutes ago is worth showing with a timestamp, while the
+ * static value in `content/platforms.ts` is a stand-in that must say so rather than wear a date it
+ * did not earn (CLAUDE.md section 11: nothing on the site is a made-up number).
+ */
+export type StatsSource = "live" | "cached" | "static";
+
 /** Normalized shape returned by every stats route (CLAUDE.md section 11). */
 export type PlatformStats = {
   platform: string;
@@ -23,4 +33,13 @@ export type PlatformStats = {
    * static fallback (CLAUDE.md section 11).
    */
   ok: boolean;
+  /** Which of the three links in the fallback chain answered (T-075). */
+  source: StatsSource;
 };
+
+/**
+ * What an adapter returns. An adapter only ever speaks for the platform it just called, so it is
+ * live by definition and does not carry `source`; the chain in `index.ts` stamps that on, which is
+ * the only place that knows which link answered.
+ */
+export type RawPlatformStats = Omit<PlatformStats, "source">;

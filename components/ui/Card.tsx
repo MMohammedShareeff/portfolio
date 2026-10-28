@@ -20,8 +20,9 @@ export function Card({
     <Tag
       className={cn(
         "rounded-(--radius-card) border border-line bg-surface p-5",
-        interactive &&
-          "hover:border-gold motion-safe:transition-[transform,border-color] motion-safe:duration-200 motion-safe:hover:-translate-y-[3px]",
+        // The hover itself is one CSS class (globals.css), shared with the cards that cannot use
+        // this component because they sit on the board band.
+        interactive && "card-lift",
         className,
       )}
     >

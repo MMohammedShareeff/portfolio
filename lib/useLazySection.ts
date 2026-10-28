@@ -16,11 +16,13 @@ import { useEffect, useRef, useState } from "react";
  * A deferred section also mounts immediately when the page's hash points at it, or when a menu
  * jump asks for it by name, so a link never lands on a skeleton (T-031).
  */
-export function useLazySection(
+export function useLazySection<T extends HTMLElement = HTMLElement>(
   id: string,
   { defer = false, onVisible }: { defer?: boolean; onVisible?: () => void } = {},
 ) {
-  const ref = useRef<HTMLElement>(null);
+  // Generic so a caller can attach the ref to whatever element it already has: the chapter
+  // wrapper is a <section>, but the live-stats block inside chapter 4 is a <div> (T-075).
+  const ref = useRef<T>(null);
   const [mounted, setMounted] = useState(false);
   const onVisibleRef = useRef(onVisible);
   const firedRef = useRef(false);

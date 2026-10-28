@@ -41,6 +41,8 @@ This file is the source of truth for building this portfolio. Read it fully befo
 | D27 | Hosted studio           | The studio is **deployed**, behind sign-in restricted to one address (`ADMIN_EMAIL`), and writes to Neon rather than to files. So a project, certificate, post, tag or toolkit card can be added from any device, and is live immediately with no redeploy. The local file-based studio stays for development (section 19). |
 | D28 | Email sending           | **Resend** if and when something has to send mail. With no contact form (D26) nothing does yet; the first use will be the admin sign-in code, if that is chosen over Google sign-in. No key is needed until then. |
 | D29 | Case studies            | **A case study is fields, not an MDX file.** The problem, the plan's steps, the key plays, the results and what was learned are all part of the `projects` collection, so a whole case study is written in the studio. Per-project MDX is retired: the studio can write JSON but cannot create a source file, and on Vercel it cannot write files at all (D25, D27), so an MDX case study could never be added without a commit, which is what D23 rules out. |
+| D30 | Live stats in the UI    | **The numbers refresh in place; there is no skeleton over them.** A chapter is server-rendered with the last known numbers, so replacing them with grey blocks while a fetch runs would hide readable content, shift the layout and show less than it replaced. The loading state is the freshness line ("Checking…"), and `source` on each response decides what the card then claims: "Live · updated 2h ago", "Last updated 2h ago" or "Static sample data". Revises section 8 point 6. |
+| D31 | Section reveal          | **Scroll-linked CSS, not a one-shot.** `.reveal` in `globals.css`, applied by `LazySection`, animates the same 16px rise the hero uses, driven by a view timeline. Firing exactly once would need an `IntersectionObserver` setting `opacity: 0` on eight chapters of real content from a client component, which section 9 forbids. Unsupported browsers show every chapter at rest. The card hover is one class, `.card-lift`, shared by all four kinds of card. |
 
 ## 3. Tech stack
 
@@ -165,7 +167,7 @@ Each chapter has a `SectionHeader`: a Caveat label (e.g. "Chapter 3 · set piece
 | 1   | `about`    | Chapter 1 · kick-off / **Who I am**                                | About paragraph, plus a 2×2 grid of stat tiles: Projects, Problems solved, Contest rating, Awards.                                                                                                                                                                                                                                                                                                                                                                 |
 | 2   | `toolkit`  | Chapter 2 · the squad / **My toolkit**                             | 4 cards (Languages, Frameworks, Data and tools, Design), each with an icon tile and skill chips.                                                                                                                                                                                                                                                                                                                                                                   |
 | 3   | `projects` | Chapter 3 · set pieces / **Featured projects**                     | 3–4 cards, each with a board-blue thumbnail with chalk lines, a Caveat type label, title, one-line description, tech chips, and "Case study →" (opens `ProjectPanel`) and "GitHub" links.                                                                                                                                                                                                                                                                          |
-| 4   | `cp`       | Chapter 4 · match fitness / **Competitive programming**            | Live stat cards: Codeforces (rating, rank, rating line chart), LeetCode (easy/medium/hard ring), chess is **not** here, GitHub heatmap. Each card has a "Live" dot and "updated Xh ago". Below: a contest results table styled like a judge (Contest, Rank, Solved, Δ rating in green/red), plus "favourite topics" chips.                                                                                                                                         |
+| 4   | `cp`       | Chapter 4 · match fitness / **Competitive programming**            | Live stat cards: Codeforces (rating, rank, rating line chart), LeetCode (easy/medium/hard ring), chess is **not** here, GitHub heatmap. Each card has a "Live" dot and "updated Xh ago". Below: a contest results table styled like a judge (Contest, Rank, Rating, Δ rating in green/red), showing the last 8 contests, plus "favourite topics" chips.                                                                                                                                         |
 | 5   | `journey`  | Chapter 5 · the route / **Journey**                                | A horizontal timeline (vertical on mobile) joined by a dashed chalk line. Education, experience, activities and volunteering cards, each with a year in Caveat, title, place and type tag.                                                                                                                                                                                                                                                                         |
 | 6   | `moments`  | Chapter 6 · silverware / **Certificates, achievements and awards** | Subtitle (exact wording): _"It's not about the certificates themselves. It's about the moments, the memories, and the skills I gained along the way."_ 3–4 moment cards joined by a chalk line (see section 7). "See all moments →" opens `MomentsPanel`.                                                                                                                                                                                                          |
 | 7   | `training` | Chapter 7 · beyond the code / **Training ground** (board band)     | 4 room cards (Football, Chess, Puzzles, Design and multimedia), each with an icon, a one-liner, a key stat and "Enter room →" (opens `RoomPanel`). Below: 3 latest-post mini cards.                                                                                                                                                                                                                                                                                |
@@ -310,21 +312,43 @@ One viewer for the CV, certificates, moment photos and gallery images.
 3. **Anchor jumps:** when the user clicks a nav link to a section that hasn't loaded yet, preload it, then scroll to its anchor after mount.
 4. **Panels** (project, room, moments) **and the Document viewer** (including `react-pdf` and its worker) are dynamically imported **on first open**. Prefetch them on hover or focus of their trigger. Thumbnails load lazily, and full PDFs and full-resolution images are fetched only when the viewer opens.
 5. **Images:** use `next/image` everywhere with `loading="lazy"` (the default), explicit `sizes`, and blur placeholders. Moment photos and gallery images must be AVIF/WebP and at most 1600px wide.
-6. **Live stats:** fetch only when `#cp` (or a room panel) becomes visible. Show skeleton cards until then.
+6. **Live stats:** fetch only when a section that shows them becomes visible — `#about`, `#cp` or
+   a room panel — and **refresh the numbers in place** (D30). The card is server-rendered with the
+   last known value, so the loading state is the freshness line reading "Checking…", not a skeleton
+   over a number somebody can already read. A skeleton is still right where there is genuinely
+   nothing yet. The answers live in one small store (`lib/useLiveStats.ts`), so a platform is
+   **asked at most once per page load** however many sections want it, and two chapters showing the
+   same figure can never show two different values.
 7. **Heavy libraries** (charts, lightbox) are imported only inside the components that use them.
 
 ## 9. Motion
 
-- **Section reveal:** fade and translate 16px upward over 0.5s, once, when the section enters view. Content must already be readable at rest. Never leave anything at `opacity: 0` if JavaScript fails.
+- **Section reveal:** fade and translate 16px upward as the section enters view, **scroll-linked, in
+  CSS** (`.reveal` in `globals.css`, applied by `LazySection`). Content must already be readable at
+  rest. Never leave anything at `opacity: 0` if JavaScript fails.
+  - D31: it is scroll-linked rather than 0.5s-once, because once needs JavaScript. An
+    `IntersectionObserver` reveal has to start the content at `opacity: 0` from a client component,
+    which this bullet forbids more firmly than it asks for "once"; a view timeline has no duration
+    and cannot get stuck part-way, since progress is a pure function of scroll position. A browser
+    without scroll-driven animations shows every chapter at rest, which is the behaviour we want
+    anyway. The cost is that scrolling back down past a chapter replays its entrance.
   - The one exception is the scroll-driven `ChapterConnector`, whose whole point is to appear and disappear. It is
     `aria-hidden`, carries no information that is not in the heading right after it, and renders at `opacity: 0`
     before its gap is reached. Without JavaScript it simply never appears, and no content is lost.
 - **Hero load sequence (one orchestrated moment):** the photo ring draws in, then the name, title and tagline appear in a stagger, then the chalk arrows draw. Total length 1.2s or less.
 - **Chalk connectors** are scroll-linked (see section 7).
-- **Cards:** on hover they lift 3px, the border turns gold and a small chalk arrow appears beside "Case study →".
+- **Cards:** on hover they lift 3px, the border turns gold and a small chalk arrow (`ChalkDart`)
+  appears beside "Case study →" and "Enter room →". The hover is **one CSS class**, `.card-lift`,
+  because four cards need it and only one of them can use `<Card>`: the room cards and the moment
+  cards sit on backgrounds where Card's surface and border tokens disappear. Never hand-copy it into
+  a Tailwind string again.
 - **Chapter menu:** the chapter you are currently in is marked gold, from `useActiveChapter`.
 - **Theme toggle:** a short "floodlight" fade between themes, 200ms.
-- **`prefers-reduced-motion`:** turn off scroll-linked drawing and reveals, show the final states, and keep only simple opacity hovers.
+- **`prefers-reduced-motion`:** turn off scroll-linked drawing and reveals, show the final states,
+  and keep only simple opacity hovers. **Collapsing a duration is not the same as removing a
+  movement:** the global block in `globals.css` shortens every animation and transition to 0.01ms,
+  which stops a slide from being seen but still leaves the element 3px higher at the end, so
+  anything that *moves* needs its own `transform: none` under the reduce query, as `.card-lift` has.
 
 ## 10. Theme (light and dark)
 
@@ -363,8 +387,16 @@ type PlatformStats = {
   repos?: number;
   updatedAt: string;
   ok: boolean;
+  /** Which link in the fallback chain answered: what the card is allowed to claim. */
+  source: "live" | "cached" | "static";
 };
 ```
+
+`source` was added when the cards were wired up (T-075). `ok` cannot tell the two failure cases
+apart, and the wording has to: a value this server fetched twenty minutes ago deserves "Last updated
+20m ago", while the static stand-in must say "Static sample data" rather than wear a timestamp
+somebody typed. Only `lib/stats/index.ts` sets it, because only the chain knows which link answered,
+so an adapter returns `RawPlatformStats`, the same type without that field.
 
 `ratings`, `calendar` and `repos` were added when the adapters were built (T-071 – T-074): the
 chess ratings and the GitHub heatmap had nowhere to live in the original shape, even though this
@@ -735,3 +767,7 @@ No registrar, no DNS provider, no payment method anywhere in that list.
 | 2026-10-27 | D28: **Resend** is the email service if anything ever needs to send. Nothing does yet, now that there is no contact form, so no key is configured; the first likely use is an emailed sign-in code if that is preferred to Google. |
 | 2026-10-27 | Anything that reads as a fixed set of *parts* of a section becomes data rather than a union in the code: the rooms (which are also the post tags), and in time the moment types, journey types and social kinds. The toolkit already worked this way, which is why a fifth card needs no code. A post also gains a cover image, a description and a full body so each one can be read in place. Recorded in section 19, ticketed as T-134 and T-135. |
 | 2026-10-27 | D29: **a case study is fields, not an MDX file.** T-061 could not be built as specified: the panel was supposed to render `content/projects/{slug}.mdx`, but a bundled MDX import has to be registered in code, the studio can only write JSON, and on Vercel it cannot write files at all, so every new project would have needed a commit to get a case study. That is exactly what D23 exists to prevent. The `projects` collection therefore gained `role`, `timeline`, `team`, `problem[]`, `plan[{title,detail}]`, `plays[{title,detail}]`, `learned[]` and `gallery[]`, the three placeholder `.mdx` files were retired with their prose moved into the JSON, and the studio gained an `images` field kind for ordered galleries. Section 7's list of sections is unchanged: it always described fields rather than prose. Revises section 3, section 4, section 7 and section 19, and supersedes T-043's note about deriving `projects.ts` from the MDX frontmatter, which would have pointed the dependency the wrong way. |
+| 2026-10-28 | D30: **live stats refresh in place.** Section 8 asked for skeleton cards until the fetch returns, which would have replaced three cards of readable, server-rendered numbers with grey blocks on the way past, for no gain: the same reasoning as D20. The loading state is the freshness line instead. `PlatformStats` gained `source` (`live`, `cached` or `static`) in the same change, because `ok: false` covers both "the platform is down, here is what we last saw" and "nothing has ever answered, this number is a stand-in", and those two must not read the same on the card. |
+| 2026-10-28 | The chapter 4 contest table **drops the "Solved" column** and shows the **last 8 contests**. Codeforces's `user.rating` gives rank and ratings per contest but not problems solved, and getting that would mean pulling every submission the account has ever made and grouping it, which is a lot of requests for one column. The row limit came out of testing against a real handle: `tourist` has 310 rated contests, and the table had no cap. The rating chart still draws the whole history, where all of it is the point. |
+| 2026-10-28 | Chapter 1's two platform tiles read the live figures too (T-076), which moved the live-stats fetch from "one chapter asks" to a small shared store: a platform is asked once per page load whoever wants it. They had been deriving "Problems solved" and "Contest rating" from the static fallbacks, so the moment chapter 4 went live the same two numbers sat on one page with different values. The tiles carry **no** freshness marker, unlike the stats cards: a summary tile claims nothing about its own age, and four dots and four timestamps would bury the four numbers. Revises section 8 point 6. |
+| 2026-10-28 | D31: **the section reveal is scroll-linked CSS, not a one-shot** (T-090). Section 9 asked for 16px over 0.5s, once, and also forbade ever leaving content at `opacity: 0` if JavaScript fails. Those two cannot both hold: firing exactly once needs an `IntersectionObserver`, which means a client component setting `opacity: 0` on eight chapters of real content. A view timeline needs no JavaScript at all, cannot get stuck part-way because progress is a pure function of scroll position, and degrades to no animation where it is unsupported. The trade is that scrolling back down past a chapter replays its entrance. The same ticket collapsed four hand-copied card hovers into one `.card-lift` class and added `ChalkDart`, a server-rendered chalk flourish, because `ChalkArrow` is a Framer Motion client component and a decoration on every card must not pull an animation library into the page. |

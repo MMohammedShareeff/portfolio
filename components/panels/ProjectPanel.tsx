@@ -59,7 +59,7 @@ export default function ProjectPanel({
             {next.title}
             <ArrowRight
               aria-hidden="true"
-              className="h-4 w-4 transition-transform group-hover:translate-x-1"
+              className="h-4 w-4 transition-transform motion-safe:group-hover:translate-x-1"
             />
           </button>
         ) : null

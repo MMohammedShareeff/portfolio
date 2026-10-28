@@ -1,4 +1,4 @@
-import type { PlatformStats } from "./types";
+import type { RawPlatformStats } from "./types";
 
 /**
  * Codeforces (T-071, CLAUDE.md section 11). The official API, two calls:
@@ -31,7 +31,7 @@ export function normalizeCodeforces(
   user: CodeforcesUser | undefined,
   contests: CodeforcesContest[] | undefined,
   now = new Date(),
-): PlatformStats {
+): RawPlatformStats {
   const history = (contests ?? [])
     .filter((contest) => typeof contest.newRating === "number")
     .map((contest) => ({
@@ -64,7 +64,7 @@ export function normalizeCodeforces(
   };
 }
 
-export async function fetchCodeforces(handle: string): Promise<PlatformStats> {
+export async function fetchCodeforces(handle: string): Promise<RawPlatformStats> {
   const [info, rating] = await Promise.all([
     fetchJson(`https://codeforces.com/api/user.info?handles=${encodeURIComponent(handle)}`),
     fetchJson(`https://codeforces.com/api/user.rating?handle=${encodeURIComponent(handle)}`),

@@ -4,7 +4,7 @@ import { fetchLeetCode } from "./leetcode";
 import { fetchGitHub } from "./github";
 import { fetchChessCom, fetchLichess } from "./chess";
 import { hasUsableStats } from "./usable";
-import type { PlatformStats } from "./types";
+import type { PlatformStats, RawPlatformStats } from "./types";
 
 export { hasUsableStats };
 
@@ -22,8 +22,11 @@ export { hasUsableStats };
  * The memory cache is per server instance and is lost on a cold start, which is fine: step 3 is
  * always there, and step 1 refills it. It exists so that one platform failing for ten minutes does
  * not drag a card back to numbers from October.
+ *
+ * Each step stamps `source` (T-075), because this is the only place that knows which one answered,
+ * and the card's wording depends on it: "Live", "last updated …" or "static sample data".
  */
-const fetchers: Record<PlatformId, (handle: string) => Promise<PlatformStats>> = {
+const fetchers: Record<PlatformId, (handle: string) => Promise<RawPlatformStats>> = {
   codeforces: fetchCodeforces,
   leetcode: fetchLeetCode,
   lichess: fetchLichess,
@@ -31,7 +34,7 @@ const fetchers: Record<PlatformId, (handle: string) => Promise<PlatformStats>> =
   github: fetchGitHub,
 };
 
-const lastGood = new Map<PlatformId, PlatformStats>();
+const lastGood = new Map<PlatformId, RawPlatformStats>();
 
 export function isPlatformId(value: string): value is PlatformId {
   return Object.hasOwn(platforms, value);
@@ -46,14 +49,14 @@ export async function getStats(id: PlatformId): Promise<PlatformStats> {
       throw new Error(`${id} answered but carried no usable numbers for “${config.handle}”`);
     }
     lastGood.set(id, live);
-    return live;
+    return { ...live, source: "live" };
   } catch (error) {
     // Logged, never surfaced. A broken upstream is the owner's problem to notice in the Vercel
     // logs, not the visitor's problem to read on the page.
     console.warn(`[stats] ${id} failed, falling back:`, (error as Error).message);
 
     const remembered = lastGood.get(id);
-    if (remembered) return { ...remembered, ok: false };
+    if (remembered) return { ...remembered, ok: false, source: "cached" };
 
     return config.fallback;
   }

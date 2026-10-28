@@ -1,4 +1,4 @@
-import type { PlatformStats } from "./types";
+import type { RawPlatformStats } from "./types";
 
 /**
  * Whether a response actually carries something to show (T-070).
@@ -11,7 +11,7 @@ import type { PlatformStats } from "./types";
  * It lives in its own file, with no imports but a type, so the tests can reach it: `index.ts` pulls
  * content in through the `@/` alias, which Node cannot resolve when it runs the tests directly.
  */
-export function hasUsableStats(stats: PlatformStats): boolean {
+export function hasUsableStats(stats: RawPlatformStats): boolean {
   if (typeof stats.rating === "number") return true;
   if (typeof stats.solved?.total === "number" && stats.solved.total > 0) return true;
   if (stats.history && stats.history.length > 0) return true;

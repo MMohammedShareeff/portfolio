@@ -22,7 +22,7 @@ export function MomentCard({ moment }: { moment: Moment }) {
   });
 
   return (
-    <article className="group/card relative flex flex-col rounded-(--radius-card) border border-line bg-surface p-5 transition-[transform,border-color] hover:border-gold motion-safe:duration-200 motion-safe:hover:-translate-y-[3px]">
+    <article className="card-lift group/card relative flex flex-col rounded-(--radius-card) border border-line bg-surface p-5">
       <div className="relative">
         {/* Opens the photo full size in the viewer, image mode. */}
         <ViewerLink
@@ -43,7 +43,7 @@ export function MomentCard({ moment }: { moment: Moment }) {
         {moment.certificate ? (
           <ViewerLink
             hash={`#cert-${moment.id}`}
-            className="group/polaroid absolute -right-1 -bottom-5 block w-24 rotate-[-6deg] rounded-md border border-line bg-surface p-1.5 shadow-sm transition-transform hover:scale-110 hover:rotate-0 motion-safe:duration-200"
+            className="group/polaroid absolute -right-1 -bottom-5 block w-24 rotate-[-6deg] rounded-md border border-line bg-surface p-1.5 shadow-sm transition-transform motion-safe:duration-200 motion-safe:hover:scale-110 motion-safe:hover:rotate-0"
           >
             <Image
               src={moment.certificate.thumb}

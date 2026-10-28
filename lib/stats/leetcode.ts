@@ -1,4 +1,4 @@
-import type { PlatformStats } from "./types";
+import type { RawPlatformStats } from "./types";
 
 /**
  * LeetCode (T-072, CLAUDE.md section 11).
@@ -23,7 +23,7 @@ export function normalizeLeetCode(
   handle: string,
   counts: AcSubmission[] | undefined,
   now = new Date(),
-): PlatformStats {
+): RawPlatformStats {
   if (!counts || counts.length === 0) throw new Error("LeetCode: no submission counts");
 
   const by = (difficulty: string) =>
@@ -45,7 +45,7 @@ export function normalizeLeetCode(
   };
 }
 
-export async function fetchLeetCode(handle: string): Promise<PlatformStats> {
+export async function fetchLeetCode(handle: string): Promise<RawPlatformStats> {
   const response = await fetch("https://leetcode.com/graphql", {
     method: "POST",
     headers: {

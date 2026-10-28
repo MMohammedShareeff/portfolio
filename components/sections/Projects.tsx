@@ -2,6 +2,7 @@ import { ArrowRight, ExternalLink } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
 import { SectionHeader } from "@/components/ui/SectionHeader";
+import { ChalkDart } from "@/components/chalk/ChalkDart";
 import { PanelLink } from "@/components/ui/PanelLink";
 import { PitchLines } from "@/components/chalk/PitchLines";
 import { chapterById } from "@/content/chapters";
@@ -51,8 +52,11 @@ export default function Projects() {
                   Case study
                   <ArrowRight
                     aria-hidden="true"
-                    className="h-4 w-4 transition-transform group-hover:translate-x-1"
+                    className="h-4 w-4 transition-transform motion-safe:group-hover:translate-x-1"
                   />
+                  {/* The chalk flourish of section 9. Its width is always reserved, so appearing
+                      on hover moves nothing beside it. */}
+                  <ChalkDart className="opacity-0 transition-opacity group-hover:opacity-100" />
                   <span className="sr-only">for {project.title}</span>
                 </PanelLink>
                 <a

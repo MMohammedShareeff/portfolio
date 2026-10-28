@@ -207,6 +207,52 @@
     animation: rise 0.5s both ease-out;
   }
 
+  /* The one card hover (CLAUDE.md sections 5 and 9): lifts 3px and the border turns gold.
+     It lives here rather than in Tailwind strings because three components need it and only one of
+     them can use <Card>: the training ground's room cards and the moment cards sit on backgrounds
+     where Card's own surface and border tokens disappear. One definition, so they cannot drift. */
+  .card-lift {
+    transition:
+      transform 200ms ease,
+      border-color 200ms ease;
+  }
+
+  .card-lift:hover {
+    transform: translateY(-3px);
+    border-color: var(--gold);
+  }
+
+  /* The section reveal: fade and rise 16px as the chapter arrives (CLAUDE.md section 9).
+
+     Scroll-driven CSS rather than JavaScript, for the same reason the hero's sequence is CSS
+     (T-040): a chapter is server-rendered markup, and nothing about decorating it should cost a
+     client component or risk leaving real content at opacity 0. There is no failure mode here. A
+     browser without scroll-driven animations skips the @supports block and shows every chapter at
+     rest, and a browser with them drives the animation from scroll position alone, which cannot get
+     stuck part-way because progress is a pure function of where the page is. Opacity also hides
+     nothing from a crawler or a screen reader, which read the DOM.
+
+     The range is "while the first half of the chapter comes into view", so it is finished well
+     before the chapter is the thing you are reading. The trade is that it is scroll-linked rather
+     than a one-shot: scrolling back down past a chapter replays it. Section 9 asked for 0.5s once,
+     and a view timeline has no duration; the alternative was an IntersectionObserver per chapter
+     that sets opacity 0 from JavaScript, which section 9 forbids more strongly than it asks for
+     "once". */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .reveal {
+        /* Longhands, and an explicit `auto` duration: on a view timeline the duration is the range
+           itself, and the `animation` shorthand would reset it to the initial value instead. */
+        animation-name: rise;
+        animation-duration: auto;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 55%;
+      }
+    }
+  }
+
   .animate-ring-in {
     animation: ring-in 0.6s both ease-out;
   }
@@ -243,5 +289,17 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+    /* The delays matter as much as the durations (T-092). Without this the hero still played out
+       over 1.2s, each piece snapping into place at its own delay: no movement, but still a
+       sequence, and section 9 asks for the final state. */
+    animation-delay: 0s !important;
+    transition-delay: 0s !important;
+  }
+
+  /* Collapsing the duration is not enough for anything that *moves*: a 0.01ms transition still
+     ends 3px higher up. Section 9 keeps "simple opacity hovers" and nothing else, so the lift is
+     dropped and only the border colour still answers the pointer. */
+  .card-lift:hover {
+    transform: none;
   }
 }

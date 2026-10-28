@@ -221,7 +221,7 @@ export default function RoomPanel({
                     {other.title}
                     <ArrowRight
                       aria-hidden="true"
-                      className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1"
+                      className="h-3.5 w-3.5 transition-transform motion-safe:group-hover:translate-x-1"
                     />
                   </button>
                 </li>
@@ -244,7 +244,7 @@ function PostCard({ post, onOpen }: { post: Post; onOpen: () => void }) {
     <button
       type="button"
       onClick={onOpen}
-      className="group flex h-full w-full flex-col overflow-hidden rounded-(--radius-card) border border-line bg-surface text-left transition-[transform,border-color] hover:border-gold motion-safe:duration-200 motion-safe:hover:-translate-y-[3px]"
+      className="card-lift group flex h-full w-full flex-col overflow-hidden rounded-(--radius-card) border border-line bg-surface text-left"
     >
       {post.cover ? (
         <Image
@@ -275,7 +275,7 @@ function PostCard({ post, onOpen }: { post: Post; onOpen: () => void }) {
           Read
           <ArrowRight
             aria-hidden="true"
-            className="h-4 w-4 transition-transform group-hover:translate-x-1"
+            className="h-4 w-4 transition-transform motion-safe:group-hover:translate-x-1"
           />
         </span>
       </span>

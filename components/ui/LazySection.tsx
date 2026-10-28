@@ -49,7 +49,9 @@ export function LazySection({
       id={id}
       aria-labelledby={show ? labelledBy : undefined}
       aria-busy={show ? undefined : true}
-      className={`scroll-mt-20 ${className ?? ""}`}
+      // `reveal` is the one section entrance (CLAUDE.md section 9), defined in globals.css and
+      // driven by scroll position, so a chapter stays plain server markup.
+      className={`reveal scroll-mt-20 ${className ?? ""}`}
     >
       {show ? (
         children

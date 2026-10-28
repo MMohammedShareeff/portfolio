@@ -1,4 +1,4 @@
-import type { PlatformStats } from "./types";
+import type { RawPlatformStats } from "./types";
 
 /**
  * GitHub (T-073, CLAUDE.md section 11): the contribution calendar for the heatmap, plus the repo
@@ -31,7 +31,7 @@ export function normalizeGitHub(
   weeks: Week[] | undefined,
   repos: number | undefined,
   now = new Date(),
-): PlatformStats {
+): RawPlatformStats {
   const calendar = (weeks ?? [])
     .flatMap((week) => week.contributionDays ?? [])
     .filter((day): day is { date: string; contributionCount: number } =>
@@ -51,7 +51,7 @@ export function normalizeGitHub(
   };
 }
 
-export async function fetchGitHub(handle: string): Promise<PlatformStats> {
+export async function fetchGitHub(handle: string): Promise<RawPlatformStats> {
   const token = process.env.GITHUB_TOKEN;
   if (!token) throw new Error("GitHub: GITHUB_TOKEN is not set");
 

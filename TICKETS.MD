@@ -70,7 +70,7 @@ This file splits the whole build into small tickets. **CLAUDE.md is the rulebook
 | 4     | Home page sections                      | T-040 – T-049 |
 | 5     | Document viewer (CV and certificates)   | T-050 – T-053 |
 | 6     | Overlay panels                          | T-060 – T-064 |
-| 7     | Live stats                              | T-070 – T-075 |
+| 7     | Live stats                              | T-070 – T-076 |
 | 8     | Contact: email and links, no form (D26) | T-080 – T-082 |
 | 9     | Motion polish                           | T-090 – T-092 |
 | 10    | Accessibility, performance, SEO         | T-100 – T-104 |
@@ -542,7 +542,8 @@ Each section ticket: build it to match its mockup and CLAUDE.md §6, load it thr
 | T-072 | LeetCode adapter                       | M    | T-070                     | done   |
 | T-073 | GitHub adapter (contribution calendar) | M    | T-070                     | review |
 | T-074 | lichess / chess.com adapter            | S    | T-070                     | done   |
-| T-075 | Connect live data to the UI            | M    | T-044, T-064, T-071–T-074 | todo   |
+| T-075 | Connect live data to the UI            | M    | T-044, T-064, T-071–T-074 | review |
+| T-076 | “Who I am” tiles read the live numbers | S    | T-075                     | review |
 
 **Cadence, settled with the deployment decisions:** one fetch an hour, not one a visitor
 (`revalidate: 3600` plus `stale-while-revalidate`, CLAUDE.md §11). A hundred visitors in an hour cost
@@ -601,11 +602,64 @@ instead of claiming to be live. **The real blocker is the handles** (CLAUDE.md �
 **T-075: Connect live data to the UI**
 
 - Fetch only when `#cp` or a room panel is visible. Skeleton cards while loading. Show "Live" or "last updated …", and the relative time "updated Xh ago".
-- Notes: Everything behind this is ready: `/api/stats/{platform}` answers for all five, always with a
-  usable body, and `ok` already carries the only thing the UI has to branch on. What is left is the
-  front half: `LazySection`'s `onVisible` as the trigger (CLAUDE.md §8 point 6), skeleton cards until
-  the first response, the Live dot and "updated Xh ago" replacing chapter 4's "Static sample data"
-  line, and the same swap in the Chess room's rating badges.
+- Notes: **No skeleton cards (decision D30).** The chapter is server-rendered with the fallback
+  numbers already in it, so a skeleton would have covered readable content, shifted the layout and
+  said less than what it replaced. The loading state is the freshness line reading "Checking…", and
+  the numbers swap in underneath. CLAUDE.md §8 point 6 was rewritten to match.
+  **`PlatformStats` gained `source`** (`live` | `cached` | `static`), stamped only by the chain in
+  `lib/stats/index.ts`; an adapter now returns `RawPlatformStats`, the same type without it. `ok`
+  could not tell "the platform is down, here is the value we last saw" from "nothing has ever
+  answered, this is a stand-in", and the card must not word those the same. `StatsFreshness`
+  (`components/ui/StatsFreshness.tsx`) turns it into the four labels, and reads correctly on both the
+  white card and the board-blue chess room because its quiet dot is `bg-current`.
+  **Chapter 4 split in two:** the headings and chips stay a server component, and every number moved
+  into `cp/LiveStats.tsx`, which is the only client half. The trigger is
+  `useLiveStatsWhenNear("cp", …)` in `lib/useLiveStats.ts`, so a visitor who never scrolls that far
+  costs no requests. `useLazySection`'s ref became generic to carry it.
+  **The Chess room fetches on mount**, with no visibility check: the panel is dynamically imported
+  and only mounts when somebody opens the room, so opening it *is* the signal. Each badge now shows
+  its own freshness, and a live response's extra speeds (blitz, bullet, puzzles) appear as a row
+  under the rapid headline — the adapters have returned them since T-074 and nothing displayed them.
+  **Verified against real handles** (`tourist`, `thibault`) by pointing `platforms.ts` at them for
+  one run and then reverting: both came back `source: "live"`, lichess with all four speeds. That run
+  found the bug this ticket would have introduced: `tourist` has **310** rated contests and the
+  contest table had no cap, so it now shows the last 8 and CLAUDE.md §6 says so. The table's "Solved"
+  column went with it, because `user.rating` does not carry problems solved.
+  `relativeTime` is covered by `scripts/freshness.test.mjs` (5 new tests, 16 in total).
+- Status is `review` for two reasons, neither of them code: the 390px and 1440px light-and-dark pass
+  needs eyes on a browser, and this environment has none, and the `cached` branch cannot be reached
+  in dev — forcing an upstream failure means editing `platforms.ts`, which recompiles the module and
+  empties the in-memory `lastGood` map, so it falls through to `static` instead.
+
+**T-076: "Who I am" tiles read the live numbers**
+
+- `content/stats.ts` derives chapter 1's "Problems solved" and "Contest rating" tiles from the
+  **static fallbacks**, so once chapter 4 is live the same two numbers appear twice on one page with
+  different values. The tiles should read what chapter 4 reads.
+- Noticed while building T-075, which deliberately left chapter 1 alone: one ticket at a time.
+- Notes: Each `HeadlineStat` can now carry `live: { platform, read }`, so the rule about where a
+  tile's number comes from stays in `content/stats.ts` next to the derivation, and the component
+  stays generic. The two content-derived tiles, projects and awards, are untouched: they are counted
+  from the collections at build time and are exactly as current as the site.
+  **The fetch became a shared store.** Two sections asking separately would have asked each platform
+  twice and could have disagreed, which is the bug this ticket exists to close, so
+  `lib/useLiveStats.ts` now keeps the answers in a module-level store read through
+  `useSyncExternalStore`, with in-flight requests shared. A platform is asked at most once per page
+  load, and a component that mounts later — a room panel opened a second time — renders the answers
+  immediately instead of flashing a check it does not need.
+  **Why a store rather than state:** the React Compiler lint rule
+  (`react-hooks/set-state-in-effect`) rejected the obvious version, and it was right. A cache shared
+  by three components is an external system, and saying so removed the "have we asked yet" flag
+  entirely: the request is fired straight from `onVisible`, and `pending` in the store is what
+  "Checking…" reads.
+  **The tiles carry no freshness marker**, unlike the stats cards. A summary tile claims nothing
+  about its own age, and four dots with four timestamps would bury the four numbers they describe;
+  chapter 4 and the chess room are where a figure shows its provenance (CLAUDE.md §11), and the
+  tiles agree with them as soon as the response lands. CLAUDE.md §8 point 6 now lists `#about` as a
+  trigger and records the one-fetch-per-page-load rule.
+- Status `review` for the same reason as T-075: the 390px and 1440px light-and-dark pass needs a
+  browser, and this environment has none. The prerendered HTML was checked instead — all four tiles
+  are in it with their fallback numbers, so chapter 1 still reads correctly with no JavaScript.
 
 ---
 
@@ -667,13 +721,63 @@ reason stays on the record.
 
 | ID    | Title                           | Size | Depends on          | Status |
 | ----- | ------------------------------- | ---- | ------------------- | ------ |
-| T-090 | Section reveals and card hovers | S    | phase 4             | todo   |
-| T-091 | Hero sequence fine-tuning       | S    | T-040               | todo   |
-| T-092 | Reduced-motion audit            | S    | T-090, T-091, T-049 | todo   |
+| T-090 | Section reveals and card hovers | S    | phase 4             | review |
+| T-091 | Hero sequence fine-tuning       | S    | T-040               | review |
+| T-092 | Reduced-motion audit            | S    | T-090, T-091, T-049 | review |
 
 **T-090:** a consistent reveal (16px, 0.5s, once) everywhere, plus card hover (3px lift, gold border, chalk arrow). Remove any one-off animation variants.
+
+- Notes: There was **no section reveal at all** before this; only the hero animated. It is now
+  `.reveal` in `globals.css`, applied by `LazySection` to all eight chapters, animating the same
+  `rise` keyframes the hero uses, so 16px is written down once.
+  **Scroll-linked rather than 0.5s-once (D31).** Firing once needs an `IntersectionObserver`, which
+  means a client component putting `opacity: 0` on eight chapters of real content — the thing §9
+  forbids outright, while "once" is only how it described the timing. A view timeline needs no
+  JavaScript, cannot stick part-way because progress is a pure function of scroll position, and is
+  skipped entirely by a browser without `animation-timeline` (`@supports`), which leaves the
+  chapters at rest. It also has no duration, hence the `animation-duration: auto` longhand: the
+  `animation` shorthand would reset it. The cost is that scrolling back down replays the entrance.
+  **The card hover was hand-copied in four places** — `Card`, `MomentCard`, the training-ground room
+  cards and the room panel's post cards — three of which cannot use `<Card>` because its surface and
+  border tokens vanish on the board band. All four now use `.card-lift`, which also carries the
+  reduced-motion `transform: none` the copies could not express.
+  **`ChalkDart`** is the chalk arrow §9 asks for beside "Case study →" and "Enter room →". It is a new
+  shape rather than `ChalkArrow`, which is a Framer Motion client component: a flourish on every card
+  must not pull an animation library into the page bundle. Its width is always reserved, so appearing
+  on hover shifts nothing. CLAUDE.md §9, the decision table and the log were updated.
+
 **T-091:** the hero sequence is 1.2s or less and feels smooth.
+
+- Notes: It was **1.3s**, over budget. The T-040 note claimed 1.1s, which was true when it was
+  written; elements were added afterwards and each delay was nudged on its own, so nobody added up
+  the total. The ladder is now even 100ms steps, 0.1s to 0.7s, and every step is `rise` at 0.5s, so
+  the sequence ends at exactly 1.2s. Even steps are also what makes it read as one movement rather
+  than seven. Recorded in the component's own comment, including the rule that adding a step means
+  recutting the ladder rather than extending it.
+
 **T-092:** with reduced motion turned on, nothing moves except opacity hovers, and every final state is visible.
+
+- Notes: Three real gaps, all of the same kind: **collapsing a duration is not removing a movement.**
+  The global block shortened every animation and transition to 0.01ms, which stops a slide being
+  seen but still leaves the element where the movement ended.
+  1. **The delays were never reset**, so the hero still played out over 1.2s with reduced motion on:
+     no movement, but each piece appearing at its own delay, which is still a sequence.
+     `animation-delay` and `transition-delay` are now `0s !important` in the same block.
+  2. **The card lift** still ended 3px higher. `.card-lift:hover` gets `transform: none` under the
+     reduce query (T-090).
+  3. **The polaroid** still straightened and scaled to 110%, and the five CTA arrows still slid
+     right. Those transforms are now `motion-safe:`, the pattern the rest of the codebase already
+     used.
+  Verified in the built CSS rather than by eye: the reduce block carries all five resets, and
+  `.reveal` sits inside `prefers-reduced-motion: no-preference`, so a reduced-motion visitor gets no
+  reveal at all rather than a collapsed one. Everything else was already gated — the drawer
+  entrances, the skeleton shimmer, the spinners and the live dot's pulse are all `motion-safe:`, and
+  `ChapterConnector` asks Framer for `useReducedMotion` and renders its finished state.
+  **Deliberately left moving:** the document viewer's pinch, double-tap and drag transforms. That is
+  direct manipulation following a finger, not decoration; its 200ms easing collapses so the image
+  tracks the gesture exactly.
+- All three are `review` for the same reason as T-075: the 390px and 1440px light-and-dark pass, and
+  "nothing moves" with the OS setting on, need a browser this environment does not have.
 
 ---
 
@@ -681,7 +785,7 @@ reason stays on the record.
 
 | ID    | Title                         | Size | Depends on | Status |
 | ----- | ----------------------------- | ---- | ---------- | ------ |
-| T-100 | Accessibility audit and fixes | M    | M3         | todo   |
+| T-100 | Accessibility audit and fixes | M    | M3         | in-progress |
 | T-101 | Performance audit and fixes   | M    | M3         | todo   |
 | T-102 | Metadata, OG image, favicon   | S    | T-040      | todo   |
 | T-103 | JSON-LD, sitemap, robots      | S    | T-102      | todo   |
