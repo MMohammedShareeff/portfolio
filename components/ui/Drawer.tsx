@@ -90,7 +90,7 @@ export function Drawer({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line transition-colors hover:border-gold hover:text-gold"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line transition-colors hover:border-gold"
           >
             <X aria-hidden="true" className="h-5 w-5" />
           </button>

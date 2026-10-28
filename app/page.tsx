@@ -2,7 +2,8 @@ import { Fragment, type ComponentType, type ReactNode } from "react";
 import { Nav } from "@/components/layout/Nav";
 import { Footer } from "@/components/layout/Footer";
 import { OverlayRouter } from "@/components/layout/OverlayRouter";
-import { ChapterConnector } from "@/components/chalk/ChapterConnector";
+import { ChapterConnectorLazy } from "@/components/chalk/ChapterConnectorLazy";
+import { ChapterMotif } from "@/components/chalk/ChapterMotif";
 import { LazySection } from "@/components/ui/LazySection";
 import { Hero } from "@/components/sections/Hero";
 import About from "@/components/sections/About";
@@ -58,7 +59,9 @@ export default function Home() {
       <Nav />
       <OverlayRouter />
 
-      <main className="flex-1">
+      {/* `tabIndex` so the skip link in the nav actually moves focus here, not just the scroll
+          position (T-100). It never shows a ring: focus arrives from a fragment, not a key. */}
+      <main id="main" tabIndex={-1} className="flex-1">
         <Hero />
 
         {chapters.map((chapter, index) => (
@@ -66,7 +69,7 @@ export default function Home() {
             {/* The road to this chapter draws itself as you scroll into it (decision D16).
                 It sits in the gap between sections, on the page background. */}
             {index > 0 ? (
-              <ChapterConnector
+              <ChapterConnectorLazy
                 fromNumber={index}
                 stepNumber={index + 1}
                 label={chapter.short}
@@ -78,6 +81,9 @@ export default function Home() {
               labelledBy={`${chapter.id}-heading`}
               minHeight={minHeights[chapter.id]}
               className={chapter.board ? "bg-board text-on-board" : undefined}
+              // Each chapter's own drawing, in chalk on the board bands and in --line on the page
+              // background, because white chalk is invisible there (section 7).
+              motif={<ChapterMotif id={chapter.id} tone={chapter.board ? "chalk" : "line"} />}
             >
               {sectionFor(chapter.id)}
             </LazySection>

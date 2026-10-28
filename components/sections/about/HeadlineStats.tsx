@@ -1,9 +1,9 @@
 "use client";
 
 import { StatTile } from "@/components/ui/StatTile";
-import { useLiveStatsWhenNear } from "@/lib/useLiveStats";
+import { useLiveStatsWhenNear, type LiveStats } from "@/lib/useLiveStats";
 import type { PlatformId } from "@/content/platforms";
-import type { PlatformStats } from "@/lib/stats/types";
+
 import type { HeadlineStat } from "@/content/stats";
 
 /**
@@ -25,10 +25,25 @@ import type { HeadlineStat } from "@/content/stats";
  */
 const PLATFORMS: readonly PlatformId[] = ["codeforces", "leetcode"];
 
-/** The one figure a tile wants out of a whole response. */
-function liveValue(stats: PlatformStats | undefined, read: "rating" | "solved") {
-  const value = read === "rating" ? stats?.rating : stats?.solved?.total;
-  return typeof value === "number" ? `${value}` : undefined;
+/**
+ * The figure a tile wants, across the platforms it named (T-146).
+ *
+ * `solved` is a **sum**: problems solved means all of them, and Codeforces and LeetCode each report
+ * their own. `rating` takes the first platform that has one, because two contest ratings from two
+ * different systems cannot be added. Either way, a platform that has not answered contributes
+ * nothing rather than a zero, and if none answered the tile keeps what the server rendered.
+ */
+function liveValue(
+  stats: LiveStats,
+  platformIds: PlatformId[],
+  read: "rating" | "solved",
+): string | undefined {
+  const values = platformIds
+    .map((id) => (read === "rating" ? stats[id]?.rating : stats[id]?.solved?.total))
+    .filter((value): value is number => typeof value === "number");
+
+  if (values.length === 0) return undefined;
+  return `${read === "solved" ? values.reduce((sum, value) => sum + value, 0) : values[0]}`;
 }
 
 export function HeadlineStats({ stats: headlineStats }: { stats: HeadlineStat[] }) {
@@ -37,7 +52,7 @@ export function HeadlineStats({ stats: headlineStats }: { stats: HeadlineStat[] 
   return (
     <ul ref={ref} className="grid grid-cols-2 gap-4">
       {headlineStats.map((stat) => {
-        const live = stat.live ? liveValue(stats[stat.live.platform], stat.live.read) : undefined;
+        const live = stat.live ? liveValue(stats, stat.live.platforms, stat.live.read) : undefined;
         return (
           <li key={stat.id}>
             <StatTile value={live ?? stat.value} label={stat.label} />

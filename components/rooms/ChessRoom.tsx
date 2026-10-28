@@ -25,7 +25,12 @@ import { useLiveStats } from "@/lib/useLiveStats";
  * The checkerboard is a CSS gradient rather than 64 elements: it is decoration, and decoration
  * should not cost a hundred DOM nodes.
  */
-const CHESS_PLATFORMS: readonly PlatformId[] = ["lichess", "chesscom"];
+/**
+ * chess.com only: that is where the owner's account is, and a lichess badge would be an empty one
+ * wearing a placeholder handle, which section 11 rules out. The lichess adapter and its config stay
+ * in place, so adding it later is one more entry in this list.
+ */
+const CHESS_PLATFORMS: readonly PlatformId[] = ["chesscom"];
 
 /** The speeds a badge shows under the headline, in the order a chess site lists them. */
 const SPEEDS = [

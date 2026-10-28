@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import { useMemo, useState } from "react";
-import { ArrowLeft, ArrowRight, Crown, Goal, Palette, Puzzle } from "lucide-react";
+import { ArrowLeft, ArrowRight, Palette, Puzzle } from "lucide-react";
+import { ChessKnight, FootballBall } from "@/components/icons/brand";
 import type { ComponentType } from "react";
 import { Drawer } from "@/components/ui/Drawer";
 import { Chip } from "@/components/ui/Chip";
@@ -32,8 +33,10 @@ import { cn } from "@/lib/cn";
  * An unknown id renders nothing, so a stale `#room-…` link leaves the page alone.
  */
 const icons: Record<Room["icon"], ComponentType<{ className?: string }>> = {
-  goal: Goal,
-  crown: Crown,
+  // The ball and the knight are drawn by hand (CLAUDE.md section 3): lucide's nearest offers were
+  // a goalpost and a royal crown, which are not a football and not a chess piece.
+  goal: FootballBall,
+  crown: ChessKnight,
   puzzle: Puzzle,
   palette: Palette,
 };
@@ -91,7 +94,7 @@ export default function RoomPanel({
           <button
             type="button"
             onClick={() => setReading(null)}
-            className="group inline-flex items-center gap-1.5 text-ui font-semibold hover:text-gold"
+            className="group inline-flex items-center gap-1.5 text-ui font-semibold hover:underline"
           >
             <ArrowLeft
               aria-hidden="true"
@@ -107,7 +110,7 @@ export default function RoomPanel({
               width={1200}
               height={700}
               sizes="(max-width: 768px) 92vw, 640px"
-              className="mt-4 aspect-[12/7] w-full rounded-(--radius-card) border border-line object-cover"
+              className="mt-4 aspect-[12/7] w-full rounded-(--radius-card) border border-line bg-tint object-cover"
             />
           ) : null}
 
@@ -126,7 +129,7 @@ export default function RoomPanel({
           <button
             type="button"
             onClick={() => setReading(null)}
-            className="mt-8 inline-flex items-center gap-1.5 text-ui font-semibold hover:text-gold"
+            className="mt-8 inline-flex items-center gap-1.5 text-ui font-semibold hover:underline"
           >
             <ArrowLeft aria-hidden="true" className="h-4 w-4" />
             All {room.title.toLowerCase()} posts
@@ -216,7 +219,7 @@ export default function RoomPanel({
                   <button
                     type="button"
                     onClick={() => onOpenRoom(other.id)}
-                    className="group inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-ui font-semibold transition-colors hover:border-gold hover:text-gold"
+                    className="group inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-ui font-semibold transition-colors hover:border-gold hover:underline"
                   >
                     {other.title}
                     <ArrowRight
@@ -253,7 +256,7 @@ function PostCard({ post, onOpen }: { post: Post; onOpen: () => void }) {
           width={800}
           height={450}
           sizes="(max-width: 768px) 92vw, 320px"
-          className="h-32 w-full object-cover"
+          className="h-32 w-full bg-tint object-cover"
         />
       ) : (
         // No cover: a chalk board rather than an empty frame or a stretched placeholder.
@@ -271,7 +274,7 @@ function PostCard({ post, onOpen }: { post: Post; onOpen: () => void }) {
         </span>
         <span className="mt-2 font-display text-h3 font-semibold">{post.title}</span>
         <span className="mt-1 text-body text-muted">{post.excerpt}</span>
-        <span className="mt-auto inline-flex items-center gap-1.5 pt-4 text-ui font-semibold group-hover:text-gold">
+        <span className="mt-auto inline-flex items-center gap-1.5 pt-4 text-ui font-semibold group-hover:underline">
           Read
           <ArrowRight
             aria-hidden="true"

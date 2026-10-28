@@ -148,7 +148,7 @@ export default function DocumentViewer({ gallery, onNavigate, onClose }: Documen
               type="button"
               onClick={onClose}
               aria-label="Close"
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line transition-colors hover:border-gold hover:text-gold"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line transition-colors hover:border-gold"
             >
               <X aria-hidden="true" className="h-5 w-5" />
             </button>
@@ -235,7 +235,7 @@ function GalleryArrow({ side, onClick }: { side: "left" | "right"; onClick: () =
       aria-label={side === "left" ? "Previous document" : "Next document"}
       className={cn(
         "absolute top-1/2 z-10 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full",
-        "border border-line bg-surface/90 text-ink transition-colors hover:border-gold hover:text-gold",
+        "border border-line bg-surface/90 text-ink transition-colors hover:border-gold",
         side === "left" ? "left-2 md:left-3" : "right-2 md:right-3",
       )}
     >

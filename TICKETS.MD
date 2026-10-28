@@ -544,6 +544,12 @@ Each section ticket: build it to match its mockup and CLAUDE.md §6, load it thr
 | T-074 | lichess / chess.com adapter            | S    | T-070                     | done   |
 | T-075 | Connect live data to the UI            | M    | T-044, T-064, T-071–T-074 | review |
 | T-076 | “Who I am” tiles read the live numbers | S    | T-075                     | review |
+| T-077 | Hand-entered stats, studio-editable    | M    | T-075, T-124              | todo   |
+| T-078 | Daily cache and the two merge bugs     | S    | T-075                     | review |
+| T-140 | Chapter 4 becomes problem solving      | L    | T-075                     | review |
+| T-141 | Problem setting, and posts in chapter 4 | L   | T-124, T-135              | todo   |
+| T-146 | Solved counts, from the submissions    | M    | T-140                     | review |
+| T-142 | Overview and "see all" in every chapter | M   | T-141                     | todo   |
 
 **Cadence, settled with the deployment decisions:** one fetch an hour, not one a visitor
 (`revalidate: 3600` plus `stale-while-revalidate`, CLAUDE.md §11). A hundred visitors in an hour cost
@@ -663,6 +669,80 @@ instead of claiming to be live. **The real blocker is the handles** (CLAUDE.md �
 
 ---
 
+**T-140: Chapter 4 becomes "Problem solving and competitive programming"**
+
+- The owner's list, 2026-10-28, after seeing the real data in the browser.
+- Notes: **The chapter is renamed** and the nav with it. **The contest table now merges both
+  judges:** every history row carries the platform that ran it, a `url` for the contest itself and,
+  where the platform publishes one, the problems solved. So the table gained a **Solved** column and
+  every contest name is a link. Codeforces does not report problems solved per contest, so its rows
+  show a dash rather than a zero; **LeetCode does**, which is why the adapter grew
+  `userContestRankingHistory`. The owner has **not entered a LeetCode contest yet** (the API returns
+  no rows and a null ranking), so that half of the table is empty today and fills itself the first
+  time they compete, with no further work.
+  **GitHub moved to the projects chapter.** A contribution graph counts everything — this portfolio,
+  an experiment, a README fix — which makes it a picture of *building*, not of *solving*. What
+  replaced it in chapter 4 is the **Problem-Solving repository** card, which is where the solutions
+  actually are.
+  **The profile links are links you can see**: a row of bordered pills with an icon each
+  (Codeforces, LeetCode, CSES), instead of a line of small muted text.
+  **The contact chapter stopped saying everything twice.** The same four links were listed on the
+  left with copy buttons *and* on the right as large rows. The left list is now the one list, with
+  an icon per link, and the right half holds only what the left cannot do: write the mail.
+  **Real icons.** `lucide-react` v1 has no brand marks, so GitHub and LinkedIn had been a code glyph
+  and a briefcase; `components/icons/brand.tsx` now draws both, plus the **football and the knight**
+  CLAUDE.md §3 always planned, replacing a goalpost and a royal crown in the football and chess
+  rooms.
+- Status `review`: the owner asked for all of it in the browser and should see it there.
+
+**T-141: Problem setting, and the posts that belong in chapter 4**
+
+- The owner wants, inside problem solving: **a section about problem setting** — the problems and
+  contests they prepared — which they can add titles and posts to from the studio; and **the posts
+  related to problem solving**, a few of them in the chapter with the full list a click away.
+- This is the same shape as T-135 (a post gains a body so it can be read in place) and T-134 (the
+  rooms, which are the post tags, become data). The cleanest route is to let a post belong to a
+  **chapter** as well as a room, so "show me the problem-solving posts" is a filter rather than a
+  second kind of post. Problem setting is then a collection of its own — title, event, role, link,
+  a paragraph — because a prepared contest is not a post.
+- Blocked on the studio work it depends on, not on a decision.
+
+**T-077: Hand-entered stats, studio-editable (D32)**
+
+- CSES has no public API, so its solved count is a **number the owner types**, not a fetch. The
+  owner asked for it to be editable in the studio, with a link to the profile beside it.
+- Needs a studio-editable home for "a stat with no API": a collection or a profile field holding
+  `{ label, value, note, url }`, added to `lib/studio/schema.ts` so the form renders it, and a card
+  in chapter 4 that shows it **marked as hand-entered**, never with a live dot. `StatsFreshness`
+  already has the vocabulary for this; it needs a fourth state, or the card simply says who typed it
+  and when.
+- The same mechanism then covers any other platform without an API, and AtCoder or CodeChef if the
+  owner has them and does not want another adapter.
+
+**T-078: Daily cache, and the two merge bugs the owner found**
+
+- Notes: **The stats cache is a day, not an hour**, at the owner's request (`lib/stats/cache.ts`:
+  `STATS_REVALIDATE` 86,400s, `STATS_STALE` a week). A rating or a solved count moves a few times a
+  month, so hourly spent 24 requests a day per platform for nothing; it is now five requests a day in
+  total however busy the site is. The constant lives in its own import-free file so the five adapters
+  share it and `pnpm test` can still load them directly, which is also why they import it as
+  `./cache.ts` with the extension — Node's ESM resolver does not guess extensions, so `tsconfig.json`
+  gained `allowImportingTsExtensions`.
+- **Bug: every panel's close button was dead.** T-100's `inert` change selected `header, main,
+  footer` across the whole document and only skipped landmarks that *contained* the dialog, but
+  `Drawer` and `DocumentViewer` each have their **own** `<header>` and `<footer>`, so the dialog's
+  header went inert with the page and the X, Download and prev/next stopped responding. It now skips
+  landmarks in both directions. Esc and the backdrop still worked, which is why it survived review.
+- **Bug: `cn()` was deleting half the `text-*` classes it merged.** tailwind-merge only knows
+  Tailwind's own names, so `text-ui` (a size) and `text-on-gold` (a colour) landed in one group and
+  the last one won. Every gold button therefore lost its dark text and inherited the surrounding
+  colour — white on the board bands, which is 1.6:1 on gold, exactly what the owner reported — and
+  every chalk note lost its 22px and rendered at body size. `lib/cn.ts` now extends tailwind-merge
+  with this project's type scale and palette, and CLAUDE.md §5 records that a new `@theme` name has
+  to be added there in the same change. Verified both ways: the gold button keeps `text-on-gold` and
+  `text-ui`, and a real override still overrides.
+- Status `review`: both fixes are the owner's to confirm in the browser, since both were found there.
+
 ## Phase 8: Contact (no form)
 
 **Decision D26: there is no message form.** The owner does not want messages arriving through the
@@ -724,6 +804,8 @@ reason stays on the record.
 | T-090 | Section reveals and card hovers | S    | phase 4             | review |
 | T-091 | Hero sequence fine-tuning       | S    | T-040               | review |
 | T-092 | Reduced-motion audit            | S    | T-090, T-091, T-049 | review |
+| T-093 | A theme per chapter             | L    | T-090               | review |
+| T-094 | The arrival moment              | M    | T-093               | review |
 
 **T-090:** a consistent reveal (16px, 0.5s, once) everywhere, plus card hover (3px lift, gold border, chalk arrow). Remove any one-off animation variants.
 
@@ -779,19 +861,131 @@ reason stays on the record.
 - All three are `review` for the same reason as T-075: the 390px and 1440px light-and-dark pass, and
   "nothing moves" with the OS setting on, need a browser this environment does not have.
 
+**T-142: Overview and "see all" in every chapter**
+
+- The owner: *"apply it for all the things in their chapter to have overview and ability to go to
+  the full details and all things."*
+- Three chapters already work this way — projects open a case study, moments open the full list,
+  the rooms open a panel — so this is about the ones that do not: **problem solving** (the posts and
+  the problem-setting list, T-141), the **journey** (no way to see the full history, or the detail
+  behind an entry), and the **toolkit** (no "what I actually did with this"). Each needs the same
+  two pieces: a short overview in the chapter, and a panel with everything.
+- The pattern is already built: `Drawer` plus a hash (D2), a "See all →" in the `SectionHeader`, and
+  `PanelLink` to prefetch the chunk. This ticket is applying it consistently, not inventing it.
+- Worth deciding per chapter whether "everything" is a panel or simply more rows: the journey may
+  only need the entries it already hides, and a panel for four toolkit cards would be ceremony.
+
+**T-093: A theme per chapter**
+
+- The owner's words: *"rather than icons try to add for the whole portfolio in each part a special
+  theme for it — something in the background, representative illustration and like that."*
+- So each chapter gets a **quiet background motif** of its own, in the chalk vocabulary already
+  built: a pitch and a ball for the football room, a board corner for chess, a grid for puzzles, a
+  rating curve for problem solving, a route for the journey, a trophy shelf for the moments. Chalk
+  strokes on the board bands, `--line` on the page background (§7), at most 3–4 elements per
+  viewport, `aria-hidden`, and **behind the content, never competing with it**: this chapter's
+  decoration must never cost legibility or a layout shift.
+- It replaces nothing: the icons stay on the cards, because a card still needs a label you can scan.
+- Each motif is a server-rendered SVG like `PitchLines` and `ChalkDart`, so a theme costs no client
+  JavaScript. The one judgement call is restraint; see §7's "remove some if a section feels busy".
+
+**T-094: The arrival moment**
+
+- The owner's suggestion: *"when moving to a specific chapter an animation related to the chapter
+  will appear for like a short time then disappears."*
+- The `ChapterConnector` already does exactly this between chapters, as a scroll-linked road. This
+  is its sibling: when a chapter **arrives**, its own motif plays once, briefly, and settles. The
+  honest way to build it is the way T-090 settled: **CSS, scroll-driven**, so nothing is held at
+  `opacity: 0` by JavaScript and a browser without view timelines simply shows the finished state.
+- It must respect `prefers-reduced-motion` by not running at all (T-092's rule: a collapsed duration
+  is not a removed movement), and it must not fire on a deep link into the middle of the page, where
+  the visitor asked for the content, not a performance.
+- Depends on T-093, because there is nothing to animate until each chapter has a motif.
+- Notes: **Built together, and both in CSS.** `components/chalk/ChapterMotif.tsx` holds one drawing
+  per chapter in the chalk vocabulary: the centre circle for kick-off, a formation for the squad, the
+  corner arc for set pieces, **brackets and a rising rating line for problem solving**, the route for
+  the journey, a trophy for the moments, **the ball, the knight and the puzzle piece for "Off the
+  pitch"**, and a whistle for the final one. `LazySection` takes it as a prop so the SVG stays
+  server-rendered rather than joining the client bundle, and the section is `relative isolate
+  overflow-hidden` so the motif is clipped to its own chapter and sits behind the content.
+  **The arrival is the drawing itself.** Every stroke carries `pathLength="1"`, which normalises its
+  length, so one rule animates `stroke-dashoffset` 1 to 0 for any shape, on the chapter's own view
+  timeline: it draws in as the chapter arrives, reaches full strength, then settles to a quiet
+  resting opacity. No JavaScript, nothing stuck at `opacity: 0`, skipped entirely under reduced
+  motion and in browsers without view timelines, where the motif is simply there, finished (D31's
+  reasoning). A **dashed** shape fades instead of drawing, because the draw works by owning
+  `stroke-dasharray` and the dashes already use it.
+
+
 ---
 
 ## Phase 10: Accessibility, performance and SEO
 
 | ID    | Title                         | Size | Depends on | Status |
 | ----- | ----------------------------- | ---- | ---------- | ------ |
-| T-100 | Accessibility audit and fixes | M    | M3         | in-progress |
+| T-100 | Accessibility audit and fixes | M    | M3         | review |
 | T-101 | Performance audit and fixes   | M    | M3         | todo   |
 | T-102 | Metadata, OG image, favicon   | S    | T-040      | todo   |
 | T-103 | JSON-LD, sitemap, robots      | S    | T-102      | todo   |
 | T-104 | 404 page and error boundaries | S    | T-020      | todo   |
+| T-105 | Studio accessibility pass     | S    | T-100      | todo   |
 
 **T-100:** keyboard-only pass through the whole page, panels and viewer. Screen reader pass. Contrast check in both themes (WCAG AA). Fix every issue found.
+
+- Notes: Contrast was **measured, not eyeballed**: every token pair the site actually uses, both
+  themes, against 4.5:1 for text and 3:1 for borders, icons and state. Six real findings, five
+  fixed here and one ticketed as T-105.
+  1. **The focus ring was invisible in light mode.** Gold on `--page` is 1.44:1 and on a card
+     1.54:1, against a 3:1 requirement, on the one indicator a keyboard user cannot do without. It
+     now has a `--navy` halo outside the gold: the halo carries the contrast on light backgrounds
+     (14.4:1) and the gold carries it in dark mode and on the board bands (8.0:1, 5.3:1), so the
+     indicator clears 3:1 against every background in both themes, and the two layers are 9:1
+     against each other so it reads as one ring.
+  2. **The light-theme green and red failed as text.** `#1F9D6B` measured 3.23:1 on the page and
+     `#D64545` 4.11:1, and the Δ rating column is text, not decoration. Same hue and saturation,
+     lower lightness: `#177650` and `#C52B2B`, which are 5.26:1 and 5.24:1 on the page and still
+     over 4.5 on `--tint`. As ring and dot fills they only ever needed 3:1, so nothing there
+     regressed. CLAUDE.md §5's table is updated.
+  3. **`hover:text-gold` on light backgrounds**, in eighteen places: hovering a link turned it from
+     readable ink into 1.44:1 gold. §13 already said gold is never text on white, so this was a rule
+     the code had quietly broken everywhere. Text links now use `hover:underline`, which also stops
+     the state depending on colour alone (1.4.1); icon-only buttons keep the gold border and drop the
+     colour change; the board bands keep gold text, which measures 5.26:1.
+  4. **There was no skip link** (2.4.1). A keyboard visitor had to tab through eight chapter links,
+     the theme toggle and two CV controls to reach the page. Added as the first focusable element in
+     the nav, a gold pill when focused, pointing at `<main id="main" tabIndex={-1}>`.
+  5. **The page behind a dialog was still in the accessibility tree**, which is the gap T-050's notes
+     left for this ticket. `useDialog` now sets `inert` on every landmark that does not contain the
+     dialog, cleared only when the last dialog closes and always *before* the focus return, since
+     `focus()` inside an inert subtree does nothing.
+  6. **The nav menu had its own copy of the dialog logic** from T-022, so it missed the stack and
+     would have missed `inert` too. It now calls `useDialog`, which deleted about forty-five lines
+     and one class of future divergence. Its panel takes `tabIndex={-1}` so the dialog is announced
+     before its first link, and the manual focus-return to the hamburger is gone: the hook already
+     returns focus to whatever opened it.
+  Checked and found **already correct**: landmarks and heading order (h1 once in the hero, h2 per
+  chapter from `SectionHeader`, h3 per card, h4 for post titles), `aria-modal` on all three dialogs,
+  `aria-pressed` on every filter chip, `aria-label` on every icon-only button, charts `aria-hidden`
+  with a text caption carrying the same numbers, the contest table's caption and `scope="col"`,
+  `alt` on every image with `alt=""` plus `sr-only` text on the decorative polaroid, and the dialog
+  backdrops being `aria-hidden` with a real Close button rather than clickable divs.
+- Status `review`, and this one genuinely needs the owner: a **screen reader pass** (NVDA or
+  VoiceOver) and a keyboard walk at 390px and 1440px cannot be done from here. Everything above is
+  either arithmetic or markup, both of which were verified; "it reads well in a screen reader" is
+  not. The darker green and red are also worth a look in both themes, since they change the Δ rating
+  column and the LeetCode ring.
+
+**T-105: Studio accessibility pass**
+
+- The studio was deliberately out of T-100's scope ("the whole page, panels and viewer"), and it has
+  the same two faults: five `hover:text-gold` controls that vanish on hover in light mode, and
+  `hover:text-danger` on the remove buttons, which is now darker but still worth measuring in place.
+- Also the one 1.4.11 case T-100 chose not to change: `--line` is 1.24:1 against `--page` and 1.33:1
+  against `--surface`, which is fine for a card's edge but thin for a **text input's border**, where
+  the border is what identifies the control. The studio is the only place with real form inputs, so
+  the fix belongs there: a stronger border on inputs rather than a new global token value.
+- Owner-only and `noindex`, so it is a lower priority than the public page, but it is the one page
+  the owner uses every week.
 **T-101:** Lighthouse mobile performance 90 or higher, LCP under 2.5s, CLS under 0.05, initial JS about 120 KB gzipped or less. Check bundle splitting with `@next/bundle-analyzer`. Convert images to AVIF/WebP.
 **T-102:** the title "Your Name · Software Developer & Competitive Programmer", a description, a 1200×630 OG image (the hero on board blue), and a favicon from the YN monogram.
 **T-103:** a `Person` JSON-LD schema with `sameAs` links, plus `sitemap.xml` and `robots.txt`.
@@ -803,12 +997,37 @@ reason stays on the record.
 
 | ID    | Title                               | Size | Depends on                     | Status  |
 | ----- | ----------------------------------- | ---- | ------------------------------ | ------- |
-| T-110 | Replace placeholder profile content | M    | owner content                  | blocked |
+| T-110 | Replace placeholder profile content | M    | owner content                  | in-progress |
 | T-111 | Real projects and case studies      | L    | owner content                  | blocked |
 | T-112 | Real moments, certificates and CV   | M    | owner content                  | blocked |
-| T-113 | Real hobby posts and stats handles  | M    | owner content                  | blocked |
-| T-115 | Vercel project and address          | S    | —                              | todo    |
+| T-113 | Real hobby posts and stats handles  | M    | owner content                  | in-progress |
+| T-115 | Vercel project and address          | S    | —                              | review  |
 | T-114 | Deploy to Vercel and final checks   | M    | T-110 – T-113, T-115, phase 10 | todo    |
+
+**Landed 2026-10-28, the owner's real identity and handles:**
+
+- **Profile** (T-110, part): name "Mohammed Shareef", initials MS, the real email, the GitHub,
+  LinkedIn and Codeforces links. **Still placeholder:** the photo, the CV PDF and the two `about`
+  paragraphs, which only the owner can supply.
+- **Handles** (T-113, part): Codeforces `mohammad_shareef`, LeetCode `moshareef`, GitHub
+  `MMohammedShareeff`, chess.com `MmoshareefM`, CSES `355003`. Each one was called before being
+  written down, and **three of the four are live**: Codeforces 1369 with a peak of 1606 and 90 rated
+  contests, LeetCode 10 solved, chess.com rapid 415 and blitz 347. GitHub needs `GITHUB_TOKEN`, so
+  it serves the real repository count (14) and says it is not live, which is the designed
+  degradation. **Still placeholder:** the hobby posts and `favouriteTopics`.
+- **The fallbacks are real now.** `content/platforms.ts` holds the numbers each platform returned on
+  2026-10-28, including the eight most recent real contests, so the offline value is a true
+  last-known one rather than something invented (§11).
+- **The generated contribution calendar is gone.** A year of plausible-looking squares was being
+  drawn as the GitHub fallback, which is exactly the invented figure §11 forbids. The heatmap now
+  renders only when GitHub has answered with a real calendar; until the token exists the card shows
+  the repository count.
+- **Two chess.com bugs the live call found**, neither reachable with a placeholder handle: the API
+  rejects a mixed-case username and answers with the lowercase URL it wanted, and **without a
+  `User-Agent` Cloudflare returns an HTML interstitial with a 200**, so `response.ok` was true and
+  parsing threw. Both fixed in `lib/stats/chess.ts`.
+- **The address is `mohammedshareef.vercel.app`** (T-115), recorded in CLAUDE.md §20. The Vercel
+  project itself still has to be created, which only the owner can do, hence `review`.
 
 **T-110 – T-113:** the owner supplies the content. **Since phase 12, the owner can enter it themselves at `/studio`** (`pnpm dev`, then http://localhost:3000/studio), which also uploads the photos, certificates and CV; these tickets are then down to optimizing images, making a thumbnail for every document, writing the MDX case study bodies, and removing every `// TODO(content)` in that area. Before starting, ask the owner for the list in the "Content checklist" below. Still `blocked`, because the content itself has not arrived.
 **T-115: Vercel project and address.** There is no custom domain (D24), so this is the whole of the
@@ -986,6 +1205,12 @@ runtime. Neon free Postgres, Drizzle, and Vercel Blob for uploaded files (CLAUDE
 | T-134 | Rooms and post tags become data            | M    | T-131          | todo   |
 | T-135 | Posts: browse by tag, shareable links      | M    | T-134, T-063   | todo   |
 | T-136 | Option lists become editable               | S    | T-133          | todo   |
+| T-138 | Any number of links, each with an icon     | M    | T-124          | todo   |
+| T-139 | A colour per toolkit block                 | S    | T-124          | review |
+| T-147 | The contact chapter, organised             | M    | T-140          | review |
+| T-148 | What was actually not lazy                 | M    | —              | review |
+| T-149 | Builds stop breaking the dev server        | S    | —              | review |
+| T-145 | Chapter 7 becomes "Off the pitch"           | S    | —              | review |
 | T-137 | Remove the placeholder content             | S    | T-133, phase 11| todo   |
 
 **T-130: Neon, Drizzle and the seed**
@@ -1064,9 +1289,125 @@ runtime. Neon free Postgres, Drizzle, and Vercel Blob for uploaded files (CLAUDE
 - The remaining unions that describe *parts* of the site become editable option lists, the way the
   rooms did: moment types, journey types and social kinds. Validation reads the list rather than a
   hardcoded array, so adding "Scholarship" as a moment type is a studio change.
+- **The owner's standing instruction (2026-10-28):** "I want always from my private page to be able
+  to add/remove any link or edit it, add/remove any post or edit it, and like that for all, to have
+  full control of the content." So the test for every list on the site is not "can a record be
+  edited" but "can a *row* be added and removed without a commit". T-138 is the first piece of that,
+  and anything that still reads as a fixed set belongs in this ticket.
 - Acceptance: a record using a newly added option validates and renders; an option still in use cannot
   be deleted without being told what uses it.
 - Notes:
+
+**T-138: Any number of links, each with an icon**
+
+- `profile.socials` is typed `id: "email" | "github" | "linkedin" | "codeforces"`, so there are
+  exactly four links and a fifth needs a code change. The owner wants to add, remove and edit links
+  freely, which means the union becomes a **slug plus a chosen icon**: `{ id, label, value, href,
+  icon }`, with `icon` picked from a named list so a row cannot name an icon that does not exist.
+- Everything that switches on the id has to stop: `Contact` uses `id === "email"` to decide `rel`
+  and the `mailto:` behaviour (derive that from the href's scheme instead), and the footer maps id to
+  an icon (read the field).
+- The same change covers the profiles in chapter 4 and the chess room, which are still entries in
+  `content/platforms.ts`: a link with no statistics is just a link, and should be addable in the
+  studio. A link that drives a **fetch** keeps its handle in `platforms.ts`, because an adapter is
+  code; everything else is data. T-077 is the other half of this.
+- Acceptance: adding a fifth link in the studio puts it in the contact chapter and the footer with
+  the icon chosen, and removing one leaves no gap.
+
+**T-139: A colour per toolkit block**
+
+- The owner asked to be able to colour a toolkit block, "like the C++ block in some specific
+  colour". So each skill group gains an optional accent used for its icon tile and chips.
+- **The open question is the palette.** CLAUDE.md §17 forbids colours outside the palette, and §5
+  gives gold about 5–10% of the screen; six brand-coloured cards would fight both. Two ways:
+  a **named list of palette-safe accents** (gold, board blue, navy, success green, danger red,
+  plain), which cannot look wrong but cannot be "C++ blue" either; or **adding a small set of accent
+  tokens** to §5, which is a palette decision and a decision-log line. Ask the owner which, and do
+  not add a free colour picker: a hex field would put any colour on the page, in both themes, with
+  no contrast guarantee.
+- Whichever it is, the value is a **token name**, never a hex, so dark mode still works and §5's
+  "never hard-code a hex in a component" holds.
+- Notes: the owner chose **palette-safe accents only**, so the list is `none`, `gold`, `board`,
+  `navy`, `green` and `red`, offered as a select in the studio and stored as a name. Each one is
+  paired with a foreground in `Toolkit.tsx` and **both themes were measured**, because a filled tile
+  needs its own text colour: green and red are dark in light mode and bright in dark mode, so white
+  reads on them in one theme and navy in the other (5.61 / 8.61 and 5.59 / 6.69). The defaults keep
+  gold to a single card, since §5 gives it 5-10% of a screen. A card with no accent keeps the tinted
+  tile it always had, so nothing changed for a card the owner has not touched.
+
+**T-146: Solved counts, from the submissions**
+
+- The owner: "the number of solved problems is not reflected on the table". It was not: the column
+  existed but every row was a Codeforces round, and Codeforces does not publish solved-per-contest.
+- Notes: **It does, indirectly.** `contest.standings` refuses to answer for one handle (it serves
+  the whole scoreboard, megabytes per contest), but `user.status` gives the submission list, and that
+  carries both numbers the chapter wanted: **988 distinct problems** with an accepted verdict, and
+  the per-round count from `CONTESTANT` submissions only, so practising a round afterwards does not
+  inflate what happened on the day. A problem is keyed by contest *and* index, so "2276/C" is not
+  "2245/C", and three attempts at one problem count once.
+  One extra request a day, about a megabyte, and **allowed to fail on its own**: a rating with no
+  solved count is worth more than no card. `count` is capped at 10,000 so a very active account
+  cannot turn it into an unbounded download. Undefined rather than 0 when there is nothing to count
+  from, so "the call failed" never reads as "solved nothing".
+  Chapter 1's tile now **sums** the platforms (988 + 10), because "problems solved" means all of
+  them; a rating takes the first platform that has one, since two rating systems cannot be added.
+
+**T-147: The contact chapter, organised**
+
+- The owner: "the section let's work together is not organized ... use the actual coloured icons".
+- Notes: it was a crowded left column holding three unrelated things beside a thin right column
+  holding one. It reads top to bottom now: **the ask** with the one button that answers it, **every
+  link as a tile**, then **the CV** with its own full-width row. No duplicate list (T-140), no
+  half-empty column.
+  **Brand marks in brand colours** (D34), and the **footer is board blue** like the nav, so the page
+  closes on the colour it opens with rather than just stopping. Two brand colours were darkened:
+  LeetCode's orange and chess.com's green measure 2.03:1 and 2.41:1 on white, which is recognisable
+  but not identifiable, and a shade darker still reads as that orange and that green.
+
+**T-149: Builds stop breaking the dev server**
+
+- The owner: "page keeps refreshing and like that fix it". Not a bug in the site.
+- Notes: `next dev` and `next build` **both own `.next`**. I ran `pnpm build` a dozen times today to
+  verify changes while the owner's dev server was running, and each one rewrote `BUILD_ID`, the
+  manifests and every chunk filename. The page already open in the browser then asked for chunks
+  that no longer existed, so the dev client reloaded it — and kept reloading, about once a second.
+  The log said so plainly: a full document load every 1.1s, **no errors at all**, and
+  `.next/dev/build-manifest.json` four hours older than the `.next/BUILD_ID` sitting beside it.
+- Fixed two ways. The immediate one: stop the dev server, delete `.next`, start it again (done; the
+  page now references 18 chunks and all of them answer 200). The lasting one: `next.config.ts` reads
+  `distDir` from `NEXT_BUILD_DIR`, and **`pnpm build:verify`** runs the same content check and the
+  same production build into `.next-verify`. Verified that it leaves `.next` without a `BUILD_ID`
+  and the dev manifest's timestamp untouched, so it cannot disturb a running server. `pnpm build`
+  is deliberately unchanged, because that is the command Vercel runs.
+- CLAUDE.md §16 now states the rule, since nothing in the code reveals it.
+
+**T-148: What was actually not lazy**
+
+- The owner: "no lazy loading or not properly done". Correct, and worse than it looked.
+- Notes: **every chalk shape was a client component importing Framer Motion**, and the hero renders
+  five of them, so the first load carried an animation library to draw static SVG — nothing on the
+  page passes `draw`. They are server components now and `draw` is CSS. The **chapter connector**,
+  the one real Framer user, loads after hydration (`ChapterConnectorLazy`, `ssr: false`, with a
+  reserved height so nothing shifts): the road is decoration and has no business blocking the first
+  paint.
+  **Measured, before and after: 256 KB gzipped to 207 KB.** What is left is React and the App Router,
+  about 170 KB, which is Next 16's floor — so section 14's "120 KB total" was never reachable and now
+  states the floor plus a budget for our own code. Confirmed still lazy: the panels, the document
+  viewer and pdf.js are in none of the initial chunks.
+  Images were already correct (`next/image`, lazy by default, explicit `sizes`, `priority` only on
+  the hero); what they lacked was a placeholder, so every image box is now `bg-tint` while it loads.
+  Not `placeholder="blur"`: that needs a `blurDataURL`, and these are runtime content paths, not
+  static imports, so there is no blur to generate without inventing one.
+
+**T-145: Chapter 7 becomes "Off the pitch"**
+
+- The owner asked for a name that is not "Training ground", because a training ground is still the
+  workplace and this chapter is about what happens away from it. Chosen from four options; the
+  eyebrow stays "beyond the code", which now reads as the explanation above the name.
+- Notes: one change in `content/chapters.ts`, which the nav, the menu and the connector all read, so
+  the title, the nav link and the road's "up next" label moved together. CLAUDE.md §6 and §7 updated.
+  The room **icons are the thing itself** in the same change (T-140): a ball and a knight rather
+  than a goalpost and a royal crown.
 
 **T-137: Remove the placeholder content**
 

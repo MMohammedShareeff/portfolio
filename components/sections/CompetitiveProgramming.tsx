@@ -2,7 +2,7 @@ import { Chip } from "@/components/ui/Chip";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { LiveStats } from "./cp/LiveStats";
 import { chapterById } from "@/content/chapters";
-import { favouriteTopics, githubCalendar, platforms } from "@/content/platforms";
+import { favouriteTopics, platforms } from "@/content/platforms";
 
 const chapter = chapterById("cp");
 
@@ -11,10 +11,12 @@ const chapter = chapterById("cp");
  *
  * This file is the part that never changes: the chapter header, the two sub-headings and the
  * topic chips. It stays a server component, so none of it costs client JavaScript. Every number
- * lives in `cp/LiveStats.tsx`, which is rendered with the static fallbacks from `platforms.ts`
+ * lives in `cp/LiveStats.tsx`, which is rendered with the last known values from `platforms.ts`
  * and replaces them with the cached proxy's answer once the chapter nears the viewport.
  *
  * Chess is deliberately absent: it belongs in the chess room, not here (decisions D8 and D11).
+ * GitHub moved out to the projects chapter in T-140: a contribution graph is about everything the
+ * owner writes, not about problem solving.
  */
 export default function CompetitiveProgramming() {
   return (
@@ -26,9 +28,7 @@ export default function CompetitiveProgramming() {
           fallback={{
             codeforces: platforms.codeforces.fallback,
             leetcode: platforms.leetcode.fallback,
-            github: platforms.github.fallback,
           }}
-          staticCalendar={githubCalendar}
         />
       </div>
 

@@ -53,7 +53,7 @@ export default function ProjectPanel({
           <button
             type="button"
             onClick={() => onOpenProject(next.slug)}
-            className="group inline-flex items-center gap-2 text-ui font-semibold hover:text-gold"
+            className="group inline-flex items-center gap-2 text-ui font-semibold hover:underline"
           >
             <span className="text-muted">Next project</span>
             {next.title}
@@ -159,7 +159,7 @@ export default function ProjectPanel({
             href={project.repoUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-ui font-semibold hover:text-gold"
+            className="inline-flex items-center gap-1.5 text-ui font-semibold hover:underline"
           >
             {/* lucide-react v1 ships no brand icons (see T-024), so this is a neutral mark and the
                 service is named in words. */}
@@ -171,7 +171,7 @@ export default function ProjectPanel({
               href={project.demoUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-ui font-semibold hover:text-gold"
+              className="inline-flex items-center gap-1.5 text-ui font-semibold hover:underline"
             >
               <ExternalLink aria-hidden="true" className="h-4 w-4" />
               Live demo
@@ -198,7 +198,7 @@ export default function ProjectPanel({
                     width={1200}
                     height={800}
                     sizes="(max-width: 768px) 92vw, 380px"
-                    className="h-44 w-full object-cover"
+                    className="h-44 w-full bg-tint object-cover"
                   />
                 </ViewerLink>
               </li>
@@ -241,7 +241,7 @@ function DeviceMockup({ project }: { project: Project }) {
             width={1200}
             height={800}
             sizes="(max-width: 768px) 92vw, 560px"
-            className="aspect-[3/2] w-full object-cover"
+            className="aspect-[3/2] w-full bg-tint object-cover"
           />
         </ViewerLink>
       </div>

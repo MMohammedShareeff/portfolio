@@ -18,7 +18,12 @@ export type HeadlineStat = {
   id: string;
   value: string;
   label: string;
-  live?: { platform: PlatformId; read: "rating" | "solved" };
+  /**
+   * Which live figures replace `value`. `solved` **sums** every platform listed, because "problems
+   * solved" means all of them; `rating` takes the first that has one, because two ratings are not
+   * addable (T-146).
+   */
+  live?: { platforms: PlatformId[]; read: "rating" | "solved" };
 };
 
 const awards = moments.filter(
@@ -29,15 +34,17 @@ export const headlineStats: HeadlineStat[] = [
   { id: "projects", value: `${projects.length}`, label: "Projects shipped" },
   {
     id: "solved",
-    value: `${platforms.leetcode.fallback.solved?.total ?? 0}`,
+    // Codeforces and LeetCode added together: 988 and 10 are both real, and the tile says
+    // "problems solved", not "problems solved on one site".
+    value: `${(platforms.codeforces.fallback.solved?.total ?? 0) + (platforms.leetcode.fallback.solved?.total ?? 0)}`,
     label: "Problems solved",
-    live: { platform: "leetcode", read: "solved" },
+    live: { platforms: ["codeforces", "leetcode"], read: "solved" },
   },
   {
     id: "rating",
     value: `${platforms.codeforces.fallback.rating ?? 0}`,
     label: "Contest rating",
-    live: { platform: "codeforces", read: "rating" },
+    live: { platforms: ["codeforces"], read: "rating" },
   },
   { id: "awards", value: `${awards}`, label: "Awards and competitions" },
 ];

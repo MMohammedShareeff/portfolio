@@ -5,8 +5,10 @@ import { SectionHeader } from "@/components/ui/SectionHeader";
 import { ChalkDart } from "@/components/chalk/ChalkDart";
 import { PanelLink } from "@/components/ui/PanelLink";
 import { PitchLines } from "@/components/chalk/PitchLines";
+import { GitHubActivity } from "./projects/GitHubActivity";
 import { chapterById } from "@/content/chapters";
 import { projects } from "@/content/projects";
+import { platforms } from "@/content/platforms";
 
 const chapter = chapterById("projects");
 
@@ -47,7 +49,7 @@ export default function Projects() {
                 <PanelLink
                   panel="project"
                   hash={`#project-${project.slug}`}
-                  className="inline-flex items-center gap-1.5 text-ui font-semibold hover:text-gold"
+                  className="inline-flex items-center gap-1.5 text-ui font-semibold hover:underline"
                 >
                   Case study
                   <ArrowRight
@@ -63,7 +65,7 @@ export default function Projects() {
                   href={project.repoUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-ui font-semibold text-muted hover:text-gold"
+                  className="inline-flex items-center gap-1.5 text-ui font-semibold text-muted hover:text-ink hover:underline"
                 >
                   GitHub
                   <ExternalLink aria-hidden="true" className="h-3.5 w-3.5" />
@@ -74,6 +76,10 @@ export default function Projects() {
           </Card>
         ))}
       </ul>
+
+      {/* What I have been building lately. Moved here from chapter 4 in T-140: a contribution
+          graph counts everything, which makes it a picture of building rather than of solving. */}
+      <GitHubActivity fallback={platforms.github.fallback} />
     </div>
   );
 }

@@ -22,8 +22,11 @@
   --gold: #ffc93c;
   --on-gold: #3a2a00;
   --chalk: rgba(255, 255, 255, 0.28);
-  --success: #1f9d6b;
-  --danger: #d64545;
+  /* Darker than CLAUDE.md section 5's original #1F9D6B and #D64545, which measured 3.23:1 and
+     4.11:1 against --page as *text* (T-100). These are 5.26:1 and 5.24:1 on the page, 5.61 and
+     5.59 on a card, and still above 4.5 on --tint. Same hue and saturation, lower lightness. */
+  --success: #177650;
+  --danger: #c52b2b;
   /* Text on the board bands is always white or this (CLAUDE.md section 5). */
   --on-board: #dcebff;
   color-scheme: light;
@@ -127,10 +130,24 @@
     }
   }
 
-  /* Gold focus ring, 2px offset: CLAUDE.md section 13. */
+  /* Gold focus ring, 2px offset: CLAUDE.md section 13, plus the halo that makes it work (T-100).
+     Gold on the light page background is 1.44:1 and on a white card 1.54:1, so in light mode the
+     ring was all but invisible: a 3:1 failure on the one indicator a keyboard user cannot do
+     without. The two layers cover each other everywhere, and at least one of them is always well
+     over 3:1 against what is behind it:
+
+       light page    gold 1.44  /  navy halo 14.4
+       light card    gold 1.54  /  navy halo 15.4
+       light board   gold 5.26
+       dark page     gold 11.98
+       dark card     gold 9.95
+       dark board    gold 8.03
+
+     Gold against the halo is 9:1 or better in both themes, so the ring reads as one object. */
   :focus-visible {
     outline: 2px solid var(--gold);
     outline-offset: 2px;
+    box-shadow: 0 0 0 5px var(--navy);
   }
 }
 
@@ -193,6 +210,34 @@
   }
 }
 
+/* The chapter motif's arrival (T-094): it draws itself as the chapter comes in, reaches full
+   strength, then settles back to a quiet resting level so it never competes with the reading. */
+@keyframes motif-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  55% {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0.45;
+    transform: none;
+  }
+}
+
+/* Every stroke carries pathLength="1", so one rule draws any shape: the dash is the whole path and
+   the offset walks it to zero. */
+@keyframes motif-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
 @keyframes shimmer {
   from {
     transform: translateX(-100%);
@@ -220,6 +265,62 @@
   .card-lift:hover {
     transform: translateY(-3px);
     border-color: var(--gold);
+  }
+
+  /* A chalk shape drawing itself on mount, for the shapes that ask for it with `draw` (T-148).
+
+     The same trick as the motif: `pathLength="1"` normalises every stroke, so one rule draws any
+     shape. This one is time-based rather than scroll-linked, because it runs as part of the hero's
+     load sequence. It replaced Framer Motion in all five decorative shapes, which were shipping an
+     animation library to render static SVG. */
+  .chalk-draw [data-draw] {
+    stroke-dasharray: 1;
+    animation: motif-draw 0.5s ease-out both;
+  }
+
+  /* A **dashed** shape cannot be drawn this way: the draw works by owning `stroke-dasharray`, and
+     a dashed chalk line is already using it for the dashes. Those shapes fade in instead, which is
+     the only honest option and is barely distinguishable at this size. */
+  .chalk-fade [data-draw] {
+    animation: fade-in 0.6s ease-out both;
+  }
+
+  /* The chapter motif (T-093, T-094).
+
+     At rest it is simply there, faint, finished: no JavaScript, and a browser without scroll-driven
+     animations or a visitor who asked for less motion sees a quiet background drawing rather than
+     nothing. Where both are available it draws itself as the chapter arrives and then settles, which
+     is the "animation related to the chapter" the owner asked for, done the same way as the section
+     reveal (D31) so it cannot get stuck part-way.
+
+     `-z-10` with `isolate` on the section keeps it behind the content without escaping the chapter,
+     and the opacity is low enough that the strokes read as board markings. */
+  .chapter-motif {
+    z-index: -10;
+    opacity: 0.45;
+  }
+
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .chapter-motif {
+        animation-name: motif-arrive;
+        animation-duration: auto;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: view();
+        animation-range: entry 0% cover 32%;
+      }
+
+      .chapter-motif [data-draw] {
+        stroke-dasharray: 1;
+        animation-name: motif-draw;
+        animation-duration: auto;
+        animation-timing-function: ease-out;
+        animation-fill-mode: both;
+        animation-timeline: view();
+        animation-range: entry 0% cover 26%;
+      }
+    }
   }
 
   /* The section reveal: fade and rise 16px as the chapter arrives (CLAUDE.md section 9).

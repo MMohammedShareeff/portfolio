@@ -36,7 +36,7 @@ export function MomentCard({ moment }: { moment: Moment }) {
             width={1200}
             height={800}
             sizes="(max-width: 768px) 92vw, 380px"
-            className="h-44 w-full object-cover"
+            className="h-44 w-full bg-tint object-cover"
           />
         </ViewerLink>
 
@@ -51,7 +51,7 @@ export function MomentCard({ moment }: { moment: Moment }) {
               width={400}
               height={566}
               sizes="96px"
-              className="h-20 w-full rounded-sm object-cover"
+              className="h-20 w-full rounded-sm bg-tint object-cover"
             />
             <span className="mt-1 flex items-center justify-center gap-1 text-[11px] font-semibold text-muted opacity-0 transition-opacity group-hover/polaroid:opacity-100">
               <Search aria-hidden="true" className="h-3 w-3" />
@@ -86,7 +86,7 @@ export function MomentCard({ moment }: { moment: Moment }) {
         {moment.certificate ? (
           <ViewerLink
             hash={`#cert-${moment.id}`}
-            className="mt-5 inline-flex items-center gap-1.5 text-ui font-semibold hover:text-gold"
+            className="mt-5 inline-flex items-center gap-1.5 text-ui font-semibold hover:underline"
           >
             View certificate
             <span className="sr-only">for {moment.title}</span>

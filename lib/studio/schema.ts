@@ -102,6 +102,16 @@ const SOCIAL_IDS = ["email", "github", "linkedin", "codeforces"] as const;
 /** Mirrors `SkillGroup["icon"]`, which the Toolkit section resolves to a lucide icon. */
 const SKILL_ICONS = ["code", "layers", "database", "palette"] as const;
 
+/**
+ * The accent a toolkit card can wear (T-139).
+ *
+ * **Names, never hex values.** The owner asked to colour a card; the choice is from the palette
+ * rather than a colour picker, so a card cannot arrive in a colour that fails contrast or fights
+ * the rest of the page (CLAUDE.md sections 5 and 17). Each one is paired with a readable foreground
+ * in `Toolkit.tsx`, measured in both themes.
+ */
+const SKILL_ACCENTS = ["none", "gold", "board", "navy", "green", "red"] as const;
+
 const moments: Collection = {
   name: "moments",
   title: "Moments",
@@ -391,6 +401,13 @@ const skills: Collection = {
     { name: "id", label: "Id", kind: "text", required: true },
     { name: "title", label: "Card title", kind: "text", required: true },
     { name: "icon", label: "Icon", kind: "select", required: true, options: SKILL_ICONS },
+    {
+      name: "accent",
+      label: "Accent",
+      kind: "select",
+      options: SKILL_ACCENTS,
+      help: "The colour of this card's icon tile. From the palette, so it reads correctly in both light and dark.",
+    },
     { name: "skills", label: "Skills", kind: "chips", required: true, suggestFrom: "self" },
   ],
 };

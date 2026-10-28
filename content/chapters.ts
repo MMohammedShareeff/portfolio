@@ -42,9 +42,9 @@ export const chapters: Chapter[] = [
   {
     id: "cp",
     label: "Chapter 4 · match fitness",
-    title: "Competitive programming",
-    navLabel: "Competitive programming",
-    short: "Competitive",
+    title: "Problem solving and competitive programming",
+    navLabel: "Problem solving",
+    short: "Problem solving",
   },
   {
     id: "journey",
@@ -63,9 +63,11 @@ export const chapters: Chapter[] = [
   {
     id: "training",
     label: "Chapter 7 · beyond the code",
-    title: "Training ground",
-    navLabel: "Training ground",
-    short: "Training",
+    // Renamed from "Training ground" at the owner's request (T-145): the chapter is about what
+    // they do away from the work, and a training ground is still the workplace.
+    title: "Off the pitch",
+    navLabel: "Off the pitch",
+    short: "Off the pitch",
     board: true,
   },
   {

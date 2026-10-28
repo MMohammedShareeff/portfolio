@@ -32,6 +32,7 @@ test("codeforces: rating, rank and a contest history with deltas", () => {
   const user = { handle: "tourist", rating: 1650, maxRating: 1712, rank: "expert" };
   const contests = [
     {
+      contestId: 1901,
       contestName: "Div. 3 Round 901",
       rank: 2140,
       oldRating: 1300,
@@ -47,7 +48,7 @@ test("codeforces: rating, rank and a contest history with deltas", () => {
     },
   ];
 
-  const stats = normalizeCodeforces("tourist", user, contests, FIXED);
+  const stats = normalizeCodeforces("tourist", user, contests, undefined, FIXED);
 
   assert.equal(stats.platform, "codeforces");
   assert.equal(stats.ok, true);
@@ -62,24 +63,31 @@ test("codeforces: rating, rank and a contest history with deltas", () => {
     contest: "Div. 3 Round 901",
     rank: 2140,
     delta: 102,
+    platform: "codeforces",
+    url: "https://codeforces.com/contest/1901",
+    // Undefined, not zero: this call passed no submissions, so there is nothing to count from, and
+    // a 0 would read as "entered the round and solved nothing" (T-146).
+    solved: undefined,
   });
   assert.equal(stats.history[1].delta, 265);
+  // No contest id in the second fixture row, so no link rather than a broken one.
+  assert.equal(stats.history[1].url, undefined);
 });
 
 test("codeforces: an unrated account invents no numbers", () => {
   // "YourHandle" is a real account that has never entered a contest, which is how this was found:
   // the call succeeds and everything is empty. maxRating must not become 0.
-  const stats = normalizeCodeforces("newbie", { handle: "newbie" }, [], FIXED);
+  const stats = normalizeCodeforces("newbie", { handle: "newbie" }, [], undefined, FIXED);
   assert.equal(stats.rating, undefined);
   assert.equal(stats.maxRating, undefined);
   assert.deepEqual(stats.history, []);
 });
 
 test("an empty-but-successful response does not count as usable", () => {
-  const empty = normalizeCodeforces("newbie", { handle: "newbie" }, [], FIXED);
+  const empty = normalizeCodeforces("newbie", { handle: "newbie" }, [], undefined, FIXED);
   assert.equal(hasUsableStats(empty), false);
 
-  const rated = normalizeCodeforces("tourist", { rating: 1650 }, [], FIXED);
+  const rated = normalizeCodeforces("tourist", { rating: 1650 }, [], undefined, FIXED);
   assert.equal(hasUsableStats(rated), true);
 
   assert.equal(
@@ -92,6 +100,71 @@ test("an empty-but-successful response does not count as usable", () => {
   );
 });
 
+test("codeforces: solved counts come from the submission list, not from the ratings", () => {
+  const user = { handle: "mohammad_shareef", rating: 1369, maxRating: 1606, rank: "pupil" };
+  const contests = [
+    {
+      contestId: 2276,
+      contestName: "Educational Codeforces Round 195",
+      rank: 1684,
+      oldRating: 1284,
+      newRating: 1369,
+      ratingUpdateTimeSeconds: 1791995700,
+    },
+  ];
+  const submissions = [
+    // Three tries at the same problem is one problem solved, not three.
+    {
+      verdict: "OK",
+      problem: { contestId: 2276, index: "A" },
+      author: { participantType: "CONTESTANT" },
+    },
+    {
+      verdict: "OK",
+      problem: { contestId: 2276, index: "A" },
+      author: { participantType: "CONTESTANT" },
+    },
+    {
+      verdict: "OK",
+      problem: { contestId: 2276, index: "B" },
+      author: { participantType: "CONTESTANT" },
+    },
+    // Solved while practising afterwards: it counts towards the total, but not towards the round.
+    {
+      verdict: "OK",
+      problem: { contestId: 2276, index: "C" },
+      author: { participantType: "PRACTICE" },
+    },
+    // A different contest, so "2245/A" is not the same problem as "2276/A".
+    {
+      verdict: "OK",
+      problem: { contestId: 2245, index: "A" },
+      author: { participantType: "PRACTICE" },
+    },
+    // Not accepted, so not solved.
+    {
+      verdict: "WRONG_ANSWER",
+      problem: { contestId: 2276, index: "D" },
+      author: { participantType: "CONTESTANT" },
+    },
+  ];
+
+  const stats = normalizeCodeforces("mohammad_shareef", user, contests, submissions, FIXED);
+
+  assert.equal(stats.solved.total, 4, "A, B and C from 2276 plus A from 2245");
+  assert.equal(stats.history[0].solved, 2, "only the two solved during the round itself");
+});
+
+test("codeforces: no submissions means no solved count, not a zero", () => {
+  const user = { handle: "mohammad_shareef", rating: 1369, rank: "pupil" };
+  // The submission call is allowed to fail on its own, and when it does the card must not claim
+  // the account has solved nothing.
+  const stats = normalizeCodeforces("mohammad_shareef", user, [], undefined, FIXED);
+
+  assert.equal(stats.solved, undefined);
+  assert.equal(stats.rating, 1369);
+});
+
 test("leetcode: counts by difficulty, summed rather than trusting All", () => {
   const counts = [
     { difficulty: "All", count: 999 },
@@ -100,15 +173,86 @@ test("leetcode: counts by difficulty, summed rather than trusting All", () => {
     { difficulty: "Hard", count: 60 },
   ];
 
-  const stats = normalizeLeetCode("yourhandle", counts, FIXED);
+  const stats = normalizeLeetCode("yourhandle", counts, undefined, FIXED);
 
   assert.deepEqual(stats.solved, { total: 540, easy: 220, medium: 260, hard: 60 });
   assert.equal(stats.ok, true);
 });
 
+test("leetcode: only the contests actually entered, with problems solved", () => {
+  const counts = [
+    { difficulty: "All", count: 10 },
+    { difficulty: "Easy", count: 6 },
+    { difficulty: "Medium", count: 4 },
+    { difficulty: "Hard", count: 0 },
+  ];
+  // LeetCode returns a row for every contest that ever ran, including the ones you skipped.
+  const rows = [
+    {
+      attended: false,
+      rating: 1500,
+      ranking: 0,
+      problemsSolved: 0,
+      totalProblems: 4,
+      contest: {
+        title: "Weekly Contest 400",
+        titleSlug: "weekly-contest-400",
+        startTime: 1739534400,
+      },
+    },
+    {
+      attended: true,
+      rating: 1502.34,
+      ranking: 8123,
+      problemsSolved: 2,
+      totalProblems: 4,
+      contest: {
+        title: "Weekly Contest 401",
+        titleSlug: "weekly-contest-401",
+        startTime: 1740139200,
+      },
+    },
+  ];
+
+  const stats = normalizeLeetCode(
+    "moshareef",
+    counts,
+    { rows, ranking: { attendedContestsCount: 1, rating: 1502.34 } },
+    FIXED,
+  );
+
+  assert.equal(stats.history.length, 1, "the skipped contest is dropped");
+  assert.deepEqual(stats.history[0], {
+    date: "2025-02-21",
+    // Rounded: LeetCode reports a float, and every other rating on the site is a whole number.
+    rating: 1502,
+    contest: "Weekly Contest 401",
+    rank: 8123,
+    platform: "leetcode",
+    url: "https://leetcode.com/contest/weekly-contest-401",
+    solved: 2,
+    total: 4,
+  });
+  assert.equal(stats.rating, 1502);
+  assert.equal(stats.solved.total, 10);
+});
+
+test("leetcode: an account that only practises has no contest rating and no history", () => {
+  const counts = [{ difficulty: "Easy", count: 6 }];
+  // What the real account returns today: null ranking, no rows at all.
+  const stats = normalizeLeetCode("moshareef", counts, { rows: [], ranking: null }, FIXED);
+
+  assert.equal(stats.rating, undefined, "no contests means no rating, not a rating of zero");
+  assert.equal(stats.history, undefined);
+  assert.equal(stats.solved.easy, 6);
+});
+
 test("leetcode: an empty response throws rather than reporting zero solved", () => {
   // Zero solved and "the call broke" look identical on a card, so they must not be conflated.
-  assert.throws(() => normalizeLeetCode("yourhandle", [], FIXED), /no submission counts/);
+  assert.throws(
+    () => normalizeLeetCode("yourhandle", [], undefined, FIXED),
+    /no submission counts/,
+  );
 });
 
 test("lichess: every speed, with rapid as the headline", () => {

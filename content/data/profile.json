@@ -1,6 +1,6 @@
 {
-  "name": "Your Name",
-  "initials": "YN",
+  "name": "Mohammed Shareef",
+  "initials": "MS",
   "tagline": "Software developer and competitive programmer with interests in football, chess, puzzles and design.",
   "about": [
     "I build web applications and solve algorithmic problems for sport. Most of my time goes into writing software that people actually use, and into getting faster at turning a hard problem into working code.",
@@ -14,26 +14,26 @@
     {
       "id": "email",
       "label": "Email",
-      "value": "you@example.com",
-      "href": "mailto:you@example.com"
+      "value": "mohammadshariffethi@gmail.com",
+      "href": "mailto:mohammadshariffethi@gmail.com"
     },
     {
       "id": "github",
       "label": "GitHub",
-      "value": "github.com/yourhandle",
-      "href": "https://github.com/yourhandle"
+      "value": "github.com/MMohammedShareeff",
+      "href": "https://github.com/MMohammedShareeff"
     },
     {
       "id": "linkedin",
       "label": "LinkedIn",
-      "value": "linkedin.com/in/yourhandle",
-      "href": "https://www.linkedin.com/in/yourhandle"
+      "value": "linkedin.com/in/mmoshareef",
+      "href": "https://www.linkedin.com/in/mmoshareef"
     },
     {
       "id": "codeforces",
       "label": "Codeforces",
-      "value": "codeforces.com/profile/yourhandle",
-      "href": "https://codeforces.com/profile/yourhandle"
+      "value": "codeforces.com/profile/mohammad_shareef",
+      "href": "https://codeforces.com/profile/mohammad_shareef"
     }
   ],
   "cv": {

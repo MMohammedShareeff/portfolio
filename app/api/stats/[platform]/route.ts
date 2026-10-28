@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getStats, isPlatformId } from "@/lib/stats";
+import { STATS_REVALIDATE, STATS_STALE } from "@/lib/stats/cache";
 
 /**
  * The cached stats proxy (T-070, CLAUDE.md section 11 and D11).
@@ -10,10 +11,10 @@ import { getStats, isPlatformId } from "@/lib/stats";
  * is blocked by CORS, GitHub needs a token that must never reach a client, and one shared cache is
  * the difference between 24 upstream requests a day and one per visitor.
  *
- * **Caching is two layers.** Each adapter fetches with `next: { revalidate: 3600 }`, so the data
- * cache holds the upstream response for an hour; the header below lets Vercel's edge serve the same
- * response for an hour and keep serving it, stale, for a day while it refreshes. A hundred visitors
- * in an hour therefore cost one upstream call.
+ * **Caching is two layers.** Each adapter fetches with `next: { revalidate: STATS_REVALIDATE }`, so
+ * the data cache holds the upstream response for a day; the header below lets Vercel's edge serve
+ * the same response for that day and keep serving it, stale, for a week while it refreshes. Every
+ * visitor in a day therefore costs one upstream call per platform.
  *
  * There is no route segment config here: `nextConfig.cacheComponents` rejects `dynamic` and
  * `revalidate` outright, which is why the caching is expressed on the fetch and the response
@@ -35,7 +36,7 @@ export async function GET(_request: Request, { params }: Context) {
 
   return NextResponse.json(stats, {
     headers: {
-      "cache-control": "public, s-maxage=3600, stale-while-revalidate=86400",
+      "cache-control": `public, s-maxage=${STATS_REVALIDATE}, stale-while-revalidate=${STATS_STALE}`,
     },
   });
 }

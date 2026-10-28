@@ -17,12 +17,35 @@ const FOCUSABLE =
 const stack: HTMLElement[] = [];
 
 /**
+ * The page behind the dialog is made `inert` while it is open (T-100).
+ *
+ * `aria-modal="true"` asks a screen reader to keep its virtual cursor inside the dialog, and the
+ * focus trap below keeps the keyboard there, but neither is enforced: with `aria-modal` alone a
+ * screen reader user could still swipe or arrow through the whole page underneath, reading content
+ * they cannot reach. `inert` is the browser actually taking the rest of the page out — out of the
+ * tab order, out of the accessibility tree and out of pointer events.
+ *
+ * **Only landmarks outside the dialog**, in both directions. A landmark that *contains* the dialog
+ * has to be skipped, because the nav's full-screen menu lives inside `<header>` and making its own
+ * ancestor inert would disable the menu itself. A landmark the dialog *contains* has to be skipped
+ * too: `Drawer` and `DocumentViewer` each have their own `<header>` and `<footer>`, and the first
+ * version of this matched them, which made every panel's close button, Download and "Next project"
+ * dead on arrival. The selector finds landmarks anywhere in the document, so the filter has to
+ * exclude both directions rather than trusting the markup to be flat.
+ */
+function pageRegions(node: HTMLElement | null) {
+  return Array.from(document.querySelectorAll<HTMLElement>("header, main, footer")).filter(
+    (region) => !node || (!region.contains(node) && !node.contains(region)),
+  );
+}
+
+/**
  * The dialog behaviour every overlay needs (CLAUDE.md section 13): focus moves in, Tab and
  * Shift+Tab cycle inside, Esc closes, page scroll is locked, and focus returns to whatever opened
  * the dialog.
  *
- * Used by the document viewer (T-050) and the overlay panels (T-060). The nav's full-screen menu
- * still has its own copy of this logic from T-022; it can move over here when it is next touched.
+ * Used by the document viewer (T-050), the overlay panels (T-060) and, since T-100, the nav's
+ * full-screen menu, which until then kept its own copy of all of this.
  *
  * Focus is returned to `document.activeElement` as it was at the moment the dialog opened, which is
  * the element that was clicked. That is more reliable than passing a trigger ref around, because
@@ -94,6 +117,9 @@ export function useDialog({
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
+    const inerted = pageRegions(node);
+    for (const region of inerted) region.inert = true;
+
     return () => {
       document.removeEventListener("keydown", onKeyDown);
       if (node) {
@@ -103,6 +129,12 @@ export function useDialog({
       // Only the last dialog to close gives the page its scrolling back. A nested dialog captured
       // "hidden" as the previous value, so restoring it keeps the page locked for the one below.
       document.body.style.overflow = stack.length === 0 ? previousOverflow : "hidden";
+      // Only the last dialog to close gives the page back, for the same reason as the scroll lock:
+      // the viewer closing over an open panel must not wake the page up underneath it. And before
+      // the focus return, not after, because focus() inside an inert subtree does nothing.
+      if (stack.length === 0) {
+        for (const region of inerted) region.inert = false;
+      }
       // The opener can be gone by now (a filtered list, a closed panel), so check it is still
       // in the document before handing focus back to it.
       if (opener && document.contains(opener)) opener.focus();

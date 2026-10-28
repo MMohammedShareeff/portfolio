@@ -2,8 +2,9 @@
 // (CLAUDE.md section 19). This file owns the type, and owns the two things the studio must not be
 // able to reword.
 //
-// TODO(content): the data is still placeholder (CLAUDE.md section 18: real name, handles, photo and
-// CV are open questions). Replace it in the studio, not here.
+// The name, email, links and handles are the owner's real ones (2026-10-28).
+// TODO(content): the photo (/images/profile.png) and the CV PDF are still placeholders, and the
+// `about` paragraphs are still the ones written for the build. Replace them in the studio.
 
 import data from "./data/profile.json";
 

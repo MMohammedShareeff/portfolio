@@ -1,6 +1,3 @@
-"use client";
-
-import { motion } from "framer-motion";
 import { chalkStroke, type ChalkProps } from "./chalk-base";
 
 /** A marker X. The two strokes miss their crossing point slightly, as a drawn one would. */
@@ -18,17 +15,17 @@ export function ChalkX({
       width={size}
       height={size}
       style={{ transform: `rotate(${rotate}deg)` }}
-      className={className}
+      className={`${draw ? "chalk-draw" : ""}${className ?? ""}`}
     >
       {["M8 7c8 9 16 18 25 26", "M32 9C24 17 15 25 7 33"].map((d, i) => (
-        <motion.path
+        <path
           key={d}
           d={d}
           {...chalkStroke}
           strokeWidth={strokeWidth}
-          initial={draw ? { pathLength: 0 } : false}
-          animate={draw ? { pathLength: 1 } : undefined}
-          transition={{ duration: 0.3, delay: i * 0.15, ease: "easeInOut" }}
+          pathLength={1}
+          data-draw=""
+          style={{ animationDelay: `${i * 0.15}s` }}
         />
       ))}
     </svg>

@@ -54,7 +54,7 @@ export type DesignPiece = {
 export type Room = {
   id: RoomId;
   title: string;
-  /** lucide-react icon name, resolved in the Training ground section. */
+  /** Icon name, resolved to a component in the "Off the pitch" section and the room panel. */
   icon: "goal" | "crown" | "puzzle" | "palette";
   oneLiner: string;
   keyStat: { label: string; value: string };

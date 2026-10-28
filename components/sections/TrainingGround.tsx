@@ -1,4 +1,6 @@
-import { ArrowRight, Crown, Goal, Palette, Puzzle } from "lucide-react";
+import type { ComponentType } from "react";
+import { ArrowRight, Palette, Puzzle } from "lucide-react";
+import { ChessKnight, FootballBall } from "@/components/icons/brand";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { PanelLink } from "@/components/ui/PanelLink";
 import { ChalkDart } from "@/components/chalk/ChalkDart";
@@ -9,9 +11,11 @@ import { posts } from "@/content/posts";
 
 const chapter = chapterById("training");
 
-const icons: Record<Room["icon"], typeof Goal> = {
-  goal: Goal,
-  crown: Crown,
+const icons: Record<Room["icon"], ComponentType<{ className?: string }>> = {
+  // The ball and the knight are drawn by hand (CLAUDE.md section 3): lucide's nearest offers were
+  // a goalpost and a royal crown, which are not a football and not a chess piece.
+  goal: FootballBall,
+  crown: ChessKnight,
   puzzle: Puzzle,
   palette: Palette,
 };

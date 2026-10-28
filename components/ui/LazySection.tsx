@@ -27,6 +27,7 @@ export function LazySection({
   className,
   defer = false,
   onVisible,
+  motif,
   children,
 }: {
   id: string;
@@ -34,6 +35,12 @@ export function LazySection({
   /** Must match the finished section's height closely, or the page will shift (CLS). */
   minHeight: string;
   className?: string;
+  /**
+   * The chapter's background drawing (T-093). Passed in as an element rather than built here, so
+   * the SVG stays server-rendered and this client component does not carry eight motifs into the
+   * browser bundle.
+   */
+  motif?: ReactNode;
   /** Hold the content behind a skeleton until it nears the viewport. */
   defer?: boolean;
   /** Called once when the section first comes near the viewport. */
@@ -51,8 +58,11 @@ export function LazySection({
       aria-busy={show ? undefined : true}
       // `reveal` is the one section entrance (CLAUDE.md section 9), defined in globals.css and
       // driven by scroll position, so a chapter stays plain server markup.
-      className={`reveal scroll-mt-20 ${className ?? ""}`}
+      // `relative isolate overflow-hidden` is what keeps the motif inside its own chapter and
+      // behind the content: it is positioned against this section and clipped by it.
+      className={`reveal relative isolate scroll-mt-20 overflow-hidden ${className ?? ""}`}
     >
+      {motif}
       {show ? (
         children
       ) : (

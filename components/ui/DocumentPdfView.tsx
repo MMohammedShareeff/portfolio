@@ -210,7 +210,7 @@ function ZoomButton({
       title={label}
       className={cn(
         "inline-flex h-9 w-9 items-center justify-center rounded-full border border-line transition-colors",
-        "hover:border-gold hover:text-gold disabled:pointer-events-none disabled:opacity-40",
+        "hover:border-gold disabled:pointer-events-none disabled:opacity-40",
       )}
     >
       {children}

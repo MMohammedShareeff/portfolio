@@ -1,4 +1,5 @@
 import type { RawPlatformStats } from "./types";
+import { STATS_REVALIDATE } from "./cache.ts";
 
 /**
  * lichess and chess.com (T-074, CLAUDE.md section 11). Both are public and need no key.
@@ -44,7 +45,7 @@ export function normalizeLichess(
 export async function fetchLichess(handle: string): Promise<RawPlatformStats> {
   const response = await fetch(`https://lichess.org/api/user/${encodeURIComponent(handle)}`, {
     headers: { accept: "application/json" },
-    next: { revalidate: 3600 },
+    next: { revalidate: STATS_REVALIDATE },
   });
   if (!response.ok) throw new Error(`lichess answered ${response.status}`);
 
@@ -89,8 +90,20 @@ export function normalizeChessCom(
 
 export async function fetchChessCom(handle: string): Promise<RawPlatformStats> {
   const response = await fetch(
+    // Lowercase: chess.com's API rejects `MmoshareefM` and answers with the lowercase URL it
+    // wanted instead.
     `https://api.chess.com/pub/player/${encodeURIComponent(handle.toLowerCase())}/stats`,
-    { headers: { accept: "application/json" }, next: { revalidate: 3600 } },
+    {
+      headers: {
+        accept: "application/json",
+        // **Required in practice.** Without a User-Agent, Cloudflare answers the request with an
+        // interstitial HTML page and a 200, so `response.ok` is true and parsing it throws. chess.com
+        // asks for a descriptive one, and this says who is calling.
+        "user-agent":
+          "mohammedshareef.vercel.app portfolio (contact: github.com/MMohammedShareeff)",
+      },
+      next: { revalidate: STATS_REVALIDATE },
+    },
   );
   if (!response.ok) throw new Error(`chess.com answered ${response.status}`);
 

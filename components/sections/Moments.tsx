@@ -27,7 +27,7 @@ export default function Moments() {
           <PanelLink
             panel="moments"
             hash="#moments-all"
-            className="inline-flex items-center gap-1.5 text-ui font-semibold hover:text-gold"
+            className="inline-flex items-center gap-1.5 text-ui font-semibold hover:underline"
           >
             See all moments
             <ArrowRight aria-hidden="true" className="h-4 w-4" />

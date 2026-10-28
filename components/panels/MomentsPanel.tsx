@@ -113,7 +113,7 @@ export default function MomentsPanel({ onClose }: { onClose: () => void }) {
           width={400}
           height={566}
           sizes="88px"
-          className="h-28 w-[88px] shrink-0 rounded-md border border-line object-cover"
+          className="h-28 w-[88px] shrink-0 rounded-md border border-line bg-tint object-cover"
         />
         <div className="flex min-w-0 flex-col">
           <p className="font-display text-h3 font-semibold">Curriculum vitae</p>
@@ -254,7 +254,7 @@ export default function MomentsPanel({ onClose }: { onClose: () => void }) {
                     // Three steps rather than a continuous scale: with a handful of moments the
                     // counts are small, and a smooth ramp would read as noise.
                     count >= 3 ? "text-h3" : count === 2 ? "text-body" : "text-ui",
-                    skill === name ? "bg-gold text-on-gold" : "bg-tint text-ink hover:text-gold",
+                    skill === name ? "bg-gold text-on-gold" : "bg-tint text-ink hover:underline",
                   )}
                 >
                   {name}
@@ -313,7 +313,7 @@ function FeaturedMoment({ moment }: { moment: Moment }) {
           width={1200}
           height={800}
           sizes="(max-width: 768px) 92vw, 420px"
-          className="h-56 w-full object-cover md:h-full"
+          className="h-56 w-full bg-tint object-cover md:h-full"
         />
       </ViewerLink>
 
@@ -347,7 +347,7 @@ function FeaturedMoment({ moment }: { moment: Moment }) {
         {moment.certificate ? (
           <ViewerLink
             hash={`#cert-${moment.id}`}
-            className="mt-5 inline-flex items-center gap-1.5 text-ui font-semibold hover:text-gold"
+            className="mt-5 inline-flex items-center gap-1.5 text-ui font-semibold hover:underline"
           >
             View certificate
             <span className="sr-only">for {moment.title}</span>

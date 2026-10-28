@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { Download, Menu, X } from "lucide-react";
 import { ThemeToggle } from "./ThemeToggle";
 import { Button } from "@/components/ui/Button";
@@ -10,6 +10,7 @@ import { ChalkO } from "@/components/chalk/ChalkO";
 import { chapters } from "@/content/chapters";
 import { profile } from "@/content/profile";
 import { useActiveChapter } from "@/lib/useActiveChapter";
+import { useDialog } from "@/lib/useDialog";
 import { scrollToChapter } from "@/lib/scrollToChapter";
 import { cn } from "@/lib/cn";
 
@@ -18,59 +19,29 @@ export function Nav() {
   const chapterIds = useMemo(() => chapters.map((chapter) => chapter.id), []);
   const activeId = useActiveChapter(chapterIds);
   const panelRef = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
 
   const close = useCallback(() => setOpen(false), []);
 
-  // Esc closes, focus is trapped while open, and focus returns to the hamburger on close
-  // (CLAUDE.md sections 7 and 13).
-  useEffect(() => {
-    if (!open) return;
-
-    const panel = panelRef.current;
-    const selector =
-      'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])';
-    panel?.querySelector<HTMLElement>(selector)?.focus();
-
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        setOpen(false);
-        triggerRef.current?.focus();
-        return;
-      }
-      if (event.key !== "Tab" || !panel) return;
-
-      const focusable = Array.from(panel.querySelectorAll<HTMLElement>(selector)).filter(
-        (el) => el.offsetParent !== null,
-      );
-      if (focusable.length === 0) return;
-
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      const active = document.activeElement;
-
-      if (event.shiftKey && active === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && active === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    }
-
-    document.addEventListener("keydown", onKeyDown);
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [open]);
+  // The menu is a dialog like any other, so it uses the shared hook rather than its own copy of
+  // focus trapping, Esc, the scroll lock and the focus return (T-100, which the T-050 note
+  // anticipated). It also inherits what the copy did not have: the page behind it goes `inert`,
+  // and a dialog opened on top of it — the CV viewer, from the "View CV" pill — owns the keyboard
+  // until it closes. The hook returns focus to whatever was focused when it opened, which is the
+  // hamburger, so the menu no longer keeps a ref to it.
+  useDialog({ open, ref: panelRef, onClose: close });
 
   return (
     <header className="sticky top-0 z-50 bg-board pt-[env(safe-area-inset-top)] text-on-board">
+      {/* The first focusable thing on the page, so a keyboard user can get past a sticky bar of
+          eight chapter links and the CV controls in one key (WCAG 2.4.1, T-100). Invisible until
+          it is focused, then a gold pill over the board band. */}
+      <a
+        href="#main"
+        className="sr-only font-semibold focus:not-sr-only focus:absolute focus:top-3 focus:left-4 focus:z-50 focus:rounded-full focus:bg-gold focus:px-4 focus:py-2 focus:text-on-gold"
+      >
+        Skip to content
+      </a>
+
       <div className="mx-auto flex max-w-(--container-content) items-center justify-between gap-4 px-4 py-3">
         <a href="#top" className="flex shrink-0 items-center gap-3">
           <span className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-dashed border-gold font-display text-sm font-bold">
@@ -123,7 +94,6 @@ export function Nav() {
           </a>
 
           <button
-            ref={triggerRef}
             type="button"
             onClick={() => setOpen(true)}
             aria-label="Open menu"
@@ -143,6 +113,8 @@ export function Nav() {
         aria-modal="true"
         aria-label="Menu"
         hidden={!open}
+        // Focused by `useDialog` when it opens, so the dialog is announced before its first link.
+        tabIndex={-1}
         className={cn(
           "fixed inset-0 z-50 overflow-y-auto bg-board px-6 py-6 text-on-board xl:hidden",
           "pt-[max(1.5rem,env(safe-area-inset-top))]",
@@ -152,10 +124,7 @@ export function Nav() {
           <span className="font-display text-base font-bold">{profile.name}</span>
           <button
             type="button"
-            onClick={() => {
-              close();
-              triggerRef.current?.focus();
-            }}
+            onClick={close}
             aria-label="Close menu"
             className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-on-board/40 transition-colors hover:border-gold"
           >

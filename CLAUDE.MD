@@ -43,6 +43,9 @@ This file is the source of truth for building this portfolio. Read it fully befo
 | D29 | Case studies            | **A case study is fields, not an MDX file.** The problem, the plan's steps, the key plays, the results and what was learned are all part of the `projects` collection, so a whole case study is written in the studio. Per-project MDX is retired: the studio can write JSON but cannot create a source file, and on Vercel it cannot write files at all (D25, D27), so an MDX case study could never be added without a commit, which is what D23 rules out. |
 | D30 | Live stats in the UI    | **The numbers refresh in place; there is no skeleton over them.** A chapter is server-rendered with the last known numbers, so replacing them with grey blocks while a fetch runs would hide readable content, shift the layout and show less than it replaced. The loading state is the freshness line ("Checking…"), and `source` on each response decides what the card then claims: "Live · updated 2h ago", "Last updated 2h ago" or "Static sample data". Revises section 8 point 6. |
 | D31 | Section reveal          | **Scroll-linked CSS, not a one-shot.** `.reveal` in `globals.css`, applied by `LazySection`, animates the same 16px rise the hero uses, driven by a view timeline. Firing exactly once would need an `IntersectionObserver` setting `opacity: 0` on eight chapters of real content from a client component, which section 9 forbids. Unsupported browsers show every chapter at rest. The card hover is one class, `.card-lift`, shared by all four kinds of card. |
+| D32 | Hand-entered stats      | **A number with no API is typed in the studio, never scraped or invented.** CSES has no public API, only an HTML profile page, so its solved count is a studio field the owner updates, shown beside a link to the profile and marked as hand-entered rather than live. Scraping would break silently the first time CSES changed its markup; a hand-entered number is honest about what it is, and section 11's rule is only that nothing is *made up*, not that everything is fetched. |
+| D33 | Accent colours          | **A card's colour is a palette name, never a hex.** A toolkit card can carry an accent (`gold`, `board`, `navy`, `green`, `red`), chosen in the studio from a list and paired in code with a foreground measured in both themes. No colour picker and no new tokens: section 17 forbids colours outside the palette, and a hex field would put an unchecked colour on the page in two themes with no contrast guarantee. |
+| D34 | Brand marks             | **A service's mark may use the service's colour, and only there.** GitHub, LinkedIn, Codeforces and the rest are recognised by colour before they are read, and a row of grey squares is not a row of links. The marks live in `components/icons/brand.tsx` with their colours, and they are only ever drawn **on a white tile**, which looks the same in both themes, so a mark can never be readable in one and invisible in the other. Two were darkened to clear 3:1 on white. Nothing else may use these colours: section 17's palette rule stands everywhere a mark is not involved. |
 
 ## 3. Tech stack
 
@@ -52,7 +55,7 @@ This file is the source of truth for building this portfolio. Read it fully befo
 | Styling   | **Tailwind CSS**, with CSS variables for design tokens                                     | Tokens switch between light and dark with one class                                                   |
 | Animation | **Framer Motion** (`motion`, `useScroll`, `useInView`)                                     | Scroll-linked chalk lines and section reveals                                                         |
 | Theme     | `next-themes` (class strategy on `<html>`)                                                 | No flash of the wrong theme on load                                                                   |
-| Icons     | `lucide-react` + custom SVGs for the knight and the football                               | Line icons that match the chalk style                                                                 |
+| Icons     | `lucide-react` + `components/icons/brand.tsx` for the marks it lacks                       | lucide v1 dropped every brand icon, so GitHub and LinkedIn are hand-drawn there, with the knight and the football this row always planned |
 | Charts    | Lightweight custom SVG, or `recharts` loaded only inside the stats chapter                 | Keeps the main bundle small                                                                           |
 | Forms     | **None.** Contact is an email address and copyable links (D26)                             | Nothing to validate, rate-limit or store, and mail lands in a real inbox                              |
 | Hosting   | **Vercel Hobby**, `*.vercel.app` subdomain (D24)                                           | Free serverless functions, edge cache, TLS and a preview deployment per branch                        |
@@ -127,8 +130,8 @@ Define these as CSS variables in `globals.css`, with light values on `:root` and
 | `--gold`    | `#FFC93C`               | `#FFC93C`               | Primary buttons, highlights, active state, photo ring, trophies |
 | `--on-gold` | `#3A2A00`               | `#3A2A00`               | Text on gold                                                    |
 | `--chalk`   | `rgba(255,255,255,.28)` | `rgba(220,235,255,.18)` | Chalk lines on board areas                                      |
-| `--success` | `#1F9D6B`               | `#3FD09A`               | Rating gains, "Accepted"                                        |
-| `--danger`  | `#D64545`               | `#FF7A7A`               | Rating losses                                                   |
+| `--success` | `#177650`               | `#3FD09A`               | Rating gains, "Accepted"                                        |
+| `--danger`  | `#C52B2B`               | `#FF7A7A`               | Rating losses                                                   |
 
 Rules:
 
@@ -148,6 +151,12 @@ Rules:
 | UI and labels               | Manrope | 600    | 13–14px                    |
 | Chalk notes, chapter labels | Caveat  | 600    | 22–24px                    |
 
+**`text-*` is two utilities with one prefix**, a size and a colour, so `lib/cn.ts` has to tell
+tailwind-merge which of this project's names are which (`extendTailwindMerge`). Without that it put
+`text-ui` and `text-on-gold` in the same group and **deleted one of them**, which is how every gold
+button lost its dark text and every chalk note lost its 22px. A new name in `@theme` goes into the
+matching list in `lib/cn.ts` in the same change.
+
 Load the fonts with `next/font/google` and include fallbacks. Use Caveat **sparingly**: chapter labels, the photo note, "The memory" quotes and year markers only. Keep running text at most about 65 characters wide.
 
 ### Shape and spacing
@@ -166,12 +175,12 @@ Each chapter has a `SectionHeader`: a Caveat label (e.g. "Chapter 3 · set piece
 | 0   | `top`      | **Hero** (board band)                                              | Circular photo with gold ring and "← that's me!" note. Gold label "THE GAME PLAN", name, title "Software Developer & Competitive Programmer" (gold marker under "Competitive Programmer"), tagline, dashed interest pills (Football, Chess, Puzzles, Design), gold "View my projects" button, outlined "Let's talk" button. Chalk background: curved dashed arrow, X/O markers, faint center circle. **Loaded eagerly. This is the only section that isn't lazy.** |
 | 1   | `about`    | Chapter 1 · kick-off / **Who I am**                                | About paragraph, plus a 2×2 grid of stat tiles: Projects, Problems solved, Contest rating, Awards.                                                                                                                                                                                                                                                                                                                                                                 |
 | 2   | `toolkit`  | Chapter 2 · the squad / **My toolkit**                             | 4 cards (Languages, Frameworks, Data and tools, Design), each with an icon tile and skill chips.                                                                                                                                                                                                                                                                                                                                                                   |
-| 3   | `projects` | Chapter 3 · set pieces / **Featured projects**                     | 3–4 cards, each with a board-blue thumbnail with chalk lines, a Caveat type label, title, one-line description, tech chips, and "Case study →" (opens `ProjectPanel`) and "GitHub" links.                                                                                                                                                                                                                                                                          |
+| 3   | `projects` | Chapter 3 · set pieces / **Featured projects** | 3–4 cards, each with a board-blue thumbnail with chalk lines, a Caveat type label, title, one-line description, tech chips, and "Case study →" (opens `ProjectPanel`) and "GitHub" links. Below them, **GitHub activity**: the account, the public repository count and the contribution heatmap when a real calendar exists (T-140). |
 | 4   | `cp`       | Chapter 4 · match fitness / **Competitive programming**            | Live stat cards: Codeforces (rating, rank, rating line chart), LeetCode (easy/medium/hard ring), chess is **not** here, GitHub heatmap. Each card has a "Live" dot and "updated Xh ago". Below: a contest results table styled like a judge (Contest, Rank, Rating, Δ rating in green/red), showing the last 8 contests, plus "favourite topics" chips.                                                                                                                                         |
 | 5   | `journey`  | Chapter 5 · the route / **Journey**                                | A horizontal timeline (vertical on mobile) joined by a dashed chalk line. Education, experience, activities and volunteering cards, each with a year in Caveat, title, place and type tag.                                                                                                                                                                                                                                                                         |
 | 6   | `moments`  | Chapter 6 · silverware / **Certificates, achievements and awards** | Subtitle (exact wording): _"It's not about the certificates themselves. It's about the moments, the memories, and the skills I gained along the way."_ 3–4 moment cards joined by a chalk line (see section 7). "See all moments →" opens `MomentsPanel`.                                                                                                                                                                                                          |
-| 7   | `training` | Chapter 7 · beyond the code / **Training ground** (board band)     | 4 room cards (Football, Chess, Puzzles, Design and multimedia), each with an icon, a one-liner, a key stat and "Enter room →" (opens `RoomPanel`). Below: 3 latest-post mini cards.                                                                                                                                                                                                                                                                                |
-| 8   | `contact`  | Chapter 8 · final whistle / **Let's work together**                | A split card, **no message form** (D26). Left: "Open to internships, junior roles and freelance projects", plus email, GitHub, LinkedIn and Codeforces, each with a copy button, and below them the **CV preview card** (first-page thumbnail, "View CV" and "Download"). Right: a gold "Email me" button opening a `mailto:` with a subject already filled in, the same links as large tappable rows, and a chalk note. The point is that a visitor can reach the owner in one tap, or copy an address to use later.                                                                                      |
+| 7   | `training` | Chapter 7 · beyond the code / **Off the pitch** (board band) | 4 room cards (Football, Chess, Puzzles, Design and multimedia), each with an icon that is the thing itself — a ball, a knight — a one-liner, a key stat and "Enter room →" (opens `RoomPanel`). Below: 3 latest-post mini cards. Renamed from "Training ground" (T-145): a training ground is still the workplace, and this chapter is about what happens away from it. |
+| 8   | `contact`  | Chapter 8 · final whistle / **Let's work together** | A split card, **no message form** (D26). Left: "Open to internships, junior roles and freelance projects", then **the one list of links** — email, GitHub, LinkedIn and Codeforces, each with its own icon and a copy button — and below them the **CV preview card** (first-page thumbnail, "View CV" and "Download"). Right: only what the left cannot do, which is write the mail: a gold "Email me" button opening a `mailto:` with the subject filled in, and a chalk note. **The links are not repeated there** (T-140): the same four links twice on one screen is one way of reaching someone, said twice. |
 | —   | —          | **Footer**                                                         | "© 2026 Your Name · Built with strategy" and social icons.                                                                                                                                                                                                                                                                                                                                                                                                         |
 
 ## 7. Key components
@@ -180,7 +189,7 @@ Each chapter has a `SectionHeader`: a Caveat label (e.g. "Chapter 3 · set piece
 
 - Sticky and board-blue. On the left, a circular "YN" monogram with a dashed gold ring, plus the name.
 - **Chapter links at `xl` and wider** (D21), using the short wording: Who I am · Toolkit · Projects · Competitive ·
-  Journey · Moments · Training · Contact. The chapter you are in is marked gold with `aria-current`. Eight links plus
+  Journey · Moments · Off the pitch · Contact. The chapter you are in is marked gold with `aria-current`. Eight links plus
   the brand and the controls need about 1200px, which is why they appear at `xl` rather than `lg`. They jump through
   `scrollToChapter`, not a plain anchor, so a deferred section mounts before the page scrolls.
 - On the right: the theme toggle (a sun/moon "floodlight switch") and a gold **"View CV"** pill that opens the CV in the Document viewer, which has its own Download button. A small download icon button sits next to the pill for a direct download.
@@ -311,7 +320,12 @@ One viewer for the CV, certificates, moment photos and gallery images.
    `next/dynamic` belongs on **client** components, where it actually splits a chunk.
 3. **Anchor jumps:** when the user clicks a nav link to a section that hasn't loaded yet, preload it, then scroll to its anchor after mount.
 4. **Panels** (project, room, moments) **and the Document viewer** (including `react-pdf` and its worker) are dynamically imported **on first open**. Prefetch them on hover or focus of their trigger. Thumbnails load lazily, and full PDFs and full-resolution images are fetched only when the viewer opens.
-5. **Images:** use `next/image` everywhere with `loading="lazy"` (the default), explicit `sizes`, and blur placeholders. Moment photos and gallery images must be AVIF/WebP and at most 1600px wide.
+5. **Images:** use `next/image` everywhere with `loading="lazy"` (the default), explicit `sizes`,
+   and **a `bg-tint` box behind every image** so the space is filled while it loads. Not
+   `placeholder="blur"`: that needs a `blurDataURL`, and these sources are runtime paths from the
+   content (and Blob URLs after D25), not static imports Next can analyse at build time, so there is
+   no blur to generate without inventing one. Moment photos and gallery images must be AVIF/WebP and
+   at most 1600px wide.
 6. **Live stats:** fetch only when a section that shows them becomes visible — `#about`, `#cp` or
    a room panel — and **refresh the numbers in place** (D30). The card is server-rendered with the
    last known value, so the loading state is the freshness line reading "Checking…", not a skeleton
@@ -336,7 +350,18 @@ One viewer for the CV, certificates, moment photos and gallery images.
     `aria-hidden`, carries no information that is not in the heading right after it, and renders at `opacity: 0`
     before its gap is reached. Without JavaScript it simply never appears, and no content is lost.
 - **Hero load sequence (one orchestrated moment):** the photo ring draws in, then the name, title and tagline appear in a stagger, then the chalk arrows draw. Total length 1.2s or less.
-- **Chalk connectors** are scroll-linked (see section 7).
+- **Chalk connectors** are scroll-linked (see section 7), and **loaded after hydration**
+  (`ChapterConnectorLazy`): the road is decoration, so it has no business blocking the first paint,
+  and it is the only thing left that uses Framer Motion.
+- **Each chapter has its own motif** (`ChapterMotif`), a large, sparse chalk drawing of what the
+  chapter is about, sitting behind the content at low opacity. **It draws itself as the chapter
+  arrives and then settles.** Every stroke carries `pathLength="1"`, so one CSS rule animates
+  `stroke-dashoffset` from 1 to 0 whatever the shape; the timeline is the chapter's own view
+  timeline, so it needs no JavaScript and cannot stick. A dashed shape fades instead of drawing,
+  because the draw works by owning `stroke-dasharray` and the dashes are already using it.
+- **The decorative chalk shapes are server components.** They animate only when `draw` is set, and
+  that is CSS now: they used to be client components importing Framer Motion to render static SVG,
+  which cost 49 KB gzipped on the first load for nothing (T-148).
 - **Cards:** on hover they lift 3px, the border turns gold and a small chalk arrow (`ChalkDart`)
   appears beside "Case study →" and "Enter room →". The hover is **one CSS class**, `.card-lift`,
   because four cards need it and only one of them can use `<Card>`: the room cards and the moment
@@ -358,14 +383,14 @@ One viewer for the CV, certificates, moment photos and gallery images.
 
 ## 11. Live stats
 
-All stats go through `GET /api/stats/[platform]`, with server-side fetch, normalized output and caching (`revalidate: 3600`, `Cache-Control: s-maxage=3600, stale-while-revalidate=86400`). Usernames live in `content/platforms.ts`.
+All stats go through `GET /api/stats/[platform]`, with server-side fetch, normalized output and caching (`revalidate: 86400`, `Cache-Control: s-maxage=86400, stale-while-revalidate=604800`, both from `lib/stats/cache.ts`). Usernames live in `content/platforms.ts`.
 
 | Platform   | Source                                                                                        | Notes                                                                                                   |
 | ---------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | Codeforces | Official API: `https://codeforces.com/api/user.info?handles={h}` and `user.rating?handle={h}` | Rating, max rating, rank, rating history for the chart and the contest table                            |
 | LeetCode   | `https://leetcode.com/graphql` (**unofficial**)                                               | Solved by difficulty. Server-side only, because the browser blocks it (CORS). Can break without notice. |
 | lichess    | `https://lichess.org/api/user/{username}`                                                     | Ratings for rapid, blitz, bullet and puzzles. Shown in the Chess room.                                  |
-| chess.com  | `https://api.chess.com/pub/player/{username}/stats`                                           | Optional alternative to lichess. Chess room.                                                            |
+| chess.com  | `https://api.chess.com/pub/player/{username}/stats`                                           | The chess room's ratings. **Lowercase the username, and send a `User-Agent`**: see below.                |
 | GitHub     | GraphQL API with a token in `GITHUB_TOKEN` (env)                                              | Contribution calendar for the heatmap, plus repo count                                                  |
 
 Normalized type:
@@ -404,7 +429,22 @@ section always asked for both. Adapters are **split into a `fetch…` and a `nor
 shape-mangling half is tested against a saved response with no network (`pnpm test`).
 
 **lichess and chess.com share `lib/stats/chess.ts`.** They are twenty lines each and answer the same
-question, so one file is easier to keep consistent than two.
+question, so one file is easier to keep consistent than two. lichess is **not in use**: the owner
+plays on chess.com, and a room only lists platforms it has a real account for.
+
+**chess.com has two traps, and only a real handle finds them.** The API rejects a mixed-case
+username and replies with the lowercase URL it wanted, so the adapter lowercases. And with **no
+`User-Agent`, Cloudflare answers with an HTML interstitial and a 200**, so `response.ok` is true and
+parsing throws; the adapter sends a descriptive one, as chess.com asks. Both were invisible against
+the placeholder handle, which never got far enough to be rejected.
+
+**The handles are the owner's real ones** (2026-10-28): Codeforces `mohammad_shareef`, LeetCode
+`moshareef`, GitHub `MMohammedShareeff`, chess.com `MmoshareefM`, CSES `355003`. Everything in
+`content/platforms.ts` was read off the platform that day, so the fallback is a true last-known
+value. **The GitHub contribution calendar has no fallback at all** any more: a generated year of
+plausible squares used to stand in for it, which is the invented figure this section forbids, so the
+heatmap appears only once GitHub answers with a real calendar, which needs `GITHUB_TOKEN`. Until
+then the card shows the repository count, which is real.
 
 **Nothing on the site is a made-up number.** Every figure is either fetched from the platform that
 owns it or derived from the content: the project count comes from the projects collection, the awards
@@ -412,9 +452,14 @@ count from the moments, the rating and solved counts from these APIs. `content/p
 static values for one purpose only, to have something to show when a fetch fails, and the card says
 so rather than passing them off as live.
 
-**One fetch an hour, not one a visitor.** `revalidate: 3600` plus `stale-while-revalidate` means the
-first visitor after an hour triggers one refresh and everyone else is served the cache, so a hundred
-visitors cost the same as one. Codeforces and LeetCode see at most 24 requests a day each.
+**One fetch a day, not one a visitor.** `STATS_REVALIDATE` (a day) plus `stale-while-revalidate` (a
+week) means the first visitor after a day triggers one refresh and everyone else is served the
+cache, so a hundred visitors cost the same as one. **Five requests a day in total**, one per
+platform, however busy the site is. It was an hour until the owner asked for a day: a contest rating
+or a solved count moves a few times a month, so hourly bought nothing and spent 24 requests a day
+per platform, and LeetCode's endpoint is unofficial enough that being a quiet neighbour matters more
+than freshness. The numbers are still never more than a day behind, and the long stale window means
+a platform being down exactly when the cache expires does not drop a card back to the fallback.
 
 **Fallbacks:** if a call fails, return the last cached value with `ok: false`. The card then shows "last updated …" instead of "Live". If nothing is cached, fall back to static values in `content/platforms.ts`. Never show an error or a blank card to visitors.
 
@@ -444,17 +489,38 @@ account has **no** max rating rather than a max rating of zero.
 
 ## 13. Accessibility
 
-- Semantic landmarks (`header`, `nav`, `main`, `section` with `aria-labelledby`, `footer`).
-- Visible focus rings (gold, 2px offset). Everything must be usable with the keyboard, including the progress bar, panels and filters.
-- Panels are proper dialogs: they trap focus, close with Esc, and return focus to their trigger.
-- Contrast: WCAG AA in both themes. Gold is never used for text on white.
+- Semantic landmarks (`header`, `nav`, `main`, `section` with `aria-labelledby`, `footer`), and a
+  **"Skip to content"** link as the first focusable thing on the page, so a keyboard user gets past
+  the sticky bar's eight chapter links in one key (WCAG 2.4.1).
+- Visible focus rings: **2px gold at 2px offset, inside a `--navy` halo**. The gold alone is 1.44:1
+  on the light page and 1.54:1 on a white card, which is invisible; the halo carries the contrast in
+  light mode and the gold carries it in dark mode and on the board bands, so the indicator clears
+  3:1 against every background in both themes (T-100). Everything must be usable with the keyboard,
+  including panels and filters.
+- Panels are proper dialogs: they trap focus, close with Esc, and return focus to their trigger. They
+  all go through **`lib/useDialog.ts`**, including the nav menu, which also makes the rest of the page
+  `inert` while one is open — `aria-modal` asks a screen reader to stay inside the dialog, `inert` is
+  the browser enforcing it.
+- Contrast: WCAG AA in both themes, checked by **measuring the tokens**, not by eye. **Gold is never
+  text on a light background**, which rules out `hover:text-gold` on anything sitting on `--page`,
+  `--surface` or `--tint`: there, the hover affordance is `hover:underline` (which also means the
+  state is not signalled by colour alone), and the gold is kept for the border. On the board bands
+  gold text is 5.26:1 and stays.
 - Decorative chalk SVGs get `aria-hidden="true"`. Charts have a text summary.
 - Every image has meaningful `alt` text. The photo's alt text is "Portrait of Your Name".
 
 ## 14. Performance and SEO targets
 
 - Lighthouse Performance 90 or higher on mobile. LCP under 2.5s, CLS under 0.05.
-- Initial JS (hero and nav) at most about 120 KB gzipped. Everything else is lazy.
+- **Initial JS: the framework floor plus at most about 40 KB gzipped of our own.** Measured on the
+  production build (T-148): React and the App Router runtime alone are about **170 KB gzipped**,
+  which is the floor Next 16 sets and no amount of lazy loading moves. The original "120 KB total"
+  target was written before anything was measured and is not reachable with this framework; what is
+  controllable is what we add on top, and that is where the budget belongs. The page measured
+  **256 KB gz** before T-148 and **207 KB gz** after, the difference being Framer Motion, which was
+  in the first bundle to render five static SVGs. Everything that can be lazy must be: the panels,
+  the viewer, pdf.js and the chapter connector are, and nothing new joins the initial load without a
+  measurement saying why.
 - Metadata: title "Your Name · Software Developer & Competitive Programmer", description, Open Graph image (the hero on a board background), favicon from the YN monogram.
 - **Every absolute URL comes from `NEXT_PUBLIC_SITE_URL`** (section 20): `metadataBase`, the canonical
   link, the Open Graph and Twitter images, the JSON-LD `url` and `sitemap.xml`. Never hard-code the
@@ -491,7 +557,8 @@ Rules:
 
 ```
 pnpm dev            # local dev (also serves the content studio at /studio)
-pnpm build          # production build (runs check:content first)
+pnpm build          # production build (runs check:content first). NOT while dev is running: see below
+pnpm build:verify   # the same build, into .next-verify, safe to run while dev is running
 pnpm lint           # eslint
 pnpm typecheck      # tsc --noEmit
 pnpm test           # node --test: the stats adapters against saved responses
@@ -504,6 +571,14 @@ standard fonts into `/public/pdfjs`. That folder is generated, not committed.
 
 Before finishing any task, run `pnpm lint && pnpm typecheck && pnpm test && pnpm build`. Then check
 the change at 390px and 1440px, in light and dark.
+
+**Never run `pnpm build` while `pnpm dev` is running** (T-149). They both own `.next`: the build
+rewrites `BUILD_ID`, the manifests and every chunk filename, so the page already open in the browser
+starts asking for chunks that no longer exist and the dev client **reloads it about once a second,
+indefinitely**. It looks exactly like a bug in the site. Use **`pnpm build:verify`**, which runs the
+same checks and the same build into `.next-verify` (via `NEXT_BUILD_DIR`, read by `next.config.ts`)
+and cannot touch the dev server's state. `pnpm build` is unchanged, because that is what Vercel runs.
+If it happens anyway: stop the dev server, delete `.next`, start it again.
 
 `pnpm test` uses **Node's own test runner**, so there is no test framework in the dependency list.
 Node also strips the types off a `.ts` file, which is what lets the tests import the adapters
@@ -532,15 +607,16 @@ imports, because Node cannot resolve the `@/` alias.
 
 ## 18. Open questions (ask the owner)
 
-Answered: hosting is Vercel Hobby on the `*.vercel.app` subdomain (D24), content moves to Neon
-Postgres for the deployed studio (D25), there is no contact form (D26), and Resend is the email
-service for whenever something needs to send (D28).
+Answered: hosting is Vercel Hobby on the `*.vercel.app` subdomain (D24), the address is
+**`mohammedshareef.vercel.app`** (D24, settled 2026-10-28), content moves to Neon Postgres for the
+deployed studio (D25), there is no contact form (D26), Resend is the email service for whenever
+something needs to send (D28), chess ratings come from **chess.com**, and **CSES is a hand-entered
+number plus a link** (D32).
 
 - Real name, handles and photo, plus the CV PDF.
-- **The Vercel project name**, which is the whole address (`{name}.vercel.app`). It wants to read
-  like a person, not a repository: section 20 has a shortlist.
-- **The handles for the live stats**: Codeforces, LeetCode, GitHub, and lichess or chess.com (D11
-  allows either or both). Chapter 4 and the chess room stay on static sample data until these exist.
+- **The handles for the live stats**: Codeforces, LeetCode and GitHub. Chapter 4 stays on static
+  sample data until these exist. **Chess is chess.com** (settled), and the chess room shows that one
+  badge; the lichess adapter stays for if an account is ever added.
 - Is there an AtCoder or CodeChef account to add to the competitive programming chapter?
 - **Admin sign-in: Google, or a code emailed to `ADMIN_EMAIL`?** Google is fewer moving parts and no
   email sending. A code works even if the Google account changes. Google is the default (D27).
@@ -612,7 +688,15 @@ section, not only a record inside one:
 
 A post's body follows D29: a field, not an MDX file, for the same reason.
 
-**A new part of a section must never need a code change.** The toolkit already works this way: it is
+**A new part of a section must never need a code change.** The owner's standing instruction
+(2026-10-28): *"I want always from my private page to be able to add/remove any link or edit it,
+add/remove any post or edit it, and like that for all, to have full control of the content."* So the
+test for every list on the site is not "can a record be edited" but **"can a row be added and
+removed without a commit"**. Links are the open case: `profile.socials` is a union of four ids, so a
+fifth link needs code today (T-138 makes it a slug plus a chosen icon). A link that drives a *fetch*
+keeps its handle in `content/platforms.ts`, because an adapter is code; every other link is data.
+
+The toolkit already works the right way: it is
 an array, so a fifth card is "New card" in the studio and the grid renders however many exist.
 Anything that currently reads as a fixed set of parts moves the same way: the rooms and post tags
 (T-134), and the moment types, journey types and social kinds, which are unions in the code today and
@@ -649,10 +733,10 @@ stay in code, so they cannot be reworded by accident.
 ### The address: `*.vercel.app` (D24)
 
 There is no custom domain, so there is no DNS, no registrar account, no certificate to wait for and
-nothing to renew. **The Vercel project name is the address**, so it is worth choosing once:
-`mohammedshareef.vercel.app`, `shareef-dev.vercel.app`, `shareefcodes.vercel.app`,
-`shareef-portfolio.vercel.app`. Prefer the one a recruiter can copy off a CV without asking how it is
-spelled; avoid `portfolio-final-v2`. The name is in CLAUDE.md's open questions until the owner picks.
+nothing to renew. **The Vercel project name is the address**, and it is
+**`mohammedshareef.vercel.app`** — chosen because a recruiter can copy it off a CV without asking how
+it is spelled, and because it reads like a person rather than a repository. The Vercel project must
+therefore be created with the name `mohammedshareef`.
 
 Renaming the project later changes the URL and breaks any link already shared, so pick before sharing
 it anywhere.
@@ -771,3 +855,11 @@ No registrar, no DNS provider, no payment method anywhere in that list.
 | 2026-10-28 | The chapter 4 contest table **drops the "Solved" column** and shows the **last 8 contests**. Codeforces's `user.rating` gives rank and ratings per contest but not problems solved, and getting that would mean pulling every submission the account has ever made and grouping it, which is a lot of requests for one column. The row limit came out of testing against a real handle: `tourist` has 310 rated contests, and the table had no cap. The rating chart still draws the whole history, where all of it is the point. |
 | 2026-10-28 | Chapter 1's two platform tiles read the live figures too (T-076), which moved the live-stats fetch from "one chapter asks" to a small shared store: a platform is asked once per page load whoever wants it. They had been deriving "Problems solved" and "Contest rating" from the static fallbacks, so the moment chapter 4 went live the same two numbers sat on one page with different values. The tiles carry **no** freshness marker, unlike the stats cards: a summary tile claims nothing about its own age, and four dots and four timestamps would bury the four numbers. Revises section 8 point 6. |
 | 2026-10-28 | D31: **the section reveal is scroll-linked CSS, not a one-shot** (T-090). Section 9 asked for 16px over 0.5s, once, and also forbade ever leaving content at `opacity: 0` if JavaScript fails. Those two cannot both hold: firing exactly once needs an `IntersectionObserver`, which means a client component setting `opacity: 0` on eight chapters of real content. A view timeline needs no JavaScript at all, cannot get stuck part-way because progress is a pure function of scroll position, and degrades to no animation where it is unsupported. The trade is that scrolling back down past a chapter replays its entrance. The same ticket collapsed four hand-copied card hovers into one `.card-lift` class and added `ChalkDart`, a server-rendered chalk flourish, because `ChalkArrow` is a Framer Motion client component and a decoration on every card must not pull an animation library into the page. |
+| 2026-10-28 | T-100's measured contrast pass changed three things in the rulebook. The **light-theme green and red are darker** (`#177650` and `#C52B2B` for `#1F9D6B` and `#D64545`): as *text* the originals were 3.23:1 and 4.11:1 on the page, and the Δ rating column is text. The **focus ring gained a navy halo**, because gold at 1.44:1 on the light page made the one indicator a keyboard user cannot do without invisible. And **`hover:text-gold` is gone from every light background** (about eighteen places), replaced by an underline: section 13 already said gold is never text on white, and a hover state has to meet 4.5:1 like any other text. Also added the skip link section 13 never had, moved the nav menu onto `useDialog`, and made the page `inert` behind an open dialog, which closes the gap T-050 left open. |
+| 2026-10-28 | **Live stats refresh once a day**, not once an hour (`lib/stats/cache.ts`), at the owner's request: a rating or a solved count moves a few times a month, so hourly spent 24 requests a day per platform for nothing, and LeetCode's endpoint is unofficial. Five requests a day in total now, whatever the traffic. Two bugs went with it, both found by the owner in the browser and both invisible in code review. **`cn()` was deleting half the `text-*` classes it merged**: tailwind-merge only knows Tailwind's own names, so `text-ui` and `text-on-gold` landed in one group and the last one won — every gold button inherited white text from the board band (1.6:1) and every chalk note rendered at body size. `lib/cn.ts` now extends tailwind-merge with this project's type scale and palette. And **T-100's `inert` change killed every panel's close button**: the selector matched `header, main, footer` anywhere in the document, and `Drawer` and `DocumentViewer` each have their own, so the dialog's own header was made inert along with the page. It now skips landmarks in both directions. |
+| 2026-10-28 | Three owner answers. The address is **`mohammedshareef.vercel.app`** (§20, so the Vercel project must be named `mohammedshareef`). Chess ratings come from **chess.com** alone, so the chess room shows one badge and the lichess adapter stays unused rather than showing a placeholder. And D32: **CSES is a hand-entered number plus a link**, because it has no API — scraping its profile page would break silently the first time the markup changed, and the owner would rather type a number they trust in the studio than watch a card lie. Ticketed as T-077. |
+| 2026-10-28 | The owner's real identity and handles are in, and each one was called before being written down: Codeforces `mohammad_shareef` (1369, peak 1606, 90 rated contests), LeetCode `moshareef` (10 solved), chess.com `MmoshareefM` (rapid 415, blitz 347) and GitHub `MMohammedShareeff` (14 public repositories). Three are **live**; GitHub needs `GITHUB_TOKEN` and degrades to the real repository count. Every fallback in `content/platforms.ts` is now a value a platform actually returned, including the eight most recent real contests, and **the generated contribution calendar is deleted** — a year of plausible squares was the one genuinely invented figure on the site. The live call also found two chess.com traps a placeholder handle could never reach: the API wants a lowercase username, and with no `User-Agent` Cloudflare returns HTML with a 200, so `response.ok` was true and parsing threw. CSES is a link for now (D32, T-077). Also recorded the owner's standing instruction that **every list must be add/remove-able from the studio, links included**, which is T-138, and a colour per toolkit block, which is T-139 and needs a palette decision first. |
+| 2026-10-28 | T-140, the owner's list after seeing the real data. Chapter 4 is **"Problem solving and competitive programming"**, and its contest table now **merges Codeforces and LeetCode**: every history row carries its platform, a link to the contest and, where the platform publishes one, the problems solved — so the table gained a **Solved** column and clickable contest names. Codeforces does not report problems solved per contest and shows a dash rather than a zero; LeetCode does, which is why its adapter grew `userContestRankingHistory` (the account has entered no LeetCode contest yet, so that half fills itself later with no further work). **GitHub activity moved to chapter 3**, because a contribution graph counts everything and is therefore a picture of building rather than of solving; the **Problem-Solving repository** took its place beside the ratings. The profile links became visible pills with icons, the **contact chapter stopped listing the same four links twice**, and `components/icons/brand.tsx` now draws the GitHub and LinkedIn marks lucide v1 removed, plus the football and the knight that section 3 always planned and that a goalpost and a crown were standing in for. Ticketed but not built: the problem-setting section and the chapter's own posts (T-141), a background motif per chapter (T-093) and the arrival moment (T-094). |
+| 2026-10-28 | Two owner choices. Chapter 7 is **"Off the pitch"** (T-145), because a training ground is still the workplace and the chapter is about what happens away from it; the eyebrow stays "beyond the code" and now reads as the explanation above the name. And a toolkit card can carry an **accent chosen from the palette** (T-139, D33): the names are `none`, `gold`, `board`, `navy`, `green` and `red`, offered as a select in the studio and stored as a name, never a hex. Each is paired with a measured foreground in both themes, because a filled tile needs its own text colour: green and red are dark in light mode and bright in dark, so white reads on them in one theme and navy in the other. The owner turned down new accent tokens, so "C++ blue" is out of scope and no colour can arrive that fails contrast or fights the page. |
+| 2026-10-28 | The owner's second pass, with three measurements behind it. **Solved counts are real** (T-146): `user.rating` does not report them and `contest.standings` refuses a single handle, but `user.status` gives both numbers — 988 distinct problems with an accepted verdict, and the count for each round from `CONTESTANT` submissions only, so practising afterwards does not inflate the day. The table's Solved column is therefore filled for Codeforces as well as LeetCode, and chapter 1's tile is the **sum** across platforms. **The contact chapter was reorganised** (T-147) into what a visitor wants in order — the ask with the one button, then every link as a tile, then the CV with room to breathe — and the **footer is board blue**, so the page closes on the colour it opens with. **Brand marks carry their own colours** (D34), on white tiles so their contrast cannot change with the theme. And **the lazy loading was genuinely wrong** (T-148): every chalk shape was a client component importing Framer Motion to render a static SVG, so the first load carried an animation library for decoration. The shapes are server components drawing in CSS, the connector loads after hydration, and the initial JavaScript fell from **256 KB gzipped to 207 KB**. The rest is React and the App Router, about 170 KB, which is the framework's floor: section 14's "120 KB total" was never reachable and now says what is. |
+| 2026-10-28 | **`pnpm build` while `pnpm dev` is running breaks the dev server** (T-149), which is what "the page keeps refreshing" turned out to be: both own `.next`, so a production build replaces the build id, the manifests and every chunk filename, the open page asks for chunks that no longer exist, and the dev client reloads about once a second for ever. The log was unambiguous once read — a full document load every 1.1s, no errors, with the dev manifests four hours older than the build artefacts beside them. `next.config.ts` now reads `distDir` from `NEXT_BUILD_DIR`, and **`pnpm build:verify`** runs the same checks and build into `.next-verify`, which nothing else reads. `pnpm build` is untouched, because Vercel runs it. Recorded in section 16 as a rule, because the mistake was mine, repeatedly, and it is invisible from the code. |

@@ -16,7 +16,25 @@ export type PlatformStats = {
   maxRating?: number;
   rank?: string;
   solved?: { total: number; easy?: number; medium?: number; hard?: number };
-  history?: { date: string; rating: number; contest?: string; rank?: number; delta?: number }[];
+  /**
+   * One row per rated contest, oldest first. Two platforms feed the same list, so each row says
+   * where it came from and how to open it (T-140).
+   */
+  history?: {
+    date: string;
+    rating: number;
+    contest?: string;
+    rank?: number;
+    delta?: number;
+    /** Which platform ran it, so one table can merge Codeforces and LeetCode. */
+    platform?: string;
+    /** The contest's own page, so a row can be opened. */
+    url?: string;
+    /** Problems solved, where the platform reports it. LeetCode does; Codeforces does not. */
+    solved?: number;
+    /** How many problems the contest had, to read "3 / 4". */
+    total?: number;
+  }[];
   /**
    * Chess ratings per speed (T-074). One call gives all of them, so the Chess room shows badges
    * without a second request. `rating` carries the headline, which is rapid.

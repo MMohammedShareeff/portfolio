@@ -3,24 +3,28 @@
     "id": "languages",
     "title": "Languages",
     "icon": "code",
+    "accent": "board",
     "skills": ["C++", "TypeScript", "JavaScript", "Python", "Java", "SQL"]
   },
   {
     "id": "frameworks",
     "title": "Frameworks",
     "icon": "layers",
+    "accent": "navy",
     "skills": ["Next.js", "React", "Node.js", "Express", "Spring Boot", "Tailwind CSS"]
   },
   {
     "id": "data",
     "title": "Data and tools",
     "icon": "database",
+    "accent": "green",
     "skills": ["PostgreSQL", "MongoDB", "Redis", "Docker", "Git", "Vercel"]
   },
   {
     "id": "design",
     "title": "Design",
     "icon": "palette",
+    "accent": "gold",
     "skills": ["Figma", "Photoshop", "Illustrator", "Premiere Pro", "Motion graphics"]
   }
 ]

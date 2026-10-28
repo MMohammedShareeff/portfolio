@@ -11,8 +11,8 @@ const base =
 const variants: Record<ButtonVariant, string> = {
   // Gold is a highlight, not a background (CLAUDE.md section 5).
   primary: "bg-gold text-on-gold hover:brightness-95",
-  outline: "border border-current bg-transparent hover:border-gold hover:text-gold",
-  ghost: "bg-transparent hover:text-gold",
+  outline: "border border-current bg-transparent hover:border-gold",
+  ghost: "bg-transparent hover:underline",
 };
 
 const sizes: Record<ButtonSize, string> = {

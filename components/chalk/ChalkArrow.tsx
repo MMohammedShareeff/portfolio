@@ -1,11 +1,14 @@
-"use client";
-
-import { motion } from "framer-motion";
 import { chalkStrokeFor, type ChalkProps } from "./chalk-base";
 
 /**
  * A curved, dashed play arrow with an arrowhead. The curve is deliberately uneven so it reads as
  * hand-drawn rather than a perfect quadratic.
+ *
+ * **No Framer Motion** (T-148). This used to be a client component animating `pathLength`, which
+ * meant the hero pulled an animation library into the first bundle to render a static SVG: nothing
+ * on the page passes `draw`. It is a server component now, and `draw` fades it in with CSS. The
+ * route is dashed, so it cannot be *drawn* by the dash trick the solid shapes use — the dashes are
+ * already using `stroke-dasharray`.
  */
 export function ChalkArrow({
   size = 160,
@@ -26,24 +29,16 @@ export function ChalkArrow({
       width={size}
       height={(size * 56) / 144}
       style={{ transform: `rotate(${rotate}deg)` }}
-      className={className}
+      className={`${draw ? "chalk-fade" : ""}${className ?? ""}`}
     >
-      <motion.path
-        d={path}
-        {...stroke}
-        strokeWidth={strokeWidth}
-        strokeDasharray="7 7"
-        initial={draw ? { pathLength: 0 } : false}
-        animate={draw ? { pathLength: 1 } : undefined}
-        transition={{ duration: 0.8, ease: "easeInOut" }}
-      />
-      <motion.path
+      <path d={path} {...stroke} data-draw="" strokeWidth={strokeWidth} strokeDasharray="7 7" />
+      <path
         d={head}
         {...stroke}
+        data-draw=""
         strokeWidth={strokeWidth}
-        initial={draw ? { opacity: 0 } : false}
-        animate={draw ? { opacity: 1 } : undefined}
-        transition={{ delay: 0.7, duration: 0.2 }}
+        // The head lands after the line it belongs to.
+        style={{ animationDelay: "0.25s" }}
       />
     </svg>
   );
