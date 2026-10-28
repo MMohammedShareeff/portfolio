@@ -1,4 +1,9 @@
-// TODO(content): placeholder toolkit. Replace with the owner's real stack.
+// The toolkit cards live in content/data/skills.json and are edited through /studio (CLAUDE.md
+// section 19).
+//
+// TODO(content): the data is still placeholder. Replace it in the studio, not here.
+
+import data from "./data/skills.json";
 
 export type SkillGroup = {
   id: string;
@@ -9,29 +14,4 @@ export type SkillGroup = {
   skills: string[];
 };
 
-export const skillGroups: SkillGroup[] = [
-  {
-    id: "languages",
-    title: "Languages",
-    icon: "code",
-    skills: ["C++", "TypeScript", "JavaScript", "Python", "Java", "SQL"],
-  },
-  {
-    id: "frameworks",
-    title: "Frameworks",
-    icon: "layers",
-    skills: ["Next.js", "React", "Node.js", "Express", "Spring Boot", "Tailwind CSS"],
-  },
-  {
-    id: "data",
-    title: "Data and tools",
-    icon: "database",
-    skills: ["PostgreSQL", "MongoDB", "Redis", "Docker", "Git", "Vercel"],
-  },
-  {
-    id: "design",
-    title: "Design",
-    icon: "palette",
-    skills: ["Figma", "Photoshop", "Illustrator", "Premiere Pro", "Motion graphics"],
-  },
-];
+export const skillGroups: SkillGroup[] = data as SkillGroup[];

@@ -71,10 +71,12 @@ This file splits the whole build into small tickets. **CLAUDE.md is the rulebook
 | 5     | Document viewer (CV and certificates)   | T-050 – T-053 |
 | 6     | Overlay panels                          | T-060 – T-064 |
 | 7     | Live stats                              | T-070 – T-075 |
-| 8     | Contact form                            | T-080 – T-081 |
+| 8     | Contact: email and links, no form (D26) | T-080 – T-082 |
 | 9     | Motion polish                           | T-090 – T-092 |
 | 10    | Accessibility, performance, SEO         | T-100 – T-104 |
-| 11    | Real content and launch                 | T-110 – T-114 |
+| 11    | Real content and launch                 | T-110 – T-115 |
+| 12    | Content studio (`/studio`), local        | T-120 – T-126 |
+| 13    | Hosted studio: Neon, auth, dynamic parts | T-130 – T-137 |
 
 **Milestones**
 
@@ -82,6 +84,14 @@ This file splits the whole build into small tickets. **CLAUDE.md is the rulebook
 - **M2, "Home complete"** (end of phase 4): every home section built with placeholder content.
 - **M3, "Feature complete"** (end of phase 8): viewer, panels, live stats and contact working.
 - **M4, "Launch"** (end of phase 11): real content, audited, deployed.
+
+Phase 12 is **not** sequenced after phase 11. It is the tool the owner uses to do phase 11's content
+tickets at all, so it can be built as soon as it is wanted, and T-110 – T-113 are done through it.
+
+Phase 13 is **last on purpose**, and that is the owner's instruction: finish the site on the dummy
+data, deploy it, and only then move content into the database and put the studio online. Phase 13
+also carries the content-model work that makes a *part* of a section addable (a fifth toolkit card
+already works; a new room or post tag does not yet).
 
 ---
 
@@ -279,7 +289,7 @@ Each section ticket: build it to match its mockup and CLAUDE.md §6, load it thr
 **T-043: Featured projects**
 
 - 3–4 cards from the project MDX frontmatter. "Case study →" sets `#project-{slug}` (the panel arrives in T-061), and "GitHub" is an external link.
-- Notes: Card metadata comes from a typed `content/projects.ts` rather than being parsed out of the MDX frontmatter, because parsing it needs a YAML reader that is not installed. T-061 has to read the MDX bodies anyway, so **T-061 should wire MDX properly and make `projects.ts` derive from it**, instead of the two being kept in step by hand. Thumbnails are board-blue panels with chalk lines per section 6, not screenshots.
+- Notes: Card metadata comes from a typed `content/projects.ts` rather than being parsed out of the MDX frontmatter, because parsing it needs a YAML reader that is not installed. ~~T-061 should wire MDX properly and make `projects.ts` derive from it.~~ **Superseded by D29 at T-061:** the MDX files are gone and the collection is the single source for both the card and the case study, so there is nothing left to keep in step. Thumbnails are board-blue panels with chalk lines per section 6, not screenshots.
 
 **T-044: Competitive programming (static data)**
 
@@ -324,31 +334,31 @@ Each section ticket: build it to match its mockup and CLAUDE.md §6, load it thr
 
 | ID    | Title                         | Size | Depends on          | Status |
 | ----- | ----------------------------- | ---- | ------------------- | ------ |
-| T-050 | Viewer dialog shell           | M    | T-020, T-033        | todo   |
-| T-051 | PDF mode (react-pdf)          | L    | T-050               | todo   |
-| T-052 | Image mode with zoom and pan  | M    | T-050               | todo   |
-| T-053 | Gallery navigation and wiring | M    | T-051, T-052, T-046 | todo   |
+| T-050 | Viewer dialog shell           | M    | T-020, T-033        | done   |
+| T-051 | PDF mode (react-pdf)          | L    | T-050               | review |
+| T-052 | Image mode with zoom and pan  | M    | T-050               | review |
+| T-053 | Gallery navigation and wiring | M    | T-051, T-052, T-046 | done   |
 
 **T-050: Viewer dialog shell**
 
 - Per CLAUDE.md §7, Document viewer: a modal (at most 1100px by 90vh on desktop, full screen on mobile), navy backdrop, a header with title and meta, Download, Open in new tab, Verify credential (when it exists) and Close (Esc, backdrop click). Focus trap and focus return. Loading skeleton and error state. Dynamically imported on first open, and prefetched on hover.
-- Notes:
+- Notes: `components/ui/DocumentViewer.tsx` is the shell, and it is **controlled**: the hash is the single source of truth for which document is open, so prev/next ask the caller to change the hash and the new index comes back as a prop. A deep link, Back, the arrow keys and the thumbnail strip therefore cannot disagree. The dialog behaviour moved into `lib/useDialog.ts` (focus in, Tab cycle, Esc, scroll lock, focus back to whatever was clicked), which T-060's panels will reuse; the nav menu from T-022 still has its own copy and can move over when it is next touched. Focus lands on the dialog itself, not its first control, because the first control is Download and Enter would have fired it. Loading and error states live in `DocumentStates.tsx` so the PDF and image modes fail identically; the error wording is the exact sentence from CLAUDE.md §7. **Left for T-100:** the page behind the dialog is not `inert`, so a screen reader can still reach it by virtual cursor. The focus trap covers keyboard use; doing it properly means a portal or the native `<dialog>` element. **Updated by T-060:** `useDialog` now keeps a stack, so the viewer opening over a panel takes the keyboard without the panel also hearing Esc.
 
 **T-051: PDF mode**
 
 - `react-pdf` with the worker loaded lazily. All pages scroll vertically, with a page counter, zoom in/out and fit-to-width. It must work on iOS Safari and Android Chrome.
 - Acceptance: a multi-page CV is fully readable on a phone.
-- Notes:
+- Notes: `DocumentPdfView.tsx`, reached only through the viewer's own `next/dynamic` import, so pdf.js costs the home page nothing. **The worker and fonts are served from `/public/pdfjs`**, copied in by `scripts/copy-pdfjs-assets.mjs`, which `pnpm dev` and `pnpm build` run first; `standard_fonts/` matters because a CV exported from Word or LaTeX usually does not embed the standard 14, and `cmaps/` because a CJK certificate would otherwise render blank. `pdfjs-dist` is now a **direct** dependency pinned to 6.3.289: under pnpm a transitive dependency is not hoisted, so `require.resolve` could not find it, and the script fails loudly if react-pdf ever wants a different version, because an API/worker mismatch otherwise only shows up when a visitor opens the viewer. Fit-to-width is the base size (page width = scroller width), and the zoom steps multiply it, so a 390px phone needs no interaction at all. The page counter follows whichever page covers most of the scroller, through one `IntersectionObserver` rooted on it, which is the only reading of "which page am I on" that works while two pages are half visible. `<Page>` does not forward unknown props, so the per-page accessible name is on the wrapping `div` instead. The canvas keeps pdf.js's own white background in both themes: a document should look like paper, and a transparent canvas in dark mode is black text on navy. **Not verified in a real browser** (no browser in this environment): the build, types and lint pass, so the remaining risk is runtime, which is why this is `review`. Check at 390px that a two-page CV scrolls and that the counter reads 1 / 2 then 2 / 2.
 
 **T-052: Image mode**
 
 - Full-resolution image with scroll and pinch zoom, double-click or double-tap to zoom, and drag to pan.
-- Notes:
+- Notes: `DocumentImageView.tsx`, a plain `<img>` rather than `next/image`, because this view exists to show the original file at its real resolution, which is the opposite of what the optimizer does. One set of pointer-event handlers covers mouse, pen and touch; the only branch is pinch, which needs two pointers. Zoom is focal: it keeps whatever is under the cursor or between the fingers in place. Wheel zoom is registered by hand with `{ passive: false }`, because React's `onWheel` is passive and cannot `preventDefault`, which would scroll the page behind the dialog. A drag at zoom 1 is read as a **swipe** to the next document, but only when it is mostly horizontal and over 60px, so scrolling a tall certificate is never mistaken for one; once zoomed in, the same drag pans. There is no reset effect for zoom and pan: the viewer keys this component on the file path, so the next image remounts clean, which is also what the React Compiler lint rule wants. **Not verified in a real browser**, same reason as T-051: check pinch on a phone and double-tap in both directions.
 
 **T-053: Gallery navigation and wiring**
 
 - Prev/next arrows, ← / → keys, a thumbnail strip on desktop and swiping on mobile. Wire up every trigger in the CLAUDE.md "Where documents open from" table, including the Nav "View CV" (remove the `TODO(T-052)`). `#cv` and `#cert-{id}` deep links work.
-- Notes:
+- Notes: `lib/documents.ts` turns a hash into a gallery plus a starting index: `#cv` alone, `#cert-{id}` through every certificate, `#photo-{id}` through every moment photo. An id that does not exist resolves to `null`, so a stale link leaves the page alone instead of opening an empty dialog. `OverlayRouter` now renders the viewer (dynamically, first open only) and steps the gallery with `replaceState`, not `pushState`, which is why the new `replace` exists in `useHashRoute`: pushing would bury the page under one history entry per image, so Back would need pressing once per certificate looked at. Arrow keys wrap and are ignored while focus is in a field. The thumbnail strip is desktop only, as specified; the phone gets the swipe, the arrows and an "N of M" line instead, because the strip would eat the height the document needs. Triggers go through `components/ui/ViewerLink.tsx` (`ViewerLink`, `ViewerButton`), which are real anchors to the hash — they work before the chunk lands, open in a new tab, and leave a history entry Back undoes — and prefetch the viewer on hover, focus or touch. Wired: the nav pill (both the bar and the full-screen menu, where it also closes the menu), the contact CV card, and the moment card's polaroid, photo and "View certificate". Every `TODO(T-05x)` is gone. The moment-photo gallery walks **all** moments' photos rather than one moment's, because the content model has exactly one photo per moment; D13's "that moment's photos" becomes real if a moment ever gets a photo array.
 
 ---
 
@@ -356,40 +366,170 @@ Each section ticket: build it to match its mockup and CLAUDE.md §6, load it thr
 
 | ID    | Title                             | Size | Depends on   | Status |
 | ----- | --------------------------------- | ---- | ------------ | ------ |
-| T-060 | Panel (drawer/sheet) shell        | M    | T-033        | todo   |
-| T-061 | Project case study panel          | L    | T-060, T-043 | todo   |
-| T-062 | Moments panel                     | L    | T-060, T-053 | todo   |
-| T-063 | Room panel base and Football room | L    | T-060, T-047 | todo   |
-| T-064 | Chess, Puzzles and Design rooms   | L    | T-063        | todo   |
+| T-060 | Panel (drawer/sheet) shell        | M    | T-033        | review |
+| T-061 | Project case study panel          | L    | T-060, T-043 | review |
+| T-062 | Moments panel                     | L    | T-060, T-053 | review |
+| T-063 | Room panel base and Football room | L    | T-060, T-047 | review |
+| T-064 | Chess, Puzzles and Design rooms   | L    | T-063        | review |
 
 **T-060: Panel shell**
 
 - A full-height side drawer on desktop and a full-screen sheet on mobile. It's a dialog with focus trap, Esc to close and focus return, locks page scroll, and is driven by the hash router. Dynamically imported, and prefetched on trigger hover.
-- Notes:
+- Notes: `components/ui/Drawer.tsx`, named as CLAUDE.md §4 names it. One component for both shapes:
+  full screen below `md`, and a right-edge drawer at `md` and up (`max-w-44rem`, or `56rem` with
+  `size="wide"` for a case study). It takes a Caveat label, a title, a meta line, children and an
+  optional `footer` pinned outside the scrolling area, which is where "Next project →" goes.
+  **Stacking order matters:** the drawer is `z-55` and the document viewer `z-60`, because a panel's
+  gallery opens a document over the top of it.
+  **`lib/useDialog.ts` now keeps a stack of open dialogs**, which it needed before anything could
+  nest: with the viewer opened from inside a panel, one Esc closed both and two focus traps fought
+  over Tab. Only the top dialog handles the keyboard; the ones underneath keep their scroll lock and
+  their focus return, and take over again when it closes. Restoring `body.overflow` is now
+  conditional for the same reason, so closing an inner dialog does not unlock the page behind an
+  outer one. Tab also pulls focus back in when it has been handed to a trigger underneath.
+  The slide is CSS (`sheet-in` from the bottom, `drawer-in` from the right, `fade-in` for the
+  backdrop), not Framer Motion: a one-shot entrance with no state, and the global reduced-motion
+  block already collapses it.
+  **`OverlayRouter` now owns every overlay**: `#project-{slug}`, `#room-{id}`, `#moments-all` and the
+  three viewer hashes, each `next/dynamic` with `ssr: false` so nothing ships to the home page.
+  Triggers go through the new `components/ui/PanelLink.tsx`, which prefetches the right panel chunk
+  on hover, focus or touch, using the same import specifiers as the router so the chunk is shared.
+  Wired into the three real triggers: "Case study", "Enter room" and "See all moments". Every
+  `TODO(T-061/062/063)` on those triggers is gone.
+  **Three panel stubs were created ahead of their tickets**, the way T-030 created the section stubs
+  for phase 4, because the shell needs consumers to be testable: `ProjectPanel.tsx` (facts, result
+  tiles, stack, repo and demo links, next project in the footer), `RoomPanel.tsx` (intro, key stat,
+  this room's posts, other rooms) and `MomentsPanel.tsx` (the CV preview card and every moment).
+  Each carries a dashed placeholder note and a TODO for the ticket that finishes it. Moving between
+  projects or rooms inside an open panel **pushes** history, so Back returns to the previous one
+  rather than closing the panel.
+  `lucide-react` v1 has no brand icons (see T-024), so the repository link uses `GitBranch` and says
+  "Repository" in words.
+  **`review`, not `done`:** an unknown slug or room id renders nothing, the build, types and lint are
+  clean, and all eight triggers were verified in the served HTML, but this environment has no browser.
+  What to check: the drawer geometry at 390px and 1440px in both themes, Esc and backdrop closing,
+  focus returning to the trigger, and that the page behind does not scroll.
 
 **T-061: Project case study panel ("match report")**
 
 - MDX rendering. Header with device mockup, scoreboard facts row, The problem / The game plan (chalk flowchart) / Key plays / Result / What I learned, a gallery (opens the viewer in image mode) and "Next project →".
-- Notes:
+- Notes: Every section is built, in that order, plus a "Built with" block carrying the stack chips and
+  the repository and demo links. **The one thing not done as written is the MDX**, and it could not be:
+  decision **D29**. A bundled MDX import has to be registered in code, the studio can only write JSON,
+  and on Vercel it cannot write files at all (D25, D27), so each new project would have needed a commit
+  before it could have a case study, which is the thing D23 exists to prevent. The case study is now
+  fields on the `projects` collection (`role`, `timeline`, `team`, `problem[]`,
+  `plan[{title,detail}]`, `plays[{title,detail}]`, `learned[]`, `gallery[]`), the three placeholder
+  `.mdx` files are deleted with their prose migrated into `content/data/projects.json` by a script
+  rather than retyped, and **a whole case study can now be written in the studio**. CLAUDE.md section
+  7 needed almost no rewording, because it always described fields rather than prose.
+  **This also supersedes T-043's note** about making `projects.ts` derive from MDX frontmatter: the
+  dependency now points the other way, and the frontmatter that used to duplicate the card data is
+  gone, so the two can no longer drift.
+  The studio gained an **`images`** field kind for an ordered gallery (upload several at once,
+  reorder, remove), with matching validation, so the gallery is editable like everything else.
+  `ChalkArrow` gained a `tone` prop: the flowchart arrows sit on the page background, where `--chalk`
+  is invisible, so they draw in `--line` (the rule in CLAUDE.md section 7 that D16 came from).
+  Gallery images open the document viewer in image mode at `#photo-{slug}-{n}`, with the cover at
+  `#photo-{slug}`; `lib/documents.ts` resolves both, and because a slug can contain hyphens, the
+  trailing number is only read as an index when the part before it is a real project.
+  **`review`, not `done`:** build, types, lint and `pnpm check:content` pass, and the data was
+  verified through the studio API, but there is no browser here. What to check: the flowchart at 390px
+  and 1440px, the device mockup in both themes, and that opening a gallery image leaves the panel open
+  behind the viewer.
 
 **T-062: Moments panel**
 
 - CV preview card in the header, summary tiles, type filter chips, a "Filter by skill" dropdown, the featured moment, the full timeline of moment cards, and a "Skills I collected along the way" chip cloud sized by frequency.
 - Acceptance: filters can be combined, and an empty filter result shows a friendly message with a "Clear filters" button.
-- Notes:
+- Notes: All of it, in that order. **Everything is derived from two `useState` values** (the chosen
+  type and the chosen skill): the filtered list, the counts on the chips, the year groups, the cloud
+  and the empty state. Nothing is copied into an effect, which is both simpler and what the React
+  Compiler lint rule requires anyway.
+  The two filters combine with AND, and **the empty state exists precisely because they can**: with a
+  handful of moments, a type plus a skill often has no overlap, so it says that each filter probably
+  has a match on its own and offers "Clear filters" (which also sits beside the dropdown whenever a
+  filter is active).
+  The **featured moment** leads the panel in its own wide layout, photo beside the story rather than
+  above it, and is then left out of the list so it never appears twice. It respects the filters rather
+  than being pinned, so a filtered view is honestly only what matched.
+  The rest are **grouped by year**, with the year as a Caveat marker, which section 5 allows exactly
+  there. `MomentCard` is reused untouched; the featured block is written out separately because it is
+  a different layout, not a variant.
+  The **skills cloud** is sized in three steps, not a continuous scale: with counts of one to three a
+  smooth ramp reads as noise. Clicking a skill is the same as choosing it in the dropdown, and
+  clicking the active one clears it, with `aria-pressed` on both.
+  Summary tiles: moments, certificates, skills collected and the year span, all counted from the
+  content rather than typed in.
+  **`review`, not `done`:** types, lint, build, `check:content` and format all pass, but there is no
+  browser here, so the filters have not been clicked. What to check: combine a type and a skill that
+  do not overlap and confirm the empty state, that the live region announces the count, the two-column
+  grid at 390px and 1440px, and the cloud in both themes.
 
 **T-063: Room panel base and Football room**
 
 - Shared room layout (hero, key stats, featured block, posts grid, "Other rooms"), posts from `posts/*.mdx` with tags, and a post reading view inside the panel.
 - Football twist: a chalk pitch hero, a formation board with player dots and arrows, and a stats-app look. No real logos or players (D12).
-- Notes:
+- Notes: `RoomPanel.tsx` is now the shared layout and `components/rooms/FootballRoom.tsx` the first
+  twist. **The twist is one slot resolved by room id**, not four layouts, and a room the code has no
+  twist for simply gets the shared layout: that is what will let T-134 add a room in the studio
+  without a broken page.
+  **The reading view needed a post body, which did not exist**, so the posts collection gained
+  `body` (paragraphs, required) and an optional `cover`, with a new `post-cover` upload target
+  writing to `/public/images/posts`. Per D29 the body is a **field, not MDX**, so a post is written
+  end to end in the studio; the three placeholder posts got three paragraphs each. **This is work
+  T-135 was carrying**, so that ticket is now only the dynamic rooms-and-tags part.
+  Choosing a post **replaces the panel body** rather than opening a second overlay, with "Back to
+  {room}" at the top and bottom. It is local state, not a hash: a `#post-{slug}` deep link is worth
+  having but belongs with T-134's tag browsing, and is noted there.
+  The tag filter is per room and only appears when a room has more than one tag, so a room with two
+  posts does not get a filter bar it has no use for. A post with no cover gets a chalk board rather
+  than an empty frame.
+  **The key stat sits in the hero** rather than in a `StatTile` below it, which is a small deviation
+  from the ticket's "hero, key stats": one number shown twice on the same screen reads as a mistake.
+  **Football twist:** positions and runs are **percentages from content**, drawn over an
+  aspect-ratio box, so the board scales from 390px to a wide drawer with nothing hardcoded in the
+  component. The runs are one SVG with `preserveAspectRatio="none"` (which stretches the geometry to
+  the box, exactly what percentage coordinates want) plus `vectorEffect="non-scaling-stroke"` to keep
+  the dashes an even weight; each run ends in a gold dot rather than an arrowhead, because an
+  arrowhead would skew with the box. The board is `aria-hidden` and the runs are listed in words
+  underneath, as section 13 requires of anything visual carrying information.
+  **D12 held:** positions only, no clubs, crests or players, and the pitch is drawn from the chalk
+  vocabulary. The "stats-app look" is three bars whose numbers are **content**, marked
+  `TODO(content)`, with the card saying they were counted by hand rather than fetched, so nothing
+  here claims to be live (section 11).
+  **`review`, not `done`:** types, lint, build, `check:content` and format pass and the post data was
+  verified through the studio API, but there is no browser here. What to check: the formation board at
+  390px (it switches to a 3:4 pitch) and at 1440px, the runs in both themes, reading a post and coming
+  back, and the tag filter.
 
 **T-064: Chess, Puzzles and Design rooms**
 
 - Chess: checkered corner, knight, rating badges (static for now, live in T-074), favourite games.
 - Puzzles: sudoku-grid pattern, puzzle pieces, best solve times.
 - Design: masonry gallery that opens the viewer in image mode.
-- Notes:
+- Notes: Three files in `components/rooms/`, slotted into T-063's twist map, so `RoomPanel` did not
+  change beyond four lines of registration.
+  **Chess:** the ratings are read from `content/platforms.ts`, the same place chapter 4 reads, so a
+  rating is only ever written down once and T-074 makes both live together. The card says "static
+  sample data" rather than showing a Live dot, exactly as chapter 4 does. The checkered corner is two
+  45-degree gradients rather than 64 elements. Favourite games are content: openings and ideas, never
+  a real player's game (D12).
+  **Puzzles:** the sudoku grid is one background with two line weights, thin every 2rem and thick
+  every 6rem, which is what makes it read as sudoku instead of graph paper. The times are
+  `PersonalBest` content with no API behind them, and the room does not imply one.
+  **Design:** the masonry is CSS columns, the one layout mode that packs by height without measuring,
+  and the pieces keep their own aspect ratios. **The lightbox is the document viewer**, not a second
+  one: CLAUDE.md's "where documents open from" table already routes this gallery to image mode with
+  prev/next, so each piece is a `ViewerLink` to `#photo-design-{file}` and `lib/documents.ts` resolves
+  it. One zoom-and-pan implementation for the whole site.
+  **Six placeholder images were generated, not sourced** (`public/images/design/`), by a throwaway
+  script writing PNGs with zlib: board-blue grids, rings, rules and bands. The same approach as the
+  other placeholder binaries in T-013, and for the same reason: nothing here should look like real
+  design work that is not the owner's.
+  **`review`, not `done`:** types, lint, tests, build and format pass and the images serve, but there
+  is no browser here. What to check: the masonry at 390px (one column) and 1440px (three), the
+  checkered corner in dark mode, and that opening a design piece shows the viewer over the panel.
 
 ---
 
@@ -397,17 +537,33 @@ Each section ticket: build it to match its mockup and CLAUDE.md §6, load it thr
 
 | ID    | Title                                  | Size | Depends on                | Status |
 | ----- | -------------------------------------- | ---- | ------------------------- | ------ |
-| T-070 | Stats API route, types and caching     | M    | T-013                     | todo   |
-| T-071 | Codeforces adapter                     | S    | T-070                     | todo   |
-| T-072 | LeetCode adapter                       | M    | T-070                     | todo   |
-| T-073 | GitHub adapter (contribution calendar) | M    | T-070                     | todo   |
-| T-074 | lichess / chess.com adapter            | S    | T-070                     | todo   |
+| T-070 | Stats API route, types and caching     | M    | T-013                     | done   |
+| T-071 | Codeforces adapter                     | S    | T-070                     | done   |
+| T-072 | LeetCode adapter                       | M    | T-070                     | done   |
+| T-073 | GitHub adapter (contribution calendar) | M    | T-070                     | review |
+| T-074 | lichess / chess.com adapter            | S    | T-070                     | done   |
 | T-075 | Connect live data to the UI            | M    | T-044, T-064, T-071–T-074 | todo   |
+
+**Cadence, settled with the deployment decisions:** one fetch an hour, not one a visitor
+(`revalidate: 3600` plus `stale-while-revalidate`, CLAUDE.md §11). A hundred visitors in an hour cost
+the same as one, and each platform sees at most 24 requests a day. Nothing here is faked: the numbers
+are either fetched or derived from the content, and a card that is serving the static fallback says so
+instead of claiming to be live. **The real blocker is the handles** (CLAUDE.md §18), not the code.
 
 **T-070: Stats API route**
 
 - `app/api/stats/[platform]/route.ts`, using the `PlatformStats` type and the caching from CLAUDE.md §11, with the fallback chain (live → last cached with `ok: false` → static values in `platforms.ts`). It never returns an error to the page.
-- Notes:
+- Notes: The route is a thin shell; the chain lives in `lib/stats/index.ts`. **Caching is two
+  layers:** each adapter fetches with `next: { revalidate: 3600 }` (the data cache) and the response
+  carries `s-maxage=3600, stale-while-revalidate=86400` (the edge), so a hundred visitors in an hour
+  cost one upstream call. **No route segment config**, because `cacheComponents` rejects both
+  `dynamic` and `revalidate`, which is the same wall the studio routes hit.
+  The "last good" cache is a module-level `Map`, so it is per server instance and is lost on a cold
+  start. That is acceptable precisely because step 3 always exists: it is there so one platform being
+  down for ten minutes does not drag a card back to October's numbers, not as a store.
+  Always answers 200 with a usable body; an unknown platform is the only 404. Verified: `codeforces`
+  and `lichess` both come back `ok: false` with the static numbers, `nope` is 404, and the
+  cache-control header is set.
 
 **T-071 – T-074: Adapters**
 
@@ -415,31 +571,93 @@ Each section ticket: build it to match its mockup and CLAUDE.md §6, load it thr
 - LeetCode is unofficial: wrap it defensively.
 - GitHub needs `GITHUB_TOKEN`. Without it, the adapter falls back gracefully.
 - Status is `blocked` until the owner provides their handles. Use placeholders meanwhile.
-- Notes:
+- Notes: Built against the placeholder handles, which turned out to be the useful case. Each adapter
+  is split into `fetch…` and `normalize…`, and **`pnpm test` runs the normalizers against saved
+  responses using Node's own test runner** — eleven tests, no test framework added to the
+  dependencies. Node strips the types off the `.ts` files, which is why the adapters keep to relative
+  imports.
+  **A real bug came out of running it:** `yourhandle` is a *real* Codeforces account that has never
+  entered a contest, so the API answered `status: "OK"` with an empty result, and the route served
+  that as live — an empty card with a Live dot — while `maxRating` became `0` because an empty history
+  was reduced from zero. Both are fixed: an unrated account now has **no** max rating rather than a
+  zero one, and `lib/stats/usable.ts` decides for every platform whether a response carries anything
+  worth showing, with "it answered but it is empty" counting as a failure. CLAUDE.md §11 records the
+  rule.
+  **lichess and chess.com share one file** (`chess.ts`): twenty lines each, same question, easier to
+  keep consistent together. They return every speed in `ratings` as well as the rapid headline, so
+  the Chess room can show badges without a second call. Two more fields joined `PlatformStats` for
+  the same reason: `calendar` and `repos`, which the heatmap always needed and the original type
+  never had.
+  Codeforces reads the current rating from the **last contest** rather than `user.info`, which can lag
+  a rollback, and derives each delta from the old and new ratings because the API gives both and
+  neither is the change. LeetCode **sums the difficulties** instead of trusting its own `All` row, and
+  throws on an empty response so "zero solved" and "the call broke" are never conflated.
+  **T-073 is `review`:** the GitHub adapter is the one that cannot be exercised here, because there is
+  no `GITHUB_TOKEN` in this environment. Its failure path is verified (it throws immediately and the
+  static calendar is served); its success path is tested only against a saved response.
+  **Still waiting on the owner's real handles** (CLAUDE.md §18). Until then every card is honestly
+  marked as sample data, which is what made the bug above visible in the first place.
 
 **T-075: Connect live data to the UI**
 
 - Fetch only when `#cp` or a room panel is visible. Skeleton cards while loading. Show "Live" or "last updated …", and the relative time "updated Xh ago".
-- Notes:
+- Notes: Everything behind this is ready: `/api/stats/{platform}` answers for all five, always with a
+  usable body, and `ok` already carries the only thing the UI has to branch on. What is left is the
+  front half: `LazySection`'s `onVisible` as the trigger (CLAUDE.md §8 point 6), skeleton cards until
+  the first response, the Live dot and "updated Xh ago" replacing chapter 4's "Static sample data"
+  line, and the same swap in the Chess room's rating badges.
 
 ---
 
-## Phase 8: Contact form
+## Phase 8: Contact (no form)
 
-| ID    | Title                           | Size | Depends on | Status |
-| ----- | ------------------------------- | ---- | ---------- | ------ |
-| T-080 | Contact API route and email     | M    | T-048      | todo   |
-| T-081 | Spam protection and form states | S    | T-080      | todo   |
+**Decision D26: there is no message form.** The owner does not want messages arriving through the
+portfolio. The chapter offers the email address and the profile links instead, each copyable, plus a
+`mailto:` button and the CV card. T-080 and T-081 are **cancelled** rather than deleted, so the
+reason stays on the record.
 
-**T-080: Contact API route and email**
+| ID    | Title                                | Size | Depends on | Status    |
+| ----- | ------------------------------------ | ---- | ---------- | --------- |
+| T-080 | ~~Contact API route and email~~      | M    | T-048      | cancelled |
+| T-081 | ~~Spam protection and form states~~  | S    | T-080      | cancelled |
+| T-082 | Contact chapter without a form       | S    | T-048      | done      |
 
-- `app/api/contact/route.ts` sends the message with the chosen email service (an open question in CLAUDE.md §18; `blocked` until the owner answers). Validates input on the server too.
-- Notes:
+**T-080: ~~Contact API route and email~~ (cancelled, D26)**
 
-**T-081: Spam protection and form states**
+- Was: `app/api/contact/route.ts` sending the message through Resend or Formspree.
+- Notes: Cancelled by D26. There is no form to post, so there is no route, no email key, no
+  deliverability to manage and no one else's messages to hold. Resend stays the chosen service for
+  whenever something does need to send (D28), which today is nothing. The empty
+  `app/api/contact/` folder goes with T-082.
 
-- A hidden honeypot field and basic rate limiting. States: sending, sent ("Message sent. I'll reply soon."), and error with a retry option. Inline field errors.
-- Notes:
+**T-081: ~~Spam protection and form states~~ (cancelled, D26)**
+
+- Was: a honeypot, rate limiting, and the sending/sent/error states.
+- Notes: Cancelled with T-080. All of it existed to defend a public form; without one there is
+  nothing to defend. A `mailto:` link exposes the address to scrapers, which is the trade accepted
+  in D26: the owner wants mail in a real inbox, and the address is on the CV anyway.
+
+**T-082: Contact chapter without a form**
+
+- Remove `components/ui/ContactForm.tsx` and the empty `app/api/contact/` folder.
+- Rebuild the right-hand half of the split card per CLAUDE.md §6 chapter 8: a gold "Email me" button
+  opening a `mailto:` with the subject pre-filled, the GitHub, Codeforces and LinkedIn links as large
+  tappable rows, and a chalk note. The left half keeps the availability line, the copy buttons and the
+  CV preview card unchanged.
+- Keep every link from `profile.socials`, so adding one is still a content change (the owner asked
+  for the GitHub, Codeforces and other links to stay).
+- Acceptance: no `<form>` and no `/api/contact` anywhere in the project; the chapter is usable by
+  keyboard; "Email me" works on a phone and on a desktop with no mail client configured (the address
+  is also visible and copyable, so the tap is a convenience and never the only route).
+- Notes: `ContactForm.tsx` and the empty `app/api/contact/` folder are deleted, and a grep for
+  `<form`, `api/contact` and `ContactForm` across `app`, `components` and `lib` comes back empty.
+  The right half is now a gold "Email me" button whose `mailto:` has the subject pre-filled, the
+  GitHub, Codeforces and LinkedIn links as large tappable rows, and a chalk note. The subject is
+  built from `profile.socials`, so the address is still written down in exactly one place.
+  The left half is untouched: availability, every link with its copy button, and the CV card. The
+  address stays visible as text, which is what makes the `mailto:` a convenience rather than the only
+  route for anyone whose machine has no mail client. Verified in the served HTML: "Email me" is
+  present and "Send message" is gone.
 
 > **Milestone M3: Feature complete.** Owner review.
 
@@ -479,16 +697,26 @@ Each section ticket: build it to match its mockup and CLAUDE.md §6, load it thr
 
 ## Phase 11: Real content and launch
 
-| ID    | Title                               | Size | Depends on              | Status  |
-| ----- | ----------------------------------- | ---- | ----------------------- | ------- |
-| T-110 | Replace placeholder profile content | M    | owner content           | blocked |
-| T-111 | Real projects and case studies      | L    | owner content           | blocked |
-| T-112 | Real moments, certificates and CV   | M    | owner content           | blocked |
-| T-113 | Real hobby posts and stats handles  | M    | owner content           | blocked |
-| T-114 | Deploy to Vercel and final checks   | M    | T-110 – T-113, phase 10 | todo    |
+| ID    | Title                               | Size | Depends on                     | Status  |
+| ----- | ----------------------------------- | ---- | ------------------------------ | ------- |
+| T-110 | Replace placeholder profile content | M    | owner content                  | blocked |
+| T-111 | Real projects and case studies      | L    | owner content                  | blocked |
+| T-112 | Real moments, certificates and CV   | M    | owner content                  | blocked |
+| T-113 | Real hobby posts and stats handles  | M    | owner content                  | blocked |
+| T-115 | Vercel project and address          | S    | —                              | todo    |
+| T-114 | Deploy to Vercel and final checks   | M    | T-110 – T-113, T-115, phase 10 | todo    |
 
-**T-110 – T-113:** the owner supplies the content; Claude adds it, optimizes images, makes thumbnails for every document, and removes every `// TODO(content)` in that area. Before starting, ask the owner for the list in the "Content checklist" below.
-**T-114:** deploy to Vercel, set the environment variables, connect the domain (if any), delete the `/dev/ui` playground, and run a final Lighthouse and accessibility pass on production. Then do a full click-through: every nav link, panel, certificate, CV view and download, live stat and the contact form.
+**T-110 – T-113:** the owner supplies the content. **Since phase 12, the owner can enter it themselves at `/studio`** (`pnpm dev`, then http://localhost:3000/studio), which also uploads the photos, certificates and CV; these tickets are then down to optimizing images, making a thumbnail for every document, writing the MDX case study bodies, and removing every `// TODO(content)` in that area. Before starting, ask the owner for the list in the "Content checklist" below. Still `blocked`, because the content itself has not arrived.
+**T-115: Vercel project and address.** There is no custom domain (D24), so this is the whole of the
+"domain setup" work: import the repository into Vercel, **choose the project name carefully because it
+is the address** (`{name}.vercel.app`, shortlist in CLAUDE.md §20), set `NEXT_PUBLIC_SITE_URL` to that
+URL, and redeploy so the metadata, Open Graph, JSON-LD and sitemap all agree with it. Renaming later
+breaks every link already shared, so do it before sharing the URL. Acceptance: the live URL reads like
+a person's name, `NEXT_PUBLIC_SITE_URL` matches it exactly, and no `localhost` or preview URL appears
+in the page source. A custom domain, if ever wanted, is the checklist at the end of CLAUDE.md §20 and
+changes only this variable.
+
+**T-114:** deploy to Vercel, set the environment variables, delete the `/dev/ui` playground, and run a final Lighthouse and accessibility pass on production. Check that `/studio` and `/api/studio/*` answer 404 on the deployed site, which they should by construction until phase 13 puts them behind sign-in (CLAUDE.md section 19, point 5), and that `robots.txt` disallows them. Then do a full click-through: every nav link, panel, certificate, CV view and download, live stat, and every contact link and copy button (there is no form, D26).
 
 ### Content checklist for the owner
 
@@ -502,4 +730,244 @@ Each section ticket: build it to match its mockup and CLAUDE.md §6, load it thr
 - [ ] Moments: for each one, a photo of the moment, the certificate (PDF or image), the story, the memory line, skills gained, and a verification link if one exists
 - [ ] Handles: Codeforces, LeetCode, lichess and/or chess.com, GitHub (plus AtCoder or CodeChef if you have them)
 - [ ] Hobby content: 1–3 posts or items per room
-- [ ] Email service choice for the contact form, and the domain (if any)
+- [ ] A **Vercel** account (sign in with GitHub) and the project name that becomes the address (T-115)
+- [ ] A **Neon** account for phase 13, plus **Vercel Blob** in the same project and a **Google OAuth
+      client** for the studio sign-in. None of these are needed before phase 13.
+- [ ] The Google account that will sign in to the studio, and the address to put in `ADMIN_EMAIL`
+- [ ] No registrar, no DNS and no email service needed: there is no custom domain (D24) and no
+      contact form (D26)
+
+---
+
+## Phase 12: Content studio (`/studio`), local
+
+The owner adds a certificate, a post, a project or a timeline entry through a form instead of editing
+code (CLAUDE.md section 19 and D23). Development only: the page and both API routes answer 404 when
+`NODE_ENV` is not `development`.
+
+| ID    | Title                                  | Size | Depends on   | Status |
+| ----- | -------------------------------------- | ---- | ------------ | ------ |
+| T-120 | Editable content moves to JSON         | M    | T-013        | done   |
+| T-121 | Studio schema, validation, file paths  | M    | T-120        | done   |
+| T-122 | Studio API: collections and uploads    | M    | T-121        | done   |
+| T-123 | Studio shell and collection list       | M    | T-122, T-020 | done   |
+| T-124 | Record form and all field kinds        | L    | T-123        | review |
+| T-125 | Save, export, reorder, delete, commit  | M    | T-124        | done   |
+| T-126 | Studio section in the README           | S    | T-125        | done   |
+
+**T-120: Editable content moves to JSON**
+
+- Move the data out of `content/moments.ts`, `projects.ts`, `posts.ts`, `journey.ts`, `skills.ts` and
+  `profile.ts` into `content/data/*.json`. Each `.ts` file keeps its type and re-exports the JSON, so
+  no component changes and nothing is retyped by hand.
+- The fixed texts from CLAUDE.md section 12 (the title and `momentsSubtitle`) stay in code.
+- Acceptance: the rendered page is byte-for-byte what it was before the move, and `pnpm typecheck`
+  still catches a wrong shape in the JSON.
+- Notes: The JSON was **generated from the modules themselves**, by importing them in Node (which
+  strips the types) and writing out what they exported, so the data cannot have drifted in the move.
+  Each module now reads its JSON and keeps its type. **The second half of the acceptance criterion
+  could not be met as written:** a JSON import is typed structurally, so `type: "Award"` arrives as
+  `string` and a union can never be inferred from it; annotating the import therefore fails even for
+  valid data, and the usual answer, a cast, silences everything. The guard moved to runtime instead:
+  `pnpm check:content` (`scripts/check-content.mjs`) validates every data file against the studio
+  schema and runs as part of `pnpm build`, so a bad `type`, a missing required field, a duplicate id
+  or an unknown key fails the build with the field name. Two values were deliberately **left out of
+  the JSON**: the job title, fixed by CLAUDE.md section 12, and the photo's alt text, which section
+  13 requires to be "Portrait of {name}" and which is now derived from the name rather than typed.
+
+**T-121: Studio schema, validation, file paths**
+
+- `lib/studio/schema.ts`: every collection and field (kind, label, help, required, options), typed so
+  a field the form cannot render is a type error.
+- `lib/studio/validate.ts`: validates a whole collection against the schema and returns field-level
+  messages. The form and the API both use it, so they can never disagree.
+- `lib/studio/files.ts`: resolves a data file or an upload target to an absolute path **inside** the
+  allowed roots, and refuses anything that escapes them.
+- Notes: `schema.ts` describes six collections; `validate.ts` checks a collection against it and
+  returns `{ path, message }` per problem, including id uniqueness and unknown keys, because an
+  unknown key means the JSON and the schema have drifted and something is silently not being shown.
+  Both files are **plain TypeScript with no runtime imports and no path aliases**, so Node can run
+  them directly from the check script, which is what lets the form, the API and the build share one
+  schema instead of three copies. `files.ts` resolves every path and then checks the result is still
+  inside its root. **Turbopack's file trace made this concrete:** `path.join(projectRoot,
+  collection.file)` was enough for the build to warn that the whole project, including all of
+  /public, would be traced into the server output; the data path is now built from literal segments
+  plus the collection name, and the schema's `file` is checked against it.
+
+**T-122: Studio API: collections and uploads**
+
+- `GET`/`PUT /api/studio/collection/[name]` reads and rewrites one JSON file (two-space indent,
+  trailing newline). `POST /api/studio/upload` writes one file into its `/public` folder and returns
+  the public path. Both 404 outside development.
+- Acceptance: a `PUT` with a missing required field is refused with the field name and changes nothing
+  on disk; an upload of an unsupported type or over 12 MB is refused.
+- Notes: Verified against the dev server with curl, all of it: a missing title is refused 422 with
+  `0.title: Title is required.`; a bad select value, a malformed date and a duplicate id come back as
+  three separate messages; the file on disk is byte-identical after every refusal; and a `PUT` of
+  exactly what `GET` returned rewrites the file byte-for-byte. Uploads: a messy name becomes
+  `my-test-photo.png`, a PDF to `certificate` answers `kind: "pdf"` so the form can fill in the
+  sibling field, `.txt` is refused 415, an unknown target 400, and 12.4 MB is refused 413. **A file
+  name of `../../../app/page.png` landed as `/images/moments/page.png`**, which is the containment
+  working. In production (`pnpm build && pnpm start`) `/studio` and both routes answer 404 while `/`
+  still answers 200. **`export const dynamic = "force-dynamic"` had to come out of all three files:**
+  `nextConfig.cacheComponents` rejects route segment config outright, and with it on a handler is
+  uncached unless it opts in with `"use cache"`.
+
+**T-123: Studio shell and collection list**
+
+- `/studio`: `notFound()` in production, `noindex`, sidebar of collections, list of records with their
+  title and date, and a "New" button. Uses the portfolio's tokens and shared components.
+- Notes: `Studio.tsx` is only the frame (sidebar plus the open collection) and `CollectionEditor.tsx`
+  owns one collection's data, save state and list. The editor is **keyed on the collection name**, so
+  switching collection remounts it with empty state; that is not a style preference but the way
+  around the React Compiler lint rule `react-hooks/set-state-in-effect`, which rejects clearing the
+  previous collection's records synchronously in an effect. The same rule had already forced the
+  document viewer's image mode to drop its reset effect in T-052.
+
+**T-124: Record form and all field kinds**
+
+- Field kinds: text, textarea, paragraph list, date, select, chips, checkbox, number, url, image
+  upload, file upload, and the nested shapes (the moment certificate, project results, socials).
+- Upload fields show the current file, a preview for images, and a replace button.
+- Acceptance: a certificate with a PDF and a thumbnail can be added end to end without touching code,
+  and it appears in the Moments chapter after a reload.
+- Notes: `Field.tsx` renders by `kind`, never by field name, so adding a field to the schema is the
+  whole job. Kinds: text, textarea, paragraphs (one textarea, blank lines between entries, because
+  prose should not be a list of single-line inputs), date, month, select, chips, checkbox, number,
+  url, image and file uploads, plus `group` and `list` for nesting. An optional group such as a
+  moment's certificate starts as an "Add certificate" button and can be removed again, so a moment
+  without one keeps the key out of the JSON rather than writing nulls. Uploading a certificate file
+  sets the sibling `kind` from the extension instead of asking twice, and every upload bubbles its
+  repo path up for the commit hint. Chips suggest values already used by the other records, so
+  "Teamwork" does not become "teamwork" in the next moment. **`review`, not `done`:** the API side of
+  the end-to-end path is verified with curl, but the form itself has not been driven in a browser,
+  because this environment has none.
+
+**T-125: Save, export, reorder, delete, commit**
+
+- Save (with the validation summary), delete with a confirmation, move up and down, duplicate, and
+  "Export JSON" for a machine that cannot run the dev server. After a save, show the `git add` and
+  `git commit` lines for the files that changed.
+- Notes: Validation runs on every edit against the same schema the API uses, so Save is only enabled
+  when the file would actually be valid, the record list marks which entries have problems, and each
+  message sits under its own field. Delete confirms inline, in the row, rather than through
+  `window.confirm`. Duplicate appends `-copy` to the id, because an id is a link and two records
+  cannot share one. The commit hint lists the JSON file **and** every file uploaded since the last
+  save, since a certificate is useless without the PDF beside it.
+
+**T-126: Studio section in the README**
+
+- How to run it, what it writes, why it is development only, and the commit step.
+- Notes: README has an "Adding content: the studio" section before the Windows patch note, plus
+  `pnpm studio` and `pnpm check:content` in the command table and a line about `public/pdfjs` being
+  generated. It also records what the studio deliberately cannot change: the job title, the moments
+  subtitle and the photo's alt text.
+
+---
+
+## Phase 13: Hosted studio, database and dynamic parts
+
+**Last, by the owner's instruction:** finish and deploy the site on the dummy data first, then move
+content into the database, put the studio online, and drop the placeholders. Decisions D25 and D27.
+
+Why a database at all: the deployed studio writes content, and Vercel's filesystem is read-only at
+runtime. Neon free Postgres, Drizzle, and Vercel Blob for uploaded files (CLAUDE.md §20).
+
+| ID    | Title                                      | Size | Depends on     | Status |
+| ----- | ------------------------------------------ | ---- | -------------- | ------ |
+| T-130 | Neon, Drizzle and the seed                 | M    | T-120          | todo   |
+| T-131 | One content reader: database, JSON fallback | M    | T-130          | todo   |
+| T-132 | Google sign-in restricted to one address   | M    | T-130          | todo   |
+| T-133 | Studio writes to the database and Blob     | L    | T-131, T-132   | todo   |
+| T-134 | Rooms and post tags become data            | M    | T-131          | todo   |
+| T-135 | Posts: browse by tag, shareable links      | M    | T-134, T-063   | todo   |
+| T-136 | Option lists become editable               | S    | T-133          | todo   |
+| T-137 | Remove the placeholder content             | S    | T-133, phase 11| todo   |
+
+**T-130: Neon, Drizzle and the seed**
+
+- A Neon project, `DATABASE_URL` locally and in Vercel, Drizzle with one table per studio collection
+  mirroring `lib/studio/schema.ts`, migrations generated into `/drizzle` and committed.
+- A seed command that loads `content/data/*.json` into an empty database, so any environment is one
+  command from working, and the JSON files stay meaningful as the starting point.
+- Acceptance: a fresh database seeds to exactly what the page shows today; `pnpm typecheck` covers the
+  schema; the connection is server-only and never imported into a client component.
+- Notes:
+
+**T-131: One content reader**
+
+- `lib/content/read.ts` becomes the only way the page gets content. It queries the database, caches
+  for an hour, and **falls back to the JSON seed** when there is no `DATABASE_URL` or the query fails,
+  so the site still builds and runs with no database and no network.
+- The `/content/*.ts` modules keep owning the types; sections import the reader, not the JSON.
+- Acceptance: with `DATABASE_URL` unset the page renders exactly as it does today; with it set the
+  page renders the rows; a deliberately broken connection string still renders the page.
+- Notes:
+
+**T-132: Google sign-in restricted to one address**
+
+- Auth.js with the Google provider, `AUTH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and
+  `ADMIN_EMAIL` as the single allowed address. Callback URLs for the deployed site and localhost.
+- `/studio` and every `/api/studio/*` route check the session **on the server** and answer 404 to
+  anyone else, so an unauthenticated request cannot even tell the studio exists. The dev-only gate is
+  swapped for this, never simply removed.
+- Acceptance: signed out, `/studio` and the API are 404; signed in with another Google account, still
+  404; signed in as `ADMIN_EMAIL`, the studio loads. Verified on the deployed site, not only locally.
+- Notes: if the owner prefers a code emailed to `ADMIN_EMAIL` over Google (open question in
+  CLAUDE.md §18), this is the ticket that changes, and it needs `RESEND_API_KEY` (D28).
+
+**T-133: Studio writes to the database and Blob**
+
+- The collection route reads and writes rows instead of files when `DATABASE_URL` is set, validating
+  against the same `lib/studio/schema.ts` as before. The upload route sends files to Vercel Blob
+  (`BLOB_READ_WRITE_TOKEN`) and returns the URL; locally it keeps writing into `/public`.
+- A save **revalidates** the affected content immediately, so the change is live without a redeploy.
+- The commit hint disappears in the hosted mode, because there is nothing to commit; it stays in the
+  local file mode.
+- Acceptance: adding a certificate with a PDF from a phone, signed in, puts it on the live page within
+  seconds; an invalid save is refused with the field name and changes nothing; the local file mode
+  still works with no database.
+- Notes:
+
+**T-134: Rooms and post tags become data**
+
+- The rooms move from the `RoomId` union in `content/rooms/index.ts` into a `rooms` collection, so a
+  **new room or post tag is a studio entry, not a code change** (CLAUDE.md §19). Each room keeps its
+  id, name, one-liner, icon (chosen from a named list) and key stat.
+- The training ground renders however many rooms exist, and the room panel resolves its twist by id,
+  falling back to the shared layout for a room the code has no special design for. A new tag must
+  never produce a broken page.
+- Acceptance: adding a fifth room in the studio shows a fifth card and a working panel with no code
+  change; removing one breaks no link that is still on the page.
+- Notes:
+
+**T-135: Posts: browse by tag and shareable links**
+
+- ~~A post gains a cover image, a short description and a full body.~~ **Done early, in T-063**, which
+  needed the body for its reading view: `cover`, `excerpt` as the description and `body` as
+  paragraphs, all editable in the studio, with a `post-cover` upload target. D29 applies, so the body
+  is a field and not an MDX file.
+- **What is left here:** browsing by tag **across** rooms rather than inside one (T-063 did the
+  per-room filter), the tags coming from T-134's `rooms` collection so a new tag needs no code, and a
+  `#post-{slug}` deep link so a single post can be shared, which T-063 deliberately left as local
+  state.
+- Acceptance: a post added in the studio with a cover and body appears under its tag, opens to a full
+  read, and is keyboard reachable; a post whose tag was renamed does not vanish silently.
+- Notes:
+
+**T-136: Option lists become editable**
+
+- The remaining unions that describe *parts* of the site become editable option lists, the way the
+  rooms did: moment types, journey types and social kinds. Validation reads the list rather than a
+  hardcoded array, so adding "Scholarship" as a moment type is a studio change.
+- Acceptance: a record using a newly added option validates and renders; an option still in use cannot
+  be deleted without being told what uses it.
+- Notes:
+
+**T-137: Remove the placeholder content**
+
+- Delete the generated placeholder photos, certificates, CV and `// TODO(content)` markers once the
+  real content is in (phase 11 and T-133). Delete the `/dev/ui` playground if T-114 has not already.
+- Acceptance: no "Your Name", no placeholder image and no `TODO(content)` left anywhere in the
+  shipped site; `pnpm check:content` passes against the real data.
+- Notes:

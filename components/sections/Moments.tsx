@@ -1,6 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { MomentCard } from "@/components/ui/MomentCard";
+import { PanelLink } from "@/components/ui/PanelLink";
 import { chapterById } from "@/content/chapters";
 import { moments, momentsSubtitle } from "@/content/moments";
 
@@ -23,14 +24,14 @@ export default function Moments() {
         title={chapter.title}
         subtitle={momentsSubtitle}
         action={
-          // TODO(T-062): opens the full moments panel.
-          <a
-            href="#moments-all"
+          <PanelLink
+            panel="moments"
+            hash="#moments-all"
             className="inline-flex items-center gap-1.5 text-ui font-semibold hover:text-gold"
           >
             See all moments
             <ArrowRight aria-hidden="true" className="h-4 w-4" />
-          </a>
+          </PanelLink>
         }
       />
 

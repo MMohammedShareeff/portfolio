@@ -40,3 +40,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# generated: pdf.js worker and fonts, copied by scripts/copy-pdfjs-assets.mjs
+/public/pdfjs/

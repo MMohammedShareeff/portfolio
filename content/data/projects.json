@@ -1,0 +1,165 @@
+[
+  {
+    "slug": "matchday-stats",
+    "title": "Matchday Stats",
+    "type": "Web app",
+    "summary": "A football statistics dashboard that turns raw match data into readable shapes.",
+    "stack": ["Next.js", "TypeScript", "PostgreSQL", "Tailwind CSS"],
+    "repoUrl": "https://github.com/yourhandle/matchday-stats",
+    "cover": "/images/projects/matchday-stats.png",
+    "results": [
+      {
+        "label": "Matches indexed",
+        "value": "1,200"
+      },
+      {
+        "label": "Median query time",
+        "value": "40ms"
+      }
+    ],
+    "role": "Solo developer",
+    "timeline": "2026",
+    "team": "Just me",
+    "problem": ["Match data is everywhere and almost none of it is readable at a glance."],
+    "plan": [
+      {
+        "title": "Normalise the feeds",
+        "detail": "Every provider's export lands in one schema, so a new competition is a row rather than a special case."
+      },
+      {
+        "title": "Aggregate at write time",
+        "detail": "The expensive work happens once, on ingest, instead of on every page view."
+      },
+      {
+        "title": "Answer the real questions",
+        "detail": "A small set of views built around what people actually ask, not a dashboard of everything."
+      }
+    ],
+    "plays": [
+      {
+        "title": "Write-time aggregation",
+        "detail": "Totals and averages are computed on ingest, so a page view is a read and nothing more."
+      },
+      {
+        "title": "One index per query",
+        "detail": "The query layer never touches more than one index, which is what keeps the median at 40ms."
+      },
+      {
+        "title": "Charts as plain SVG",
+        "detail": "No chart library, so the page stays light and the charts match the rest of the design."
+      }
+    ],
+    "learned": ["Modelling the data properly up front removed most of the work later."],
+    "gallery": ["/images/projects/matchday-stats.png"]
+  },
+  {
+    "slug": "contest-notebook",
+    "title": "Contest Notebook",
+    "type": "Developer tool",
+    "summary": "A searchable notebook of algorithms and templates, built for use during contests.",
+    "stack": ["TypeScript", "Node.js", "MDX"],
+    "repoUrl": "https://github.com/yourhandle/contest-notebook",
+    "cover": "/images/projects/contest-notebook.png",
+    "results": [
+      {
+        "label": "Templates",
+        "value": "90"
+      },
+      {
+        "label": "Search latency",
+        "value": "<10ms"
+      }
+    ],
+    "role": "Solo developer",
+    "timeline": "2026",
+    "team": "Just me",
+    "problem": [
+      "During a contest, finding the right template quickly matters more than having many of them."
+    ],
+    "plan": [
+      {
+        "title": "Index everything ahead of time",
+        "detail": "The search index is built at compile time, so nothing is computed while the clock is running."
+      },
+      {
+        "title": "Keyboard first",
+        "detail": "Every action has a key. The mouse is never on the critical path during a contest."
+      },
+      {
+        "title": "Work offline",
+        "detail": "The whole notebook is local, because contest machines cannot be relied on for a network."
+      }
+    ],
+    "plays": [
+      {
+        "title": "Offline first",
+        "detail": "Everything is available with no network at all."
+      },
+      {
+        "title": "Fuzzy search",
+        "detail": "Search over titles and tags, so a half-remembered name still finds the template."
+      },
+      {
+        "title": "Printable export",
+        "detail": "A paper copy for contests that allow one."
+      }
+    ],
+    "learned": ["The interface mattered far more than the contents."],
+    "gallery": ["/images/projects/contest-notebook.png"]
+  },
+  {
+    "slug": "pitch-planner",
+    "title": "Pitch Planner",
+    "type": "Interactive tool",
+    "summary": "A tactics board for drawing formations and play arrows, then sharing them as a link.",
+    "stack": ["React", "TypeScript", "SVG", "Vercel"],
+    "repoUrl": "https://github.com/yourhandle/pitch-planner",
+    "cover": "/images/projects/pitch-planner.png",
+    "results": [
+      {
+        "label": "Boards shared",
+        "value": "300+"
+      },
+      {
+        "label": "Bundle size",
+        "value": "48KB"
+      }
+    ],
+    "role": "Solo developer",
+    "timeline": "2026",
+    "team": "Just me",
+    "problem": [
+      "Explaining a shape in words takes three paragraphs. A drawing takes three seconds."
+    ],
+    "plan": [
+      {
+        "title": "Draw in SVG",
+        "detail": "The board is one SVG, so it scales to any screen and exports without a canvas."
+      },
+      {
+        "title": "Put the state in the URL",
+        "detail": "Every board serialises into its own link, which is what removed the backend entirely."
+      },
+      {
+        "title": "No accounts",
+        "detail": "Nothing to sign up for. A link is the whole sharing model."
+      }
+    ],
+    "plays": [
+      {
+        "title": "Drag to draw arrows",
+        "detail": "Play arrows follow the pointer and snap to a sensible curve."
+      },
+      {
+        "title": "Snapping player dots",
+        "detail": "Dots settle onto the shape, so a formation stays readable."
+      },
+      {
+        "title": "Share links",
+        "detail": "The link encodes the whole board, so sending one needs no storage."
+      }
+    ],
+    "learned": ["Putting the state in the URL removed an entire backend."],
+    "gallery": ["/images/projects/pitch-planner.png"]
+  }
+]

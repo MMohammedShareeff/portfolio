@@ -1,0 +1,128 @@
+"use client";
+
+import { PitchLines } from "@/components/chalk/PitchLines";
+import type { Room } from "@/content/rooms";
+
+/**
+ * The Football room's twist (T-063, CLAUDE.md section 7): a chalk pitch with a formation board,
+ * and the owner's own numbers beside it in a stats-app shape.
+ *
+ * **Nothing here is a club, a crest or a player** (decision D12). The dots carry positions, the
+ * runs are the movements this shape is built around, and the pitch is drawn with the same chalk
+ * vocabulary as the rest of the site.
+ *
+ * Positions and runs are percentages from content, over an aspect-ratio box, so the board scales
+ * from 390px to a wide drawer with no pixel values and nothing hardcoded in here. The runs are
+ * drawn in one SVG with `preserveAspectRatio="none"`: that stretches the geometry to the box, which
+ * is exactly what percentage coordinates want, and `vectorEffect="non-scaling-stroke"` keeps the
+ * dashes an even weight while it does. Each run ends in a dot rather than an arrowhead, because an
+ * arrowhead would skew with the box.
+ *
+ * The board is decorative, so it is `aria-hidden`, and the runs are listed in words underneath for
+ * anyone who is not looking at it (CLAUDE.md section 13).
+ */
+export function FootballRoom({ room }: { room: Room }) {
+  const football = room.football;
+  if (!football) return null;
+
+  return (
+    <section className="mt-10">
+      <p className="font-chalk text-chalk text-muted">the board</p>
+      <h3 className="font-display text-h2 font-bold md:text-h2-lg">
+        {football.formation}, drawn out
+      </h3>
+
+      <p className="mt-1 max-w-(--container-prose) text-body text-muted">
+        {football.players.length} positions and {football.runs.length} runs:{" "}
+        {football.runs.map((run) => run.label.toLowerCase()).join(", ")}.
+      </p>
+
+      <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
+        {/* The pitch. A board band, so chalk white is the right stroke here. */}
+        <div className="relative aspect-[3/4] overflow-hidden rounded-(--radius-card) bg-board sm:aspect-[4/3]">
+          <div className="absolute inset-0 flex items-center justify-center">
+            <PitchLines size={720} className="opacity-70" />
+          </div>
+
+          {/* The halfway line and the two boxes, enough to read as a pitch without clutter. */}
+          <div aria-hidden="true" className="absolute inset-0">
+            <span className="absolute top-1/2 right-0 left-0 border-t border-dashed border-on-board/30" />
+            <span className="absolute top-0 left-1/4 h-[14%] w-1/2 border-x border-b border-on-board/30" />
+            <span className="absolute bottom-0 left-1/4 h-[14%] w-1/2 border-x border-t border-on-board/30" />
+          </div>
+
+          {/* The runs, under the dots so a dot is never cut in half by a line. */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+            className="absolute inset-0 h-full w-full"
+          >
+            {football.runs.map((run) => (
+              <g key={run.label}>
+                <line
+                  x1={run.from.x}
+                  y1={run.from.y}
+                  x2={run.to.x}
+                  y2={run.to.y}
+                  stroke="var(--chalk)"
+                  strokeWidth={2}
+                  strokeDasharray="4 4"
+                  strokeLinecap="round"
+                  vectorEffect="non-scaling-stroke"
+                />
+                <circle cx={run.to.x} cy={run.to.y} r={1} fill="var(--gold)" />
+              </g>
+            ))}
+          </svg>
+
+          <ul className="absolute inset-0">
+            {football.players.map((player, index) => (
+              <li
+                key={`${player.label}-${index}`}
+                style={{ left: `${player.x}%`, top: `${player.y}%` }}
+                className="absolute flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-gold bg-navy/70 text-[11px] font-semibold text-on-board"
+              >
+                {player.label}
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        {/* The numbers, in a stats-app shape: a label, a bar, the value. */}
+        <div className="rounded-(--radius-card) border border-line bg-surface p-4">
+          <h4 className="font-display text-h3 font-semibold">My season, counted</h4>
+          {/* TODO(content): the owner's own tallies. These are notes from watching, not a feed, and
+              no card here claims to be live (CLAUDE.md section 11). */}
+          <p className="mt-1 text-ui text-muted">Counted by hand, not scraped from anywhere.</p>
+
+          <ul className="mt-4 flex flex-col gap-3">
+            {football.bars.map((bar) => {
+              const percent = Math.max(0, Math.min(100, Math.round((bar.value / bar.max) * 100)));
+              return (
+                <li key={bar.label}>
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="text-ui font-semibold">{bar.label}</span>
+                    <span className="font-display text-h3 font-semibold tabular-nums">
+                      {bar.value}
+                    </span>
+                  </div>
+                  <div
+                    role="img"
+                    aria-label={`${bar.label}: ${bar.value} of ${bar.max}`}
+                    className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-tint"
+                  >
+                    <span
+                      style={{ width: `${percent}%` }}
+                      className="block h-full rounded-full bg-gold"
+                    />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </div>
+    </section>
+  );
+}

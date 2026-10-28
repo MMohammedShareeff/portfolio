@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { Search } from "lucide-react";
 import { Badge } from "./Badge";
+import { ViewerLink } from "./ViewerLink";
 import { Chip } from "./Chip";
 import type { Moment } from "@/content/moments";
 
@@ -10,9 +11,9 @@ import type { Moment } from "@/content/moments";
  * The photo of the moment comes first, with the certificate pinned into a corner as a polaroid
  * rotated -6 degrees. The polaroid straightens, grows slightly and shows a "View" label on hover.
  *
- * Both the polaroid and the photo are links to a hash the document viewer will answer in phase 5.
- * They are links rather than buttons so they work before the viewer exists, and so they can be
- * opened in a new tab or copied.
+ * The polaroid, the photo and "View certificate" all open the document viewer (T-053). They are
+ * links to its hash rather than buttons, so they can be opened in a new tab or copied, and so Back
+ * closes the viewer. Hovering one prefetches the viewer's chunk.
  */
 export function MomentCard({ moment }: { moment: Moment }) {
   const date = new Date(moment.date).toLocaleDateString("en-GB", {
@@ -23,8 +24,12 @@ export function MomentCard({ moment }: { moment: Moment }) {
   return (
     <article className="group/card relative flex flex-col rounded-(--radius-card) border border-line bg-surface p-5 transition-[transform,border-color] hover:border-gold motion-safe:duration-200 motion-safe:hover:-translate-y-[3px]">
       <div className="relative">
-        {/* TODO(T-051): opens the photo full size in the document viewer. */}
-        <a href={`#photo-${moment.id}`} className="block overflow-hidden rounded-xl">
+        {/* Opens the photo full size in the viewer, image mode. */}
+        <ViewerLink
+          hash={`#photo-${moment.id}`}
+          className="block overflow-hidden rounded-xl"
+          aria-label={`View the photo from ${moment.title} full size`}
+        >
           <Image
             src={moment.photo}
             alt={`${moment.title}, ${moment.org}`}
@@ -33,12 +38,11 @@ export function MomentCard({ moment }: { moment: Moment }) {
             sizes="(max-width: 768px) 92vw, 380px"
             className="h-44 w-full object-cover"
           />
-        </a>
+        </ViewerLink>
 
         {moment.certificate ? (
-          // TODO(T-051): opens this certificate in the document viewer.
-          <a
-            href={`#cert-${moment.id}`}
+          <ViewerLink
+            hash={`#cert-${moment.id}`}
             className="group/polaroid absolute -right-1 -bottom-5 block w-24 rotate-[-6deg] rounded-md border border-line bg-surface p-1.5 shadow-sm transition-transform hover:scale-110 hover:rotate-0 motion-safe:duration-200"
           >
             <Image
@@ -54,7 +58,7 @@ export function MomentCard({ moment }: { moment: Moment }) {
               View
             </span>
             <span className="sr-only">View the certificate for {moment.title}</span>
-          </a>
+          </ViewerLink>
         ) : null}
       </div>
 
@@ -80,13 +84,13 @@ export function MomentCard({ moment }: { moment: Moment }) {
         </ul>
 
         {moment.certificate ? (
-          <a
-            href={`#cert-${moment.id}`}
+          <ViewerLink
+            hash={`#cert-${moment.id}`}
             className="mt-5 inline-flex items-center gap-1.5 text-ui font-semibold hover:text-gold"
           >
             View certificate
             <span className="sr-only">for {moment.title}</span>
-          </a>
+          </ViewerLink>
         ) : null}
       </div>
     </article>

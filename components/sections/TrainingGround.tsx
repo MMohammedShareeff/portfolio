@@ -1,5 +1,6 @@
 import { ArrowRight, Crown, Goal, Palette, Puzzle } from "lucide-react";
 import { SectionHeader } from "@/components/ui/SectionHeader";
+import { PanelLink } from "@/components/ui/PanelLink";
 import { PitchLines } from "@/components/chalk/PitchLines";
 import { chapterById } from "@/content/chapters";
 import { rooms, type Room } from "@/content/rooms";
@@ -35,9 +36,9 @@ export default function TrainingGround() {
             const Icon = icons[room.icon];
             return (
               <li key={room.id}>
-                {/* TODO(T-063): opens the room panel. */}
-                <a
-                  href={`#room-${room.id}`}
+                <PanelLink
+                  panel="room"
+                  hash={`#room-${room.id}`}
                   className="group flex h-full flex-col rounded-(--radius-card) border border-on-board/25 p-5 transition-[transform,border-color] hover:border-gold motion-safe:duration-200 motion-safe:hover:-translate-y-[3px]"
                 >
                   <span className="w-fit rounded-xl bg-on-board/10 p-2.5">
@@ -61,7 +62,7 @@ export default function TrainingGround() {
                     />
                     <span className="sr-only">{room.title}</span>
                   </span>
-                </a>
+                </PanelLink>
               </li>
             );
           })}

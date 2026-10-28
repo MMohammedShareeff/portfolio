@@ -159,6 +159,40 @@
   }
 }
 
+/* The overlay panels (T-060): a sheet up from the bottom on mobile, a drawer in from the right on
+   desktop, with the backdrop fading. CSS rather than Framer Motion, because it is a one-shot
+   entrance with no state, and the reduced-motion block below collapses it to nothing. */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(12%);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes drawer-in {
+  from {
+    opacity: 0;
+    transform: translateX(3%);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @keyframes shimmer {
   from {
     transform: translateX(-100%);

@@ -1,0 +1,98 @@
+import type { PlatformStats } from "./types";
+
+/**
+ * lichess and chess.com (T-074, CLAUDE.md section 11). Both are public and need no key.
+ *
+ * The ratings are shown in the **Chess room**, not in chapter 4 (decision D8 and D11): chess is a
+ * hobby here, competitive programming is the job.
+ *
+ * `rating` carries the headline (rapid, which is what the room shows) and `ratings` carries every
+ * speed, so the room can show badges without a second call.
+ */
+
+type LichessPerf = { rating?: number; games?: number };
+
+export function normalizeLichess(
+  handle: string,
+  perfs: Record<string, LichessPerf> | undefined,
+  now = new Date(),
+): PlatformStats {
+  const pick = (name: string) => perfs?.[name]?.rating;
+
+  const ratings = {
+    rapid: pick("rapid"),
+    blitz: pick("blitz"),
+    bullet: pick("bullet"),
+    puzzles: pick("puzzle"),
+  };
+
+  if (Object.values(ratings).every((value) => value === undefined)) {
+    throw new Error(`lichess: no ratings for ${handle}`);
+  }
+
+  return {
+    platform: "lichess",
+    handle,
+    // Rapid is the headline, because it is the one most people play and compare.
+    rating: ratings.rapid ?? ratings.blitz ?? ratings.bullet,
+    ratings,
+    updatedAt: now.toISOString(),
+    ok: true,
+  };
+}
+
+export async function fetchLichess(handle: string): Promise<PlatformStats> {
+  const response = await fetch(`https://lichess.org/api/user/${encodeURIComponent(handle)}`, {
+    headers: { accept: "application/json" },
+    next: { revalidate: 3600 },
+  });
+  if (!response.ok) throw new Error(`lichess answered ${response.status}`);
+
+  const body = (await response.json()) as {
+    perfs?: Record<string, LichessPerf>;
+    closed?: boolean;
+  };
+  if (body.closed) throw new Error(`lichess: ${handle} is closed`);
+
+  return normalizeLichess(handle, body.perfs);
+}
+
+type ChessComEntry = { last?: { rating?: number } };
+
+export function normalizeChessCom(
+  handle: string,
+  stats: Record<string, ChessComEntry | undefined> | undefined,
+  now = new Date(),
+): PlatformStats {
+  const pick = (key: string) => stats?.[key]?.last?.rating;
+
+  const ratings = {
+    rapid: pick("chess_rapid"),
+    blitz: pick("chess_blitz"),
+    bullet: pick("chess_bullet"),
+    puzzles: undefined,
+  };
+
+  if (Object.values(ratings).every((value) => value === undefined)) {
+    throw new Error(`chess.com: no ratings for ${handle}`);
+  }
+
+  return {
+    platform: "chesscom",
+    handle,
+    rating: ratings.rapid ?? ratings.blitz ?? ratings.bullet,
+    ratings,
+    updatedAt: now.toISOString(),
+    ok: true,
+  };
+}
+
+export async function fetchChessCom(handle: string): Promise<PlatformStats> {
+  const response = await fetch(
+    `https://api.chess.com/pub/player/${encodeURIComponent(handle.toLowerCase())}/stats`,
+    { headers: { accept: "application/json" }, next: { revalidate: 3600 } },
+  );
+  if (!response.ok) throw new Error(`chess.com answered ${response.status}`);
+
+  return normalizeChessCom(handle, (await response.json()) as Record<string, ChessComEntry>);
+}

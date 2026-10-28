@@ -2,6 +2,7 @@ import { ArrowRight, ExternalLink } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
 import { SectionHeader } from "@/components/ui/SectionHeader";
+import { PanelLink } from "@/components/ui/PanelLink";
 import { PitchLines } from "@/components/chalk/PitchLines";
 import { chapterById } from "@/content/chapters";
 import { projects } from "@/content/projects";
@@ -11,8 +12,8 @@ const chapter = chapterById("projects");
 /**
  * T-043. One card per project.
  *
- * "Case study" points at `#project-{slug}`. The hash router already resolves that route; the
- * panel itself arrives in T-061, so for now the link sets the hash and the router logs it.
+ * "Case study" opens the project panel at `#project-{slug}` (T-060). It is a link, not a button,
+ * so it can be opened in a new tab and Back closes the panel; hovering it prefetches the panel.
  */
 export default function Projects() {
   return (
@@ -42,9 +43,9 @@ export default function Projects() {
               </ul>
 
               <div className="mt-auto flex items-center gap-4 pt-5">
-                {/* TODO(T-061): the project panel opens from this hash. */}
-                <a
-                  href={`#project-${project.slug}`}
+                <PanelLink
+                  panel="project"
+                  hash={`#project-${project.slug}`}
                   className="inline-flex items-center gap-1.5 text-ui font-semibold hover:text-gold"
                 >
                   Case study
@@ -53,7 +54,7 @@ export default function Projects() {
                     className="h-4 w-4 transition-transform group-hover:translate-x-1"
                   />
                   <span className="sr-only">for {project.title}</span>
-                </a>
+                </PanelLink>
                 <a
                   href={project.repoUrl}
                   target="_blank"

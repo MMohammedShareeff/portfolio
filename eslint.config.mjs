@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Stitch mockups are reference only and never shipped (CLAUDE.md section 15).
     "mockups/**",
+    // Generated: the pdf.js worker and fonts, copied in by scripts/copy-pdfjs-assets.mjs.
+    "public/pdfjs/**",
   ]),
 ]);
 

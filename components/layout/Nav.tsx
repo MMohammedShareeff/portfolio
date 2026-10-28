@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Download, Menu, X } from "lucide-react";
 import { ThemeToggle } from "./ThemeToggle";
 import { Button } from "@/components/ui/Button";
+import { ViewerButton } from "@/components/ui/ViewerLink";
 import { ChalkX } from "@/components/chalk/ChalkX";
 import { ChalkO } from "@/components/chalk/ChalkO";
 import { chapters } from "@/content/chapters";
@@ -106,16 +107,11 @@ export function Nav() {
         <div className="flex shrink-0 items-center gap-2">
           <ThemeToggle className="border-on-board/40" />
 
-          {/* TODO(T-052): open the CV in the Document viewer instead of a new tab. */}
-          <Button
-            href={profile.cv.file}
-            target="_blank"
-            rel="noopener noreferrer"
-            size="sm"
-            className="hidden sm:inline-flex"
-          >
+          {/* Opens the CV in the document viewer, which has its own Download button
+              (CLAUDE.md section 7). The icon button next to it still downloads directly. */}
+          <ViewerButton hash="#cv" size="sm" className="hidden sm:inline-flex">
             View CV
-          </Button>
+          </ViewerButton>
           <a
             href={profile.cv.file}
             download
@@ -195,10 +191,10 @@ export function Nav() {
         </nav>
 
         <div className="mt-8 flex flex-wrap items-center gap-3">
-          {/* TODO(T-052): open the CV in the Document viewer instead of a new tab. */}
-          <Button href={profile.cv.file} target="_blank" rel="noopener noreferrer" onClick={close}>
+          {/* The viewer is a dialog of its own, so the menu closes behind it. */}
+          <ViewerButton hash="#cv" onClick={close}>
             View CV
-          </Button>
+          </ViewerButton>
           <Button href={profile.cv.file} download variant="outline" onClick={close}>
             <Download aria-hidden="true" className="h-4 w-4" />
             Download

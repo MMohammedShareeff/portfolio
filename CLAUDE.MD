@@ -34,7 +34,13 @@ This file is the source of truth for building this portfolio. Read it fully befo
 | D11 | Live stats              | Codeforces, LeetCode, chess (lichess and/or chess.com) and GitHub, fetched through a cached server proxy, never directly from the browser.                                                                                                                                                                        |
 | D12 | Copyright               | Football visuals stay generic. **No real club crests, league logos, player likenesses or game branding** (e.g. no FIFA/EA FC card styling).                                                                                                                                                                       |
 | D13 | Documents               | The CV and every certificate can be **opened full size and read** in a built-in document viewer, not just seen as a thumbnail. Each one can also be downloaded or opened in a new tab (section 7, "Document viewer").                                                                                             |
-| D23 | Content studio          | **Owner-editable content is added through `/studio`, not by editing code** (section 19). Moments, projects, posts, journey entries, skills and the profile live in `/content/data/*.json`; the studio and its API run in development only, and the owner commits what they add. |
+| D23 | Content studio          | **Owner-editable content is added through `/studio`, not by editing code** (section 19). Moments, projects, posts, journey entries, skills and the profile are edited there, never by hand. It began as a development-only editor writing `/content/data/*.json`; **D27 deploys it** behind sign-in, writing to the database, and those files become the seed and the offline fallback. |
+| D24 | Hosting and address     | **Vercel Hobby** (free, personal, non-commercial) on the **`*.vercel.app` subdomain**. No custom domain, so no DNS, no registrar and nothing to renew: the site costs nothing to run, for as long as it runs. The project name is the address, so it is chosen to read well on a CV (section 20). A custom domain can be added later without touching anything but one env var. |
+| D25 | Database                | **Neon Postgres** (free tier) with **Drizzle**, because the deployed studio writes content and Vercel's filesystem is read-only at runtime (D27). The database holds the collections the studio manages; uploaded files go to **Vercel Blob** and the database keeps their URLs. Nothing else is stored: no contact messages, no analytics, no visitor data (D26). |
+| D26 | Contact                 | **No message form.** The contact chapter is the availability line, the email address and the profile links (GitHub, Codeforces, LinkedIn), each with a copy button, plus the CV card. Mail arrives in a real inbox rather than through the site, so there is nothing to spam, rate-limit, store or leak. Supersedes the form in section 6, chapter 8. |
+| D27 | Hosted studio           | The studio is **deployed**, behind sign-in restricted to one address (`ADMIN_EMAIL`), and writes to Neon rather than to files. So a project, certificate, post, tag or toolkit card can be added from any device, and is live immediately with no redeploy. The local file-based studio stays for development (section 19). |
+| D28 | Email sending           | **Resend** if and when something has to send mail. With no contact form (D26) nothing does yet; the first use will be the admin sign-in code, if that is chosen over Google sign-in. No key is needed until then. |
+| D29 | Case studies            | **A case study is fields, not an MDX file.** The problem, the plan's steps, the key plays, the results and what was learned are all part of the `projects` collection, so a whole case study is written in the studio. Per-project MDX is retired: the studio can write JSON but cannot create a source file, and on Vercel it cannot write files at all (D25, D27), so an MDX case study could never be added without a commit, which is what D23 rules out. |
 
 ## 3. Tech stack
 
@@ -46,9 +52,13 @@ This file is the source of truth for building this portfolio. Read it fully befo
 | Theme     | `next-themes` (class strategy on `<html>`)                                                 | No flash of the wrong theme on load                                                                   |
 | Icons     | `lucide-react` + custom SVGs for the knight and the football                               | Line icons that match the chalk style                                                                 |
 | Charts    | Lightweight custom SVG, or `recharts` loaded only inside the stats chapter                 | Keeps the main bundle small                                                                           |
-| Forms     | Contact form posts to a route handler → email service (Resend or Formspree; open question) |                                                                                                       |
-| Hosting   | Vercel                                                                                     | Serverless functions for the stats proxy, plus its edge cache                                         |
-| Content   | Typed TS/JSON files in `/content`, and MDX for case studies and posts                      | Owner can edit content without touching components                                                    |
+| Forms     | **None.** Contact is an email address and copyable links (D26)                             | Nothing to validate, rate-limit or store, and mail lands in a real inbox                              |
+| Hosting   | **Vercel Hobby**, `*.vercel.app` subdomain (D24)                                           | Free serverless functions, edge cache, TLS and a preview deployment per branch                        |
+| Database  | **Neon Postgres** (free) + **Drizzle** (D25)                                               | The deployed studio has to write somewhere, and Vercel's filesystem is read-only at runtime           |
+| Uploads   | **Vercel Blob** (free tier), URLs kept in the database                                     | Postgres is for rows, not files; blob storage is what a certificate PDF belongs in                    |
+| Auth      | **Auth.js** with Google sign-in, restricted to `ADMIN_EMAIL` (D27)                         | One owner, one address; no user table and no password to lose                                         |
+| Email     | **Resend** when something needs to send (D28)                                              | Free tier, one API call. Unused until the admin sign-in code needs it                                 |
+| Content   | Typed TS/JSON files in `/content` (D29: no per-project MDX)                                | Owner can add a project, a case study or a post in the studio, with no commit                          |
 
 Package manager: **pnpm**. Node version: LTS.
 
@@ -58,11 +68,11 @@ Package manager: **pnpm**. Node version: LTS.
 /app
   layout.tsx            # fonts, ThemeProvider, metadata
   page.tsx              # the one long page: composes all sections in order
-  studio/page.tsx       # the content studio (section 19). Development only.
+  studio/page.tsx       # the content studio (section 19). Signed-in owner only, 404 otherwise.
   api/stats/[platform]/route.ts   # cached stats proxy
-  api/contact/route.ts  # contact form handler
-  api/studio/collection/[name]/route.ts   # read and write a content collection (dev only)
-  api/studio/upload/route.ts              # write an uploaded file into /public (dev only)
+  api/studio/collection/[name]/route.ts   # read and write a content collection
+  api/studio/upload/route.ts              # store an uploaded file
+  api/auth/[...nextauth]/route.ts         # Auth.js: Google sign-in for the studio (D27)
 /components
   layout/   Nav.tsx, Footer.tsx, ThemeToggle.tsx
   chalk/    ChalkArrow.tsx, ChalkCircle.tsx, ChalkX.tsx, PitchLines.tsx, ChapterConnector.tsx
@@ -73,12 +83,18 @@ Package manager: **pnpm**. Node version: LTS.
   rooms/    FootballRoom.tsx, ChessRoom.tsx, PuzzlesRoom.tsx, DesignRoom.tsx
   studio/   Studio.tsx, CollectionEditor.tsx, RecordForm.tsx, Field.tsx
 /content
-  profile.ts  skills.ts  projects/*.mdx  journey.ts  moments.ts  rooms/*.ts  posts/*.mdx  platforms.ts
+  profile.ts  skills.ts  projects.ts  journey.ts  moments.ts  rooms/*.ts  posts.ts  platforms.ts
   data/*.json           # what the studio writes; the files above import it and own its type
 /lib
-  stats/codeforces.ts  leetcode.ts  lichess.ts  chesscom.ts  github.ts  types.ts
+  stats/index.ts      # the fallback chain: live -> last good -> static
+  stats/codeforces.ts  leetcode.ts  chess.ts  github.ts  usable.ts  types.ts
   studio/schema.ts  studio/validate.ts  studio/files.ts
+  db/schema.ts        # Drizzle tables, one per studio collection (D25)
+  db/client.ts        # the Neon connection, server only
+  content/read.ts     # what the page reads: database first, JSON seed as the fallback
+  auth.ts             # Auth.js config: Google, one allowed address
   documents.ts  useLazySection.ts  useActiveChapter.ts  useDialog.ts
+/drizzle              # generated migrations, committed
 /scripts
   copy-pdfjs-assets.mjs # copies the pdf.js worker and fonts into /public/pdfjs
 /public
@@ -153,7 +169,7 @@ Each chapter has a `SectionHeader`: a Caveat label (e.g. "Chapter 3 · set piece
 | 5   | `journey`  | Chapter 5 · the route / **Journey**                                | A horizontal timeline (vertical on mobile) joined by a dashed chalk line. Education, experience, activities and volunteering cards, each with a year in Caveat, title, place and type tag.                                                                                                                                                                                                                                                                         |
 | 6   | `moments`  | Chapter 6 · silverware / **Certificates, achievements and awards** | Subtitle (exact wording): _"It's not about the certificates themselves. It's about the moments, the memories, and the skills I gained along the way."_ 3–4 moment cards joined by a chalk line (see section 7). "See all moments →" opens `MomentsPanel`.                                                                                                                                                                                                          |
 | 7   | `training` | Chapter 7 · beyond the code / **Training ground** (board band)     | 4 room cards (Football, Chess, Puzzles, Design and multimedia), each with an icon, a one-liner, a key stat and "Enter room →" (opens `RoomPanel`). Below: 3 latest-post mini cards.                                                                                                                                                                                                                                                                                |
-| 8   | `contact`  | Chapter 8 · final whistle / **Let's work together**                | A split card. Left: "Open to internships, junior roles and freelance projects", plus email, GitHub, LinkedIn and Codeforces, each with a copy button, and below them the **CV preview card** (first-page thumbnail, "View CV" and "Download"). Right: a form (Name, Email, Message) and a gold "Send message" button.                                                                                                                                              |
+| 8   | `contact`  | Chapter 8 · final whistle / **Let's work together**                | A split card, **no message form** (D26). Left: "Open to internships, junior roles and freelance projects", plus email, GitHub, LinkedIn and Codeforces, each with a copy button, and below them the **CV preview card** (first-page thumbnail, "View CV" and "Download"). Right: a gold "Email me" button opening a `mailto:` with a subject already filled in, the same links as large tappable rows, and a chalk note. The point is that a visitor can reach the owner in one tap, or copy an address to use later.                                                                                      |
 | —   | —          | **Footer**                                                         | "© 2026 Your Name · Built with strategy" and social icons.                                                                                                                                                                                                                                                                                                                                                                                                         |
 
 ## 7. Key components
@@ -202,8 +218,20 @@ Layout: the moment photo comes first, with the certificate pinned in a corner as
 
 ### Project panel ("match report")
 
-Built from `content/projects/*.mdx` with this frontmatter: `title, slug, type, summary, stack[], role, timeline, team, demoUrl, repoUrl, cover, gallery[], results[{label,value}]`.
-Sections: a header with a device mockup, a scoreboard facts row, then **The problem** (kick-off), **The game plan** (approach, with a chalk-arrow flowchart), **Key plays** (3 features), **Result** (stat tiles), **What I learned**, a gallery, and finally "Next project →".
+Built from the **`projects` collection** (D29), whose fields are: `slug, title, type, summary,
+stack[], role, timeline, team, demoUrl, repoUrl, cover, gallery[], results[{label,value}]`, plus the
+case study itself: `problem[]`, `plan[{title,detail}]`, `plays[{title,detail}]` and `learned[]`.
+There is no MDX file per project; the whole write-up is editable in the studio.
+
+Sections, in order: a header with a device mockup (the cover in a board-blue browser frame, opening
+in the viewer), a scoreboard facts row (role, when, team, type), then **The problem** (kick-off),
+**The game plan** (the `plan` steps joined by play arrows, down the column on mobile and along the
+row on desktop), **Key plays** (the three `plays`), **Result** (`results` as stat tiles), **What I
+learned**, **Built with** (stack chips and the repository and demo links), a gallery that opens the
+viewer in image mode, and finally "Next project →" pinned in the footer.
+
+Each section carries a Caveat eyebrow in the same voice as the chapters: kick-off, the approach, the
+features, the scoreline, after the whistle, the squad, the highlights.
 
 ### Room panel (hobbies)
 
@@ -327,12 +355,44 @@ type PlatformStats = {
   rank?: string;
   solved?: { total: number; easy?: number; medium?: number; hard?: number };
   history?: { date: string; rating: number; contest?: string; rank?: number; delta?: number }[];
+  /** Chess ratings per speed; `rating` carries the headline, which is rapid. */
+  ratings?: { rapid?: number; blitz?: number; bullet?: number; puzzles?: number };
+  /** GitHub's contribution calendar, one entry per day, for the heatmap. */
+  calendar?: { date: string; count: number }[];
+  /** Public repository count. */
+  repos?: number;
   updatedAt: string;
   ok: boolean;
 };
 ```
 
+`ratings`, `calendar` and `repos` were added when the adapters were built (T-071 – T-074): the
+chess ratings and the GitHub heatmap had nowhere to live in the original shape, even though this
+section always asked for both. Adapters are **split into a `fetch…` and a `normalize…`**, so the
+shape-mangling half is tested against a saved response with no network (`pnpm test`).
+
+**lichess and chess.com share `lib/stats/chess.ts`.** They are twenty lines each and answer the same
+question, so one file is easier to keep consistent than two.
+
+**Nothing on the site is a made-up number.** Every figure is either fetched from the platform that
+owns it or derived from the content: the project count comes from the projects collection, the awards
+count from the moments, the rating and solved counts from these APIs. `content/platforms.ts` holds
+static values for one purpose only, to have something to show when a fetch fails, and the card says
+so rather than passing them off as live.
+
+**One fetch an hour, not one a visitor.** `revalidate: 3600` plus `stale-while-revalidate` means the
+first visitor after an hour triggers one refresh and everyone else is served the cache, so a hundred
+visitors cost the same as one. Codeforces and LeetCode see at most 24 requests a day each.
+
 **Fallbacks:** if a call fails, return the last cached value with `ok: false`. The card then shows "last updated …" instead of "Live". If nothing is cached, fall back to static values in `content/platforms.ts`. Never show an error or a blank card to visitors.
+
+**"It answered" is not the same as "it has something in it."** `YourHandle` is a real Codeforces
+account that has never entered a contest, so the API returns `status: "OK"` and an empty result, and
+the first version of the route served that as live: an empty card with a "Live" dot. `hasUsableStats`
+in `lib/stats/usable.ts` now decides, for every platform, whether a response carries a rating, a
+solved count, a history, a calendar or a chess rating; if it does not, it counts as a failure and the
+chain carries on. The same rule rules out inventing a number to fill a gap, which is why an unrated
+account has **no** max rating rather than a max rating of zero.
 
 ## 12. Content rules
 
@@ -341,6 +401,9 @@ type PlatformStats = {
   `/content/data/*.json` and are added through the studio (section 19). The matching `/content/*.ts`
   file owns the type and re-exports the JSON, so a component and the studio can never disagree about a
   shape. Hand-editing the JSON is still allowed; both paths validate against the same schema.
+- **Once the content moves to Neon (D25), the database is the source of truth** and the JSON files
+  are its seed and its offline fallback (section 19). Content is then edited in the studio, not by
+  hand, and the page reads it only through `lib/content/read.ts`.
 - Use sentence case for buttons and labels. Copy is short, warm and first-person ("I build…").
 - Use placeholder content until the owner supplies the real thing, and mark it with a `// TODO(content)` comment.
 - These texts are fixed and must stay exactly as written:
@@ -361,8 +424,14 @@ type PlatformStats = {
 - Lighthouse Performance 90 or higher on mobile. LCP under 2.5s, CLS under 0.05.
 - Initial JS (hero and nav) at most about 120 KB gzipped. Everything else is lazy.
 - Metadata: title "Your Name · Software Developer & Competitive Programmer", description, Open Graph image (the hero on a board background), favicon from the YN monogram.
+- **Every absolute URL comes from `NEXT_PUBLIC_SITE_URL`** (section 20): `metadataBase`, the canonical
+  link, the Open Graph and Twitter images, the JSON-LD `url` and `sitemap.xml`. Never hard-code the
+  host, and never ship `localhost` or a preview URL in the metadata. The value is the
+  `*.vercel.app` address (D24), and swapping in a custom domain later is this one variable.
 - JSON-LD `Person` schema with `sameAs` links.
 - `sitemap.xml` and `robots.txt`. Hash-based panels are client-only, which is fine for a single page.
+  `robots.txt` disallows `/studio` and `/dev`, which are also `noindex`: the admin must never be in a
+  search result.
 
 ## 15. Design references (Google Stitch mockups)
 
@@ -389,17 +458,25 @@ Rules:
 ## 16. Commands
 
 ```
-pnpm dev        # local dev (also serves the content studio at /studio)
-pnpm build      # production build
-pnpm lint       # eslint
-pnpm typecheck  # tsc --noEmit
-pnpm studio     # pnpm dev, then open http://localhost:3000/studio
+pnpm dev            # local dev (also serves the content studio at /studio)
+pnpm build          # production build (runs check:content first)
+pnpm lint           # eslint
+pnpm typecheck      # tsc --noEmit
+pnpm test           # node --test: the stats adapters against saved responses
+pnpm check:content  # validates content/data/*.json against the studio schema
+pnpm studio         # pnpm dev, then open http://localhost:3000/studio
 ```
 
 `dev` and `build` first run `scripts/copy-pdfjs-assets.mjs`, which copies the pdf.js worker and
 standard fonts into `/public/pdfjs`. That folder is generated, not committed.
 
-Before finishing any task, run `pnpm lint && pnpm typecheck && pnpm build`. Then check the change at 390px and 1440px, in light and dark.
+Before finishing any task, run `pnpm lint && pnpm typecheck && pnpm test && pnpm build`. Then check
+the change at 390px and 1440px, in light and dark.
+
+`pnpm test` uses **Node's own test runner**, so there is no test framework in the dependency list.
+Node also strips the types off a `.ts` file, which is what lets the tests import the adapters
+directly; the only rule that follows from it is that a file the tests reach must use relative
+imports, because Node cannot resolve the `@/` alias.
 
 ## 17. Do and don't
 
@@ -423,11 +500,20 @@ Before finishing any task, run `pnpm lint && pnpm typecheck && pnpm build`. Then
 
 ## 18. Open questions (ask the owner)
 
+Answered: hosting is Vercel Hobby on the `*.vercel.app` subdomain (D24), content moves to Neon
+Postgres for the deployed studio (D25), there is no contact form (D26), and Resend is the email
+service for whenever something needs to send (D28).
+
 - Real name, handles and photo, plus the CV PDF.
-- Which email service the contact form should use (Resend or Formspree)?
-- lichess, chess.com, or both?
+- **The Vercel project name**, which is the whole address (`{name}.vercel.app`). It wants to read
+  like a person, not a repository: section 20 has a shortlist.
+- **The handles for the live stats**: Codeforces, LeetCode, GitHub, and lichess or chess.com (D11
+  allows either or both). Chapter 4 and the chess room stay on static sample data until these exist.
 - Is there an AtCoder or CodeChef account to add to the competitive programming chapter?
-- Will the owner have a custom domain?
+- **Admin sign-in: Google, or a code emailed to `ADMIN_EMAIL`?** Google is fewer moving parts and no
+  email sending. A code works even if the Google account changes. Google is the default (D27).
+- The Google account to sign in to the studio with, which does not have to be the address shown on
+  the page.
 
 ## 19. Content studio (`/studio`)
 
@@ -435,13 +521,28 @@ Adding a certificate, a post or a project must never mean editing code (D23). `/
 authoring page: a form for every collection the owner keeps adding to, writing straight into
 `/content/data/*.json` and `/public`.
 
+### Where the content lives
+
+**Today, and in development: files.** `content/data/*.json`, edited by the local studio, committed
+with the rest of the code.
+
+**Once D25 and D27 land: Neon.** The deployed studio writes rows, so the database is the source of
+truth for the studio's collections, `lib/content/read.ts` is the only thing the page reads content
+through, and the JSON files become the **seed** for a fresh database and the fallback if the database
+cannot be reached. Uploads go to Vercel Blob and the row keeps the URL. The local studio keeps
+working against files, so the site is still editable and runnable with no network and no database.
+
+Reads are cached for an hour and **revalidated on write**, so a save shows up at once rather than
+when the cache happens to expire, and a visitor never waits on a query.
+
 ### How it works
 
 1. **Data:** each editable collection is a JSON file in `/content/data`. The typed module in
    `/content` imports it and exports the same type it always did, so no component changes.
 2. **One schema:** `lib/studio/schema.ts` describes every collection and every field (kind, label,
    help text, required, options). The form renders from it and the API validates against it, so a new
-   field is added in exactly one place.
+   field is added in exactly one place. The kinds are text, textarea, paragraphs, date, month, select,
+   chips, checkbox, number, url, image, **images** (an ordered gallery), file, group and list.
 3. **Saving:** the form posts the whole collection to `PUT /api/studio/collection/{name}`, which
    validates it, then rewrites the JSON file with two-space indent and a trailing newline so the diff
    stays readable. `GET` reads it back.
@@ -449,9 +550,11 @@ authoring page: a form for every collection the owner keeps adding to, writing s
    `moment-photo`, `project-cover`, `profile-photo`, `cv`), writes it into the matching `/public`
    folder under a slugified name, and returns the public path to put in the field. It accepts only
    PDF, PNG, JPEG, WebP and AVIF, and nothing over 12 MB.
-5. **Development only.** The page and both routes answer **404** unless `NODE_ENV === "development"`.
-   Vercel's filesystem is read-only at runtime, so a hosted studio could not save anyway, and an open
-   editor on a public site would be a liability. Production serves the committed JSON as before.
+5. **Development only *until phase 13*.** Today the page and both routes answer **404** unless
+   `NODE_ENV === "development"`, because they write files and Vercel's filesystem is read-only at
+   runtime. From D27 the studio is deployed and the gate becomes **authentication**: signed in as
+   `ADMIN_EMAIL`, or 404. The gate is never removed, only swapped, and it is checked on the server in
+   every route, never only in the page.
 6. **Commit it.** The studio edits files in the repository, not a database. After a save it shows the
    `git add` and `git commit` lines for the files it touched, because nothing is live until they are
    pushed.
@@ -461,26 +564,148 @@ authoring page: a form for every collection the owner keeps adding to, writing s
 | Collection | File                         | What it is                                            |
 | ---------- | ---------------------------- | ----------------------------------------------------- |
 | `moments`  | `content/data/moments.json`  | Certificates, awards, competitions, volunteering (§7) |
-| `projects` | `content/data/projects.json` | The project cards; the case study body stays in MDX   |
+| `projects` | `content/data/projects.json` | The project cards **and the whole case study** (D29)   |
 | `posts`    | `content/data/posts.json`    | Hobby room posts                                      |
 | `journey`  | `content/data/journey.json`  | Education, experience, activities, volunteering       |
 | `skills`   | `content/data/skills.json`   | The four toolkit cards and their chips                |
 | `profile`  | `content/data/profile.json`  | Name, tagline, about, socials, CV (a single record)   |
+
+Two more collections arrive with phase 13, because the owner has to be able to add a *part* of a
+section, not only a record inside one:
+
+| Collection | File or table | What it is                                                                  |
+| ---------- | ------------- | --------------------------------------------------------------------------- |
+| `rooms`    | `rooms`       | The training-ground rooms, which are also the post tags (T-134)             |
+| `posts`    | `posts`       | Gains a cover image, a description and a body for the full read (T-135)     |
+
+A post's body follows D29: a field, not an MDX file, for the same reason.
+
+**A new part of a section must never need a code change.** The toolkit already works this way: it is
+an array, so a fifth card is "New card" in the studio and the grid renders however many exist.
+Anything that currently reads as a fixed set of parts moves the same way: the rooms and post tags
+(T-134), and the moment types, journey types and social kinds, which are unions in the code today and
+become editable option lists. Where a part needs an icon, the icon is picked from a named list rather
+than typed, so a new card cannot name an icon that does not exist.
 
 The fixed texts in section 12 are **not** editable in the studio: the title and the moments subtitle
 stay in code, so they cannot be reworded by accident.
 
 ### Rules
 
-- The studio is a tool, not a chapter: it is outside D1's one long page, it is `noindex`, and nothing
-  on the site links to it.
+- The studio is a tool, not a chapter: it is outside D1's one long page, it is `noindex` and
+  disallowed in `robots.txt`, and nothing on the public site links to it.
 - It uses the same tokens and shared components as the portfolio. No hard-coded colors.
 - Keyboard usable, with every label, help text and validation message tied to its field.
 - Every write is restricted to `/content/data` and the `/public` upload folders. Paths are resolved
   and checked against those roots, so a crafted file name cannot escape them.
 - The API refuses a save that would leave a required field empty, and the form says which field.
 
-## 20. Decision log
+## 20. Deployment and environment
+
+**Cost: nothing, now or later.** No domain to renew, no paid tier anywhere. Decisions D24 to D28.
+
+### Hosting: Vercel Hobby (D24)
+
+- Free for personal, non-commercial use, which this is. It gives the serverless functions the stats
+  proxy needs, an edge cache in front of them, automatic HTTPS, and a preview deployment per branch.
+- Exceeding a Hobby limit **pauses that feature for the rest of the 30-day window and bills nothing**.
+  Hourly-cached stats and a static page are nowhere near the limits.
+- Deploy from GitHub: `main` is production, other branches get preview URLs. The build command is
+  `pnpm build`, which runs `pnpm check:content` first, so invalid content fails the deploy instead of
+  reaching a visitor.
+
+### The address: `*.vercel.app` (D24)
+
+There is no custom domain, so there is no DNS, no registrar account, no certificate to wait for and
+nothing to renew. **The Vercel project name is the address**, so it is worth choosing once:
+`mohammedshareef.vercel.app`, `shareef-dev.vercel.app`, `shareefcodes.vercel.app`,
+`shareef-portfolio.vercel.app`. Prefer the one a recruiter can copy off a CV without asking how it is
+spelled; avoid `portfolio-final-v2`. The name is in CLAUDE.md's open questions until the owner picks.
+
+Renaming the project later changes the URL and breaks any link already shared, so pick before sharing
+it anywhere.
+
+**Adding a custom domain later** is one evening's work and does not touch the code: buy or claim it
+(the GitHub Student Developer Pack has offered a free `.me` for a year, renewal paid), add it in
+Vercel → Settings → Domains, set the `A` and `CNAME` records Vercel shows, wait for HTTPS, redirect
+`www` to the bare domain, then change `NEXT_PUBLIC_SITE_URL` and redeploy. The `*.vercel.app` URL
+keeps working.
+
+### Database: Neon (D25)
+
+- **Why there is one at all:** the deployed studio writes content, and Vercel's filesystem is
+  read-only at runtime. Something has to hold the rows.
+- **Why Neon:** the free tier has no expiry and does not pause a project for being idle, which is
+  what a portfolio looks like most weeks. Supabase's free tier pauses after about a week of low
+  activity, so it is deliberately not the choice. Neon's compute sleeps when idle and wakes on the
+  next query, which costs a cold start of a second or so on a request that misses the cache; the
+  hourly cache means a visitor almost never pays it.
+- **Drizzle** for the schema and queries, with migrations generated into `/drizzle` and committed.
+  One table per studio collection, mirroring `lib/studio/schema.ts`.
+- **Only content.** No contact messages (D26), no analytics, no view counters, no visitor data. If
+  that ever changes, it is a new decision and a new table, and it stores only what the feature needs.
+- `DATABASE_URL` is the pooled Neon connection string, server-side only. The seed script loads
+  `content/data/*.json` into an empty database, so a fresh environment is one command from working.
+
+### Uploads: Vercel Blob (D25)
+
+Certificates, photos, covers and the CV are files, not rows. The deployed studio sends them to Vercel
+Blob and stores the returned URL in the database. Locally the studio keeps writing into `/public`,
+so development needs no cloud account at all. Blob's free tier is generous next to a portfolio's
+handful of PDFs and images; keep images at most 1600px wide and WebP or AVIF (section 8) and it stays
+irrelevant.
+
+### Admin sign-in (D27)
+
+Auth.js with Google, and a single allowed address in `ADMIN_EMAIL`. Everything is checked on the
+server: the studio page and every `/api/studio/*` route verify the session and the address, and
+answer 404 otherwise, so an unauthenticated request cannot tell the studio exists. No user table, no
+passwords, no registration: there is one owner.
+
+### Email: Resend (D28)
+
+Nothing sends mail today, because there is no contact form (D26). The one likely use is emailing a
+sign-in code if that is ever preferred to Google. Resend's free tier is 3,000 a month and 100 a day,
+and sending from a plain `*.vercel.app` deployment means using its test sender, since there is no
+domain to verify. `RESEND_API_KEY` is only needed once something actually sends.
+
+### Environment variables
+
+`.env.local` is **never committed** and is already git-ignored. `.env.example` lists every variable
+with an empty value, and a new variable goes into both it and this table in the same change. A server
+secret must never be prefixed `NEXT_PUBLIC_`, which would publish it to the browser.
+
+| Variable               | Set where               | What it is for                                               | Needed by     |
+| ---------------------- | ----------------------- | ------------------------------------------------------------ | ------------- |
+| `NEXT_PUBLIC_SITE_URL` | Vercel and `.env.local` | Canonical base URL for metadata, OG, JSON-LD and the sitemap | T-102, T-103  |
+| `GITHUB_TOKEN`         | Vercel (server)         | GitHub GraphQL for the contribution calendar. Read-only scopes | T-073       |
+| `DATABASE_URL`         | Vercel (server)         | Neon pooled connection string                                | T-130         |
+| `BLOB_READ_WRITE_TOKEN`| Vercel (server)         | Vercel Blob uploads from the deployed studio                 | T-133         |
+| `AUTH_SECRET`          | Vercel (server)         | Auth.js session signing                                      | T-132         |
+| `GOOGLE_CLIENT_ID`     | Vercel (server)         | Google sign-in                                               | T-132         |
+| `GOOGLE_CLIENT_SECRET` | Vercel (server)         | Google sign-in                                               | T-132         |
+| `ADMIN_EMAIL`          | Vercel (server)         | The one address allowed into the studio                      | T-132         |
+| `RESEND_API_KEY`       | Vercel (server)         | Only if something sends mail (D28)                           | later         |
+
+**A missing variable degrades its feature and never breaks the page.** No `GITHUB_TOKEN` and the
+heatmap falls back to static values with the card saying so (section 11); no `DATABASE_URL` and the
+page reads the JSON seed (section 19); no auth variables and the studio simply 404s. Nothing throws
+at a visitor.
+
+### Accounts, in order
+
+1. **Vercel** — sign in with GitHub, import the repository, pick the project name, deploy. The site is
+   live from here.
+2. **Neon** — create the project, copy the pooled connection string into `DATABASE_URL`, run the
+   migration and the seed (T-130).
+3. **Vercel Blob** — a store in the same Vercel project; it provides `BLOB_READ_WRITE_TOKEN` (T-133).
+4. **Google Cloud Console** — an OAuth client for sign-in: client id, secret, and the callback URL
+   for both the deployed site and `localhost` (T-132).
+5. **Resend** — not yet. Only when something needs to send mail (D28).
+
+No registrar, no DNS provider, no payment method anywhere in that list.
+
+## 21. Decision log
 
 | Date       | Decision                                                                                                                                                                            |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -503,3 +728,10 @@ stay in code, so they cannot be reworded by accident.
 | 2026-10-25 | D22: the moments panel's hash becomes **`#moments-all`**. D2 gave it `#moments`, but section 6 gives the moments *chapter* the id `moments`, so a single `#moments` would scroll to the chapter and open the panel at once. Also added `#photo-{momentId}` for a moment's photo, which D13 described but never named. |
 | 2026-10-27 | D23: a **content studio** at `/studio`. Adding a certificate or a post meant editing a TypeScript array, which is the one job the owner should never need a code editor for. The owner-editable collections move to `/content/data/*.json`, still typed by their `/content/*.ts` module, and the studio plus its two API routes exist in development only, because Vercel's filesystem is read-only at runtime and a hosted editor would need authentication it has no reason to carry. |
 | 2026-10-27 | The document viewer loads the pdf.js worker and standard fonts from `/public/pdfjs`, copied in by `scripts/copy-pdfjs-assets.mjs` on `dev` and `build`, rather than relying on the bundler to emit a worker URL from `import.meta.url`. A copied file is one hop that either exists or 404s, and it behaves the same in dev and in production. |
+| 2026-10-27 | D24: **Vercel Hobby on the `*.vercel.app` subdomain**, no custom domain. The free Student Pack `.me` was offered and turned down: year one is free but the renewal is paid, and a link that dies when a renewal is missed is worse than a plain subdomain that never does. The project name is therefore the address and is chosen deliberately (section 20); a domain can be added later by changing one environment variable. |
+| 2026-10-27 | D25: **Neon Postgres plus Drizzle**, with **Vercel Blob** for uploaded files. This follows from wanting the studio deployed (D27): Vercel's filesystem is read-only at runtime, so a hosted editor has to write somewhere else. Neon's free tier has no expiry and does not pause an idle project, unlike Supabase's, which matters for a site that is quiet for weeks. The JSON files stay as the seed and the offline fallback, so the project still runs with no database. Numbered D24 onward rather than D14 to D16 as the task asked, because D14 to D19 are taken by superseded navigation decisions and reusing a retired number would make this log unreadable. |
+| 2026-10-27 | D26: **the contact form is removed.** The owner does not want messages arriving through the portfolio: the chapter now offers the email address, the GitHub, Codeforces and LinkedIn links with copy buttons, a `mailto:` button and the CV card. This also deletes a whole class of work and risk, namely spam, rate limiting, validation, deliverability and holding other people's messages. Supersedes the form in section 6 chapter 8, and cancels T-080 and T-081. |
+| 2026-10-27 | D27: **the studio is deployed**, behind Google sign-in restricted to `ADMIN_EMAIL`, writing to Neon. The point is adding a project or a certificate from a phone, with no repository and no redeploy. The dev-only 404 gate is not removed but swapped for an authentication gate, checked on the server in the page and in every route. |
+| 2026-10-27 | D28: **Resend** is the email service if anything ever needs to send. Nothing does yet, now that there is no contact form, so no key is configured; the first likely use is an emailed sign-in code if that is preferred to Google. |
+| 2026-10-27 | Anything that reads as a fixed set of *parts* of a section becomes data rather than a union in the code: the rooms (which are also the post tags), and in time the moment types, journey types and social kinds. The toolkit already worked this way, which is why a fifth card needs no code. A post also gains a cover image, a description and a full body so each one can be read in place. Recorded in section 19, ticketed as T-134 and T-135. |
+| 2026-10-27 | D29: **a case study is fields, not an MDX file.** T-061 could not be built as specified: the panel was supposed to render `content/projects/{slug}.mdx`, but a bundled MDX import has to be registered in code, the studio can only write JSON, and on Vercel it cannot write files at all, so every new project would have needed a commit to get a case study. That is exactly what D23 exists to prevent. The `projects` collection therefore gained `role`, `timeline`, `team`, `problem[]`, `plan[{title,detail}]`, `plays[{title,detail}]`, `learned[]` and `gallery[]`, the three placeholder `.mdx` files were retired with their prose moved into the JSON, and the studio gained an `images` field kind for ordered galleries. Section 7's list of sections is unchanged: it always described fields rather than prose. Revises section 3, section 4, section 7 and section 19, and supersedes T-043's note about deriving `projects.ts` from the MDX frontmatter, which would have pointed the dependency the wrong way. |

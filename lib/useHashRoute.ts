@@ -79,11 +79,21 @@ export function useHashRoute() {
     setRoute(next);
   }, []);
 
+  /**
+   * Swap the current overlay for another without a new history entry. Stepping through a gallery
+   * with the arrow keys would otherwise bury the page under one entry per image, so Back would have
+   * to be pressed once for every certificate looked at.
+   */
+  const replace = useCallback((next: HashRoute) => {
+    window.history.replaceState(null, "", hashFor(next));
+    setRoute(next);
+  }, []);
+
   /** Close the overlay and drop the hash, without leaving "#" in the address bar. */
   const close = useCallback(() => {
     window.history.pushState(null, "", window.location.pathname + window.location.search);
     setRoute(null);
   }, []);
 
-  return { route, open, close };
+  return { route, open, replace, close };
 }

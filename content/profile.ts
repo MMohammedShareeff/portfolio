@@ -1,5 +1,11 @@
-// TODO(content): every value here is a placeholder. Replace with the owner's real details
-// (CLAUDE.md section 18: real name, handles, photo and CV are still open questions).
+// The editable values live in content/data/profile.json and are changed through /studio
+// (CLAUDE.md section 19). This file owns the type, and owns the two things the studio must not be
+// able to reword.
+//
+// TODO(content): the data is still placeholder (CLAUDE.md section 18: real name, handles, photo and
+// CV are open questions). Replace it in the studio, not here.
+
+import data from "./data/profile.json";
 
 export type Social = {
   id: "email" | "github" | "linkedin" | "codeforces";
@@ -16,14 +22,13 @@ export type Cv = {
   updated: string;
 };
 
-export type Profile = {
+/** What the studio can edit. */
+export type ProfileData = {
   name: string;
   initials: string;
-  title: string;
   tagline: string;
   about: string[];
   photo: string;
-  photoAlt: string;
   photoNote: string;
   interests: string[];
   availability: string;
@@ -31,49 +36,23 @@ export type Profile = {
   cv: Cv;
 };
 
+export type Profile = ProfileData & {
+  /** Fixed by CLAUDE.md section 12. */
+  title: string;
+  /** Required wording, CLAUDE.md section 13. */
+  photoAlt: string;
+};
+
+// A JSON import is typed structurally, so "email" arrives as `string` and a union can never be
+// inferred from it. The cast is the one place that widening is accepted, and it is why every save
+// is validated against lib/studio/schema.ts and why `pnpm check:content` validates the committed
+// files on every build.
+const profileData = data as ProfileData;
+
 export const profile: Profile = {
-  name: "Your Name", // TODO(content)
-  initials: "YN", // TODO(content)
-  // Fixed by CLAUDE.md section 12. Do not reword.
+  ...profileData,
+  // Fixed by CLAUDE.md section 12. Not in the JSON, so it cannot be edited in the studio.
   title: "Software Developer & Competitive Programmer",
-  // Fixed by CLAUDE.md section 1.
-  tagline:
-    "Software developer and competitive programmer with interests in football, chess, puzzles and design.",
-  about: [
-    // TODO(content)
-    "I build web applications and solve algorithmic problems for sport. Most of my time goes into writing software that people actually use, and into getting faster at turning a hard problem into working code.",
-    "Away from the keyboard I follow football closely, play chess, and take apart puzzles. Those habits feed the same instinct: read the position, find the plan, play it out.",
-  ],
-  photo: "/images/profile.png", // TODO(content): replace with the owner's real photo
-  photoAlt: "Portrait of Your Name", // Required wording, CLAUDE.md section 13.
-  photoNote: "← that's me!",
-  interests: ["Football", "Chess", "Puzzles", "Design"],
-  availability: "Open to internships, junior roles and freelance projects",
-  socials: [
-    // TODO(content)
-    { id: "email", label: "Email", value: "you@example.com", href: "mailto:you@example.com" },
-    {
-      id: "github",
-      label: "GitHub",
-      value: "github.com/yourhandle",
-      href: "https://github.com/yourhandle",
-    },
-    {
-      id: "linkedin",
-      label: "LinkedIn",
-      value: "linkedin.com/in/yourhandle",
-      href: "https://www.linkedin.com/in/yourhandle",
-    },
-    {
-      id: "codeforces",
-      label: "Codeforces",
-      value: "codeforces.com/profile/yourhandle",
-      href: "https://codeforces.com/profile/yourhandle",
-    },
-  ],
-  cv: {
-    file: "/cv/YourName-CV.pdf", // TODO(content)
-    thumb: "/cv/cv-thumb.png", // TODO(content): replace with a WebP thumbnail, max 400px wide
-    updated: "2026-10",
-  },
+  // CLAUDE.md section 13 requires exactly "Portrait of {name}", so it is derived rather than typed.
+  photoAlt: `Portrait of ${profileData.name}`,
 };

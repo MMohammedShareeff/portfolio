@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { chalkStroke, type ChalkProps } from "./chalk-base";
+import { chalkStrokeFor, type ChalkProps } from "./chalk-base";
 
 /**
  * A curved, dashed play arrow with an arrowhead. The curve is deliberately uneven so it reads as
@@ -12,8 +12,10 @@ export function ChalkArrow({
   rotate = 0,
   draw = false,
   strokeWidth = 2,
+  tone = "chalk",
   className,
 }: ChalkProps) {
+  const stroke = chalkStrokeFor(tone);
   const path = "M4 46C26 18 54 6 84 12c22 4 38 18 50 34";
   const head = "M134 46l1-16M134 46l-15-5";
 
@@ -28,7 +30,7 @@ export function ChalkArrow({
     >
       <motion.path
         d={path}
-        {...chalkStroke}
+        {...stroke}
         strokeWidth={strokeWidth}
         strokeDasharray="7 7"
         initial={draw ? { pathLength: 0 } : false}
@@ -37,7 +39,7 @@ export function ChalkArrow({
       />
       <motion.path
         d={head}
-        {...chalkStroke}
+        {...stroke}
         strokeWidth={strokeWidth}
         initial={draw ? { opacity: 0 } : false}
         animate={draw ? { opacity: 1 } : undefined}
