@@ -98,22 +98,46 @@ const MOTIFS: Record<string, Motif> = {
       "M90 104h20v20H90z",
     ],
   },
-  // Set pieces: the corner arc and the ball's curve into the box.
+  /**
+   * Featured projects: **a window** — the frame, its bar and the three dots (T-159).
+   *
+   * This was a corner arc and a ball curling into the box, which is a set piece, not a project.
+   * Same mistake as chapters 1 and 2 in T-158: the eyebrow says "set pieces" and the drawing had
+   * followed the pun. A window is what a built thing looks like, and it is a shape every visitor
+   * reads without being told (section 17's third question).
+   */
   projects: {
     place: "-right-20 bottom-4",
-    paths: [
-      "M20 20a40 40 0 0 1 40 40",
-      "M30 30C80 55 120 100 150 170",
-      "M120 160l34 12M154 172l-10-32",
+    paths: ["M22 50h156v104H22z", "M22 78h156"],
+    dots: [
+      [40, 64],
+      [56, 64],
+      [72, 64],
     ],
   },
-  // Problem solving: brackets, and a rating line climbing between them.
+  /**
+   * Problem solving: **a graph** — five nodes and the edges between them (T-159).
+   *
+   * The brackets and rating line this replaces were not wrong, but a rating line sat behind a
+   * chapter that already draws a real rating chart as content, which is the same figure said twice.
+   * A graph is what the chapter is actually about, and it is the owner's favourite shape in this
+   * vocabulary: a line with a dot at each end.
+   */
   cp: {
     place: "-left-20 top-6",
     paths: [
-      "M60 40C30 40 30 95 20 100C30 105 30 160 60 160",
-      "M140 40c30 0 30 55 40 60c-10 5-10 55-40 60",
-      "M50 130C70 120 80 135 100 105s20-30 50-55",
+      "M44 64L104 40",
+      "M104 40L164 82",
+      "M44 64L74 142",
+      "M74 142L146 152",
+      "M164 82L146 152",
+    ],
+    dots: [
+      [44, 64],
+      [104, 40],
+      [164, 82],
+      [74, 142],
+      [146, 152],
     ],
   },
   // The route: the road itself, with the stations along it.
@@ -136,18 +160,23 @@ const MOTIFS: Record<string, Motif> = {
       "M66 150h68",
     ],
   },
-  // Off the pitch: the ball, the knight's move, the puzzle notch.
+  /**
+   * Off the pitch: **the knight's move and the puzzle notch** (T-159).
+   *
+   * The ball is gone at the owner's request — a circle with a pentagon inside it read as "a circle
+   * with a diamond in it" rather than as a football, which is a fair description of what it looked
+   * like at this size and opacity. Football is not left unrepresented: the chapter's own room card
+   * carries a drawn football as its icon, where it is large enough to be one.
+   *
+   * What stays is the shape the owner singled out as the good one: a line with a dot at each end.
+   * The two remaining elements are repositioned to carry the space the ball used to fill.
+   */
   training: {
     place: "-right-16 top-8",
-    paths: [
-      "M40 60a28 28 0 1 0 0 56a28 28 0 1 0 0-56",
-      "M40 70l18 13-7 21H29l-7-21z",
-      "M100 160v-40h40",
-      "M150 60h40v26a10 10 0 0 1 0 20v26h-40",
-    ],
+    paths: ["M44 168V104h52", "M132 52h52v30a12 12 0 0 1 0 24v30h-52"],
     dots: [
-      [100, 160],
-      [140, 120],
+      [44, 168],
+      [96, 104],
     ],
   },
   // Final whistle: the whistle, and the two short blasts.

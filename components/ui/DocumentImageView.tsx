@@ -191,7 +191,26 @@ export function DocumentImageView({
   return (
     <div className="flex h-full flex-col">
       <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 py-2">
-        <p className="text-ui font-semibold text-muted tabular-nums">{Math.round(zoom * 100)}%</p>
+        {/* The same rule as the PDF toolbar (T-160): the percentage becomes a reset **only while
+            there is something to reset**. Before this there was no reset at all here — a reader who
+            had zoomed in could get back only by finding the double-click, which is a gesture, not a
+            control, and is not available to a keyboard at all. */}
+        {zoom === MIN_ZOOM ? (
+          <p className="text-ui font-semibold text-muted tabular-nums">100%</p>
+        ) : (
+          <button
+            type="button"
+            onClick={reset}
+            aria-label="Reset zoom"
+            title="Reset zoom"
+            className={cn(
+              "rounded-full border border-line px-3 py-1 text-ui font-semibold tabular-nums",
+              "transition-colors hover:border-gold",
+            )}
+          >
+            {Math.round(zoom * 100)}%
+          </button>
+        )}
         <p className="text-ui text-muted">
           <span className="hidden md:inline">Scroll or double-click to zoom, drag to pan</span>
           <span className="md:hidden">Pinch or double-tap to zoom</span>

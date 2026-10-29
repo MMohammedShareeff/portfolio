@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Document, Page, pdfjs } from "react-pdf";
-import { Maximize2, ZoomIn, ZoomOut } from "lucide-react";
+import { ZoomIn, ZoomOut } from "lucide-react";
 import { DocumentError, DocumentLoading } from "./DocumentStates";
 import { cn } from "@/lib/cn";
 import "react-pdf/dist/Page/TextLayer.css";
@@ -24,6 +24,8 @@ import "react-pdf/dist/Page/AnnotationLayer.css";
 pdfjs.GlobalWorkerOptions.workerSrc = "/pdfjs/pdf.worker.min.mjs";
 
 const ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3] as const;
+/** Zoom 1 *is* fit-to-width here, because the page is sized from the scroller (see `pageWidth`). */
+const FIT_INDEX = ZOOM_STEPS.indexOf(1);
 /** Breathing room so a page is not flush against the dialog edge at fit-to-width. */
 const GUTTER = 32;
 
@@ -39,7 +41,7 @@ export default function DocumentPdfView({ file, title, downloadName }: DocumentP
   const [containerWidth, setContainerWidth] = useState(0);
   const [numPages, setNumPages] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
-  const [zoomIndex, setZoomIndex] = useState(() => ZOOM_STEPS.indexOf(1));
+  const [zoomIndex, setZoomIndex] = useState(FIT_INDEX);
   const [failed, setFailed] = useState(false);
 
   const zoom = ZOOM_STEPS[zoomIndex];
@@ -135,18 +137,39 @@ export default function DocumentPdfView({ file, title, downloadName }: DocumentP
           >
             <ZoomOut aria-hidden="true" className="h-4 w-4" />
           </ZoomButton>
-          <span className="w-12 text-center text-ui font-semibold text-muted tabular-nums">
-            {Math.round(zoom * 100)}%
-          </span>
+
+          {/* **The percentage is the reset**, and only while there is something to reset (T-160).
+              This replaces a `Maximize2` button labelled "Fit to width": its icon is the universal
+              full-screen mark, so it promised full screen, and its action was "set the zoom to
+              100%", which at 100% — the state the viewer opens in — changed nothing at all. A
+              control that cannot act is not rendered as a control, so there is no dead button and
+              no greyed-out one sitting there on open either. Real full screen is in the viewer's
+              header, where it covers images as well. */}
+          {zoomIndex === FIT_INDEX ? (
+            <span className="w-14 text-center text-ui font-semibold text-muted tabular-nums">
+              {Math.round(zoom * 100)}%
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setZoomIndex(FIT_INDEX)}
+              aria-label="Reset zoom to fit the width"
+              title="Fit to width"
+              className={cn(
+                "w-14 rounded-full border border-line py-1 text-center text-ui font-semibold tabular-nums",
+                "transition-colors hover:border-gold",
+              )}
+            >
+              {Math.round(zoom * 100)}%
+            </button>
+          )}
+
           <ZoomButton
             label="Zoom in"
             disabled={zoomIndex === ZOOM_STEPS.length - 1}
             onClick={() => setZoomIndex((value) => Math.min(ZOOM_STEPS.length - 1, value + 1))}
           >
             <ZoomIn aria-hidden="true" className="h-4 w-4" />
-          </ZoomButton>
-          <ZoomButton label="Fit to width" onClick={() => setZoomIndex(ZOOM_STEPS.indexOf(1))}>
-            <Maximize2 aria-hidden="true" className="h-4 w-4" />
           </ZoomButton>
         </div>
       </div>

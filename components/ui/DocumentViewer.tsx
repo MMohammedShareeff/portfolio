@@ -1,8 +1,17 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useRef } from "react";
-import { ChevronLeft, ChevronRight, Download, ExternalLink, ShieldCheck, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  ExternalLink,
+  Maximize2,
+  Minimize2,
+  ShieldCheck,
+  X,
+} from "lucide-react";
 import { Button } from "./Button";
 import { DocumentImageView } from "./DocumentImageView";
 import { DocumentLoading } from "./DocumentStates";
@@ -40,6 +49,51 @@ export default function DocumentViewer({ gallery, onNavigate, onClose }: Documen
   const hasGallery = documents.length > 1;
 
   useDialog({ open: true, ref: panelRef, onClose });
+
+  /**
+   * **Full screen** (T-160), and it belongs here rather than in either view: the CV and a
+   * certificate want it equally, and the panel is the thing worth filling the screen with, because
+   * it carries the title, Download and Close with it.
+   *
+   * `canFullscreen` is checked rather than assumed. Safari on iPhone does not implement
+   * `requestFullscreen` on an arbitrary element at all, and **a button that cannot work should not
+   * be drawn** — which is the whole lesson of the control this replaces.
+   */
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [canFullscreen, setCanFullscreen] = useState(false);
+
+  useEffect(() => {
+    const panel = panelRef.current;
+    setCanFullscreen(
+      document.fullscreenEnabled === true && typeof panel?.requestFullscreen === "function",
+    );
+
+    const onChange = () => setIsFullscreen(document.fullscreenElement === panel);
+    document.addEventListener("fullscreenchange", onChange);
+
+    // Esc in full screen means "leave full screen", not "close the document". The browser handles
+    // the first part; this stops `useDialog`'s bubble-phase handler from also doing the second,
+    // which would drop the reader back on the page when they asked for the window back.
+    const onKeyDownCapture = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && document.fullscreenElement === panel) event.stopPropagation();
+    };
+    document.addEventListener("keydown", onKeyDownCapture, true);
+
+    return () => {
+      document.removeEventListener("fullscreenchange", onChange);
+      document.removeEventListener("keydown", onKeyDownCapture, true);
+      // Closing the viewer while full screen would otherwise leave the browser filling the screen
+      // with the page behind it.
+      if (document.fullscreenElement === panel) void document.exitFullscreen().catch(() => {});
+    };
+  }, []);
+
+  const toggleFullscreen = useCallback(() => {
+    const panel = panelRef.current;
+    if (!panel) return;
+    if (document.fullscreenElement === panel) void document.exitFullscreen().catch(() => {});
+    else void panel.requestFullscreen().catch(() => setCanFullscreen(false));
+  }, []);
 
   const go = useCallback(
     (step: number) => {
@@ -97,7 +151,11 @@ export default function DocumentViewer({ gallery, onNavigate, onClose }: Documen
         tabIndex={-1}
         className={cn(
           "relative flex h-full w-full flex-col bg-page text-ink outline-none",
-          "md:h-[90vh] md:max-w-[1100px] md:rounded-(--radius-card) md:border md:border-line md:shadow-lg",
+          // Full screen has to undo the desktop sizing, or the panel would sit letterboxed in the
+          // middle of a screen it just asked to fill.
+          isFullscreen
+            ? "md:h-full md:max-w-none md:rounded-none md:border-0"
+            : "md:h-[90vh] md:max-w-[1100px] md:rounded-(--radius-card) md:border md:border-line md:shadow-lg",
         )}
       >
         <header className="flex shrink-0 flex-wrap items-center gap-3 border-b border-line px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 md:px-5">
@@ -142,6 +200,23 @@ export default function DocumentViewer({ gallery, onNavigate, onClose }: Documen
                 <span className="hidden lg:inline">Verify credential ↗</span>
                 <span className="sr-only lg:hidden">Verify credential, opens in a new tab</span>
               </Button>
+            ) : null}
+
+            {canFullscreen ? (
+              <button
+                type="button"
+                onClick={toggleFullscreen}
+                aria-pressed={isFullscreen}
+                aria-label={isFullscreen ? "Exit full screen" : "Full screen"}
+                title={isFullscreen ? "Exit full screen" : "Full screen"}
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line transition-colors hover:border-gold"
+              >
+                {isFullscreen ? (
+                  <Minimize2 aria-hidden="true" className="h-5 w-5" />
+                ) : (
+                  <Maximize2 aria-hidden="true" className="h-5 w-5" />
+                )}
+              </button>
             ) : null}
 
             <button

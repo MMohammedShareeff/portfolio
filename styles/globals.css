@@ -10,21 +10,53 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* Design tokens: CLAUDE.md section 5. Never hard-code a hex value in a component. */
+
+/* **The light page is deeper than it was, and that is a measurement** (T-161).
+   The owner's words were that the site has "a lot of white" that makes it look like it has no CSS.
+   It did, and the numbers said exactly where: `--page` was #F4F8FD against a #FFFFFF `--surface`,
+   a contrast of **1.066** — a card on the page was not quite a different colour, so nothing read as
+   a card and only the 1px border kept the page from being one flat sheet. Dark mode measured
+   **1.204** for the same pair, which is why that half was never the complaint.
+   `--page` moved to #E8EFF8, which put the light pair at 1.158, in the same register as dark.
+   `--tint` and `--line` had to move with it or they would have been swallowed: at the new page
+   colour the old tint measured 1.054 against it, so a chip would have vanished into the page.
+
+   **T-162 then took the white out of `--surface`.** The owner asked for "a blue that looks like
+   white", which is the right instinct: #FFFFFF was the one colour on a blue-themed site that came
+   from nowhere in the palette. A tinted surface spends separation, though, so `--page` went one
+   step deeper to pay for it, and the pair now measures **1.190** — better than before, and level
+   with dark's 1.204. `--surface` against pure #FFFFFF is 1.020, which matters because D34's brand
+   tiles are literally `bg-white`: at that distance they read as the same white rather than as a
+   mistake.
+
+   Measured, light mode, after both changes:
+
+     page vs surface  1.190      ink on page     12.68   ink on surface     15.09
+     tint vs page     1.073      muted on page    4.99   muted on surface    5.83
+     line on page     1.174      success on page  4.71   success on surface  5.50
+     line on surface  1.371      danger on page   4.70   danger on surface   5.49
+
+   **`--tint` carries `--ink` and `--muted` only.** Success and danger measure 4.39 and 4.38 on it,
+   under section 13's 4.5, and no tint that also separates from a tinted page can fix that — lighten
+   it enough for dark green to clear 4.5 and it stops being visible on the page at all (1.043). So
+   the constraint is written down rather than designed around, and the one component that broke it,
+   a studio delete button with `hover:bg-tint`, now uses the underline section 13 already prescribes. */
 :root {
-  --page: #f4f8fd;
-  --surface: #ffffff;
-  --line: #d3e1f2;
+  --page: #e4ecf7;
+  --surface: #fbfdff;
+  --line: #cbdcef;
   --board: #1b4f95;
   --navy: #0b2545;
   --ink: #0b2545;
   --muted: #4d6588;
-  --tint: #ddeaf8;
+  --tint: #d8e5f4;
   --gold: #ffc93c;
   --on-gold: #3a2a00;
   --chalk: rgba(255, 255, 255, 0.28);
   /* Darker than CLAUDE.md section 5's original #1F9D6B and #D64545, which measured 3.23:1 and
-     4.11:1 against --page as *text* (T-100). These are 5.26:1 and 5.24:1 on the page, 5.61 and
-     5.59 on a card, and still above 4.5 on --tint. Same hue and saturation, lower lightness. */
+     4.11:1 against --page as *text* (T-100). Same hue and saturation, lower lightness.
+     Re-measured against the current palette (T-162): 4.71 and 4.70 on the page, 5.50 and 5.49 on a
+     card. **Not on `--tint`**, where they are 4.39 and 4.38 — see the note above the tokens. */
   --success: #177650;
   --danger: #c52b2b;
   /* Text on the board bands is always white or this (CLAUDE.md section 5). */

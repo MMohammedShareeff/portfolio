@@ -12,7 +12,6 @@ import { FootballRoom } from "@/components/rooms/FootballRoom";
 import { ChessRoom } from "@/components/rooms/ChessRoom";
 import { PuzzlesRoom } from "@/components/rooms/PuzzlesRoom";
 import { DesignRoom } from "@/components/rooms/DesignRoom";
-import { PitchLines } from "@/components/chalk/PitchLines";
 import { rooms, type Room } from "@/content/rooms";
 import { postsByRoom, type Post } from "@/content/posts";
 import { useIncrementalList } from "@/lib/useIncrementalList";
@@ -155,9 +154,13 @@ export default function RoomPanel({
         </article>
       ) : (
         <>
-          {/* The hero: a board band, which is where chalk white belongs. */}
+          {/* The hero: a board band, which is where chalk white belongs.
+              **No pitch markings** (T-161). They were drawn here for *every* room, so the design
+              and multimedia room opened on a football pitch, which is the same meaningless-gesture
+              problem section 7 already rules on: representative of its own section, or absent.
+              Each room has its own twist below this — the formation, the checkers, the sudoku grid,
+              the gallery — so the hero needs no decoration of its own. */}
           <div className="relative overflow-hidden rounded-(--radius-card) bg-board p-5 text-on-board md:p-6">
-            <PitchLines size={420} className="pointer-events-none absolute -top-10 -right-16" />
             <div className="relative flex items-start gap-4">
               <span className="shrink-0 rounded-xl bg-on-board/10 p-3">
                 <Icon className="h-6 w-6" />
@@ -290,10 +293,9 @@ function PostCard({ post, onOpen }: { post: Post; onOpen: () => void }) {
           className="h-32 w-full bg-tint object-cover"
         />
       ) : (
-        // No cover: a chalk board rather than an empty frame or a stretched placeholder.
-        <span className="relative flex h-32 w-full items-center justify-center overflow-hidden bg-board">
-          <PitchLines size={260} className="opacity-70" />
-        </span>
+        // No cover: a quiet board band rather than an empty frame or a stretched placeholder.
+        // It used to carry pitch markings, which put a football pitch behind a design post (T-161).
+        <span className="relative flex h-32 w-full items-center justify-center overflow-hidden bg-board" />
       )}
 
       <span className="flex flex-1 flex-col p-4">

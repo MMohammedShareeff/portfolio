@@ -265,7 +265,10 @@ export function LiveStats({
               and rating change. Each contest name links to the contest itself.
             </caption>
             <thead>
-              <tr className="border-b border-line text-ui text-muted">
+              {/* A filled header row (T-161). The table was white text-on-white from its first row
+                  to its last, so the column names read as another line of data rather than as the
+                  thing that names the columns. The tint is the same token the chips use. */}
+              <tr className="border-b border-line bg-tint/60 text-ui text-muted">
                 <th scope="col" className="px-4 py-3 font-semibold">
                   Contest
                 </th>

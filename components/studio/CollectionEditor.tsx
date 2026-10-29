@@ -366,7 +366,11 @@ function RecordRow({
         <button
           type="button"
           onClick={onDelete}
-          className="rounded-md px-2 py-1 text-ui font-semibold text-danger hover:bg-tint"
+          // `hover:underline`, not a tinted fill (T-162): danger text on `--tint` measures 4.38,
+          // under section 13's 4.5, and this was the one place on the site that put it there.
+          // Section 13 already settles the alternative — on a light background the hover
+          // affordance is an underline, which also stops the state being colour alone.
+          className="rounded-md px-2 py-1 text-ui font-semibold text-danger hover:underline"
         >
           Delete
         </button>

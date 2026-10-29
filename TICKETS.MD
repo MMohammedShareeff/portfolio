@@ -1441,6 +1441,117 @@ runtime. Neon free Postgres, Drizzle, and Vercel Blob for uploaded files (CLAUDE
   it. One mechanism now, which is also the safer half of D31, since nothing holds a whole chapter at
   `opacity: 0`.
 
+**T-162: A blue that looks like white** — status: review
+
+- The owner asked whether the white could become a very light blue. It could, and it should have
+  been from the start: `#FFFFFF` was the one colour on a blue-themed site that came from nowhere in
+  the palette.
+- `--surface` is now **`#FBFDFF`**. Because a tinted surface spends the separation T-161 had just
+  bought, `--page` went a step deeper to **`#E4ECF7`** to pay for it. The pair measures **1.190**,
+  which is better than T-161's 1.158 and level with dark mode's 1.204 — so the tint costs nothing.
+- **Checked against pure white on purpose**: `--surface` vs `#FFFFFF` is **1.020**, and D34's brand
+  tiles are literally `bg-white`. At that distance they read as the same white rather than as a
+  mistake, which is the only thing that made the tint safe to ship.
+- **The re-measure found a defect T-161 had introduced.** Deepening `--tint` dropped success and
+  danger on it to **4.39** and **4.38**, under section 13's 4.5 — T-161 had re-checked `muted` on
+  the new tint but not those two. The studio's delete button put danger text on exactly that, with
+  `hover:bg-tint`. A live failure, found by measuring rather than by looking.
+- **No tint satisfies both constraints.** Lighten it until dark green clears 4.5 and it stops
+  separating from a tinted page (1.043 against it). So the limit is recorded in §5 — `--tint`
+  carries ink and muted only — and the button now uses the underline §13 already prescribes for a
+  hover affordance on a light background, which also stops the state being colour alone.
+- Corrected a stale comment in `globals.css` that still quoted the **original** palette's success
+  and danger ratios (5.26 / 5.24), two palettes out of date.
+- Verified on the production build: the compiled `:root` carries both new values and `.dark` is
+  untouched.
+- Acceptance: lint, typecheck, 20 tests, `check:content` and `build:verify` clean.
+
+**T-161: Pitch lines in the design room, and the white page** — status: review
+
+- The owner: the lines in the design and multimedia room are not good, remove them; and there is
+  "a lot of white" that sometimes makes the site look like it has no design or no proper CSS.
+- **The lines were football pitch markings, drawn in every room.** `RoomPanel`'s hero rendered
+  `PitchLines` whatever room was open, so the design and multimedia room opened on a pitch, and the
+  post-card cover placeholder did the same for a design post. Missed until now because the hero is
+  shared by all four rooms, so it never looked wrong while testing football. Both removed; each
+  room's own twist below the hero is the decoration it needs, and the football room keeps the real
+  vertical pitch from T-158.
+- **The white was measurable, and the measurement named the fix.** `--page` was `#F4F8FD` against a
+  `#FFFFFF` `--surface`: a contrast of **1.066**, which is not a difference anyone can see, so a
+  card was not a card and the page read as one flat sheet with hairlines on it. **Dark mode
+  measured 1.204 for the same pair** — which is exactly why only the light half was ever
+  complained about, and the strongest evidence that the ratio was the problem rather than taste.
+- The light page is now `#E8EFF8`, which puts the pair at **1.158**, the same register as dark.
+  `--tint` and `--line` had to move with it: at the new page colour the old tint measured 1.054
+  against it, so every chip and icon tile would have vanished into the background.
+- **Fixed at the token layer on purpose.** Three values corrected all **27** `bg-surface` panels at
+  once. The alternative — a shadow on each card — would have been 27 edits, would have contradicted
+  section 5's "no heavy shadows", and would have been a thing to keep in sync for ever.
+- Re-measured as *text* afterwards, because deepening a background moves every ratio sitting on it:
+  ink 13.29, muted 5.13, success 4.84, danger 4.83 on the new page, and muted 4.65 on the new tint.
+  All still past 4.5 (section 13). The rule is now in §5: change `--page` again and re-measure all
+  five.
+- The contest table gained a **filled header row**: it was white from its first row to its last, so
+  the column names read as another line of data rather than as the thing naming the columns.
+- Verified on the production build: the compiled `:root` carries the three new values, `.dark` is
+  untouched, the room hero's pitch className appears in zero chunks, and the football room's full
+  pitch is still bundled.
+- Acceptance: lint, typecheck, 20 tests, `check:content` and `build:verify` clean.
+
+**T-160: The viewer's full-screen button, which was never one** — status: review
+
+- The owner: the full-screen button in the CV does not work; check the same kind of thing elsewhere.
+- **It was not a full-screen button.** `DocumentPdfView` drew `Maximize2` — the universal
+  full-screen mark — on a control labelled "Fit to width" whose action was
+  `setZoomIndex(ZOOM_STEPS.indexOf(1))`. Two faults at once: the icon promised something the code
+  never did, and **100% is the state the viewer opens in**, so pressing it changed nothing at all.
+  Both halves had to be reported as "not working", because from outside they are the same thing.
+- **Real full screen is now in the viewer header** (`DocumentViewer`), not in either view, because
+  the CV and a certificate want it equally and the panel is what is worth filling the screen with —
+  the title, Download and Close go full screen with the document. The desktop sizing
+  (`md:h-[90vh] md:max-w-[1100px]`) is undone while full screen, or the panel would sit letterboxed
+  in the middle of a screen it had just asked to fill.
+- **It is not drawn where it cannot work.** `document.fullscreenEnabled` and the presence of
+  `panel.requestFullscreen` are both checked; Safari on iPhone has neither for an arbitrary element.
+  That is the lesson of the control it replaces, applied to its replacement.
+- **Esc in full screen leaves full screen without closing the document.** `useDialog` listens for
+  Escape in the bubble phase, so a capture-phase guard on the viewer stops it while the panel is the
+  fullscreen element. Without it one key would do both and drop the reader back on the page.
+- **The same class of problem, found in the sweep:** the **image view had no reset at all**. Its
+  percentage was plain text, so the only way back from a zoom was the double-click — a gesture, not
+  a control, and unreachable from a keyboard. In both modes the percentage is now the reset, and it
+  is **rendered as a button only while there is something to reset**, so there is never a dead
+  control and never a greyed-out one sitting there on open.
+- Verified on the production build: the new strings are in the viewer chunk, and neither
+  "Exit full screen" nor `react-pdf` is in the initial chunks — the viewer is still only loaded on
+  first open.
+- Acceptance: lint, typecheck, 20 tests, `check:content` and `build:verify` clean.
+
+**T-159: The same treatment for two more motifs, and a shared vocabulary** — status: review
+
+- The owner, after T-158: do the same for featured projects and problem solving; in "Off the pitch"
+  remove "the circle that has a diamond in it"; and the lines with dots at their ends are great, so
+  use that in the whole project if it can be organised well.
+- **Projects** was a corner arc and a ball curling into the box — a set piece, not a project, the
+  same pun-over-chapter mistake T-158 fixed in chapters 1 and 2. Now **a window**: frame, bar and
+  three dots. It is what a built thing looks like, and it needs no explaining.
+- **Problem solving** was brackets and a rating line. Not wrong, but the chapter already draws a
+  **real rating chart as content**, so the background repeated the same figure in fainter ink. Now
+  **a graph** — five nodes, five edges — which is what the chapter is about and is also the
+  owner's favourite shape in this vocabulary.
+- **"Off the pitch"** loses the ball. A circle with a pentagon inside it did read as a circle with a
+  diamond in it at that size and opacity. Football is not unrepresented: the chapter's room card
+  carries a drawn football, where it is big enough to be one. The knight's move and the puzzle notch
+  stay and are repositioned to hold the space the ball had.
+- **The vocabulary is now deliberate**, and the condition is in CLAUDE.md §7: a line with a dot at
+  each end goes where a chapter's subject is **made of connections** — the journey's road and
+  stations, the problem-solving graph, the knight's move, the projects window's three dots — and
+  nowhere else. The person, the toolbox, the trophy and the whistle stay outline shapes, because a
+  toolbox made of nodes would be a puzzle rather than a toolbox.
+- Verified on the production build: all five retired path strings are absent, all five new ones are
+  present, and the dots now appear in exactly four of the eight motifs.
+- Acceptance: lint, typecheck, 20 tests, `check:content` and `build:verify` clean.
+
 **T-158: Two motifs that meant nothing, and a football room with two pitches** — status: review
 
 - The owner: the thing in the background "like a stadium" is not representative — put something
