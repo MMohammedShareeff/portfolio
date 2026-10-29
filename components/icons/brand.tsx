@@ -63,6 +63,42 @@ export function LinkedInMark({ className }: IconProps) {
   );
 }
 
+/**
+ * Codeforces: the three bars of its logo, which is what the site itself uses as a mark. Each bar
+ * keeps its own colour, so this one ignores `currentColor` on purpose — the mark *is* the three
+ * colours, and a monochrome version of it is not recognisable (D34).
+ */
+export function CodeforcesMark({ className }: IconProps) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className={className} focusable="false">
+      <rect x="2" y="9" width="5" height="12" rx="1.6" fill="#1F8ACB" />
+      <rect x="9.5" y="4" width="5" height="17" rx="1.6" fill="#F8C543" />
+      <rect x="17" y="12" width="5" height="9" rx="1.6" fill="#D6433B" />
+    </svg>
+  );
+}
+
+/** LeetCode's mark, in its own orange. Simplified to the two strokes that make it readable small. */
+export function LeetCodeMark({ className }: IconProps) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2.1}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      focusable="false"
+    >
+      <path d="M14.6 3 7.2 10.5a2.1 2.1 0 0 0 0 3L14.6 21" />
+      <path d="M18.4 6.6 21 9.2" />
+      <path d="M7.9 12h11.3" />
+    </svg>
+  );
+}
+
 /** The chess room's knight, drawn as a silhouette so it reads at 20px. */
 export function ChessKnight({ className }: IconProps) {
   return (

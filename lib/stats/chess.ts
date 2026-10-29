@@ -1,5 +1,5 @@
 import type { RawPlatformStats } from "./types";
-import { STATS_REVALIDATE } from "./cache.ts";
+import { STATS_TTL } from "./cache.ts";
 
 /**
  * lichess and chess.com (T-074, CLAUDE.md section 11). Both are public and need no key.
@@ -45,7 +45,7 @@ export function normalizeLichess(
 export async function fetchLichess(handle: string): Promise<RawPlatformStats> {
   const response = await fetch(`https://lichess.org/api/user/${encodeURIComponent(handle)}`, {
     headers: { accept: "application/json" },
-    next: { revalidate: STATS_REVALIDATE },
+    next: { revalidate: STATS_TTL.lichess },
   });
   if (!response.ok) throw new Error(`lichess answered ${response.status}`);
 
@@ -102,7 +102,7 @@ export async function fetchChessCom(handle: string): Promise<RawPlatformStats> {
         "user-agent":
           "mohammedshareef.vercel.app portfolio (contact: github.com/MMohammedShareeff)",
       },
-      next: { revalidate: STATS_REVALIDATE },
+      next: { revalidate: STATS_TTL.chesscom },
     },
   );
   if (!response.ok) throw new Error(`chess.com answered ${response.status}`);

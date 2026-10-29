@@ -14,10 +14,11 @@ const chapter = chapterById("journey");
  */
 export default function Journey() {
   return (
-    <div className="mx-auto max-w-(--container-content) px-4 py-16 md:py-24">
+    <div className="stagger mx-auto max-w-(--container-content) px-4 py-16 md:py-24">
       <SectionHeader id="journey-heading" label={chapter.label} title={chapter.title} />
 
-      <ol className="relative mt-10 grid gap-8 md:grid-cols-4 md:gap-5">
+      {/* Each stop arrives as you reach it (T-153), which is what a route should do. */}
+      <ol className="stagger relative mt-10 grid gap-8 md:grid-cols-4 md:gap-5">
         {/* The route through the timeline: vertical on mobile, horizontal from md up. */}
         <span
           aria-hidden="true"

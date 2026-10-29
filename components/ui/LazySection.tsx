@@ -2,6 +2,9 @@
 
 import type { ReactNode } from "react";
 import { useLazySection } from "@/lib/useLazySection";
+import { onIdle } from "@/lib/idle";
+import { prefetchPanel, type PanelKind } from "./PanelLink";
+import { prefetchDocumentViewer } from "./ViewerLink";
 import { Skeleton } from "./Skeleton";
 
 /**
@@ -19,6 +22,16 @@ import { Skeleton } from "./Skeleton";
  * So deferring is now opt-in through `defer`, for sections that genuinely cost client JavaScript,
  * such as the charts in the competitive programming chapter. Everything else renders normally and
  * uses `onVisible` to hold back the expensive part, which is the fetching, not the markup.
+ *
+ * **`prefetch` warms the overlay a chapter can open** (T-156). The same observer that already
+ * reports "this chapter is near" now also, when the browser is idle, starts downloading the panel
+ * whose trigger the visitor is about to see — the project case study under the project cards, a
+ * hobby room under the room cards. It reuses this observer rather than adding a second one, and it
+ * takes a list of names rather than a callback precisely so `app/page.tsx` can stay a server
+ * component: a function prop could not cross that boundary, a string can.
+ *
+ * It is a head start, not an eager load: nothing is fetched until the chapter is within 400px of
+ * the viewport, and `lib/idle.ts` declines entirely on a metered or slow connection.
  */
 export function LazySection({
   id,
@@ -27,6 +40,7 @@ export function LazySection({
   className,
   defer = false,
   onVisible,
+  prefetch,
   motif,
   children,
 }: {
@@ -45,9 +59,28 @@ export function LazySection({
   defer?: boolean;
   /** Called once when the section first comes near the viewport. */
   onVisible?: () => void;
+  /**
+   * Overlay chunks to warm when this chapter nears the viewport and the browser is idle. Names
+   * rather than loaders, so a server component can pass them.
+   */
+  prefetch?: readonly (PanelKind | "viewer")[];
   children: ReactNode;
 }) {
-  const { ref, mounted } = useLazySection(id, { defer, onVisible });
+  // Deliberately not memoized: `useLazySection` keeps `onVisible` in a ref it refreshes every
+  // render and fires it exactly once, so a new function identity each render costs nothing and
+  // memoizing it would only need a dependency on an array literal that is new every render anyway.
+  const near = () => {
+    onVisible?.();
+    if (!prefetch?.length) return;
+    onIdle(() => {
+      for (const kind of prefetch) {
+        if (kind === "viewer") prefetchDocumentViewer();
+        else prefetchPanel(kind);
+      }
+    });
+  };
+
+  const { ref, mounted } = useLazySection(id, { defer, onVisible: near });
   const show = !defer || mounted;
 
   return (
@@ -56,11 +89,12 @@ export function LazySection({
       id={id}
       aria-labelledby={show ? labelledBy : undefined}
       aria-busy={show ? undefined : true}
-      // `reveal` is the one section entrance (CLAUDE.md section 9), defined in globals.css and
-      // driven by scroll position, so a chapter stays plain server markup.
+      // `relative isolate overflow-hidden` keeps the motif inside its own chapter and behind the
+      // content. The chapter itself no longer fades in: its blocks stagger instead (T-152), which
+      // is one mechanism rather than two nested ones.
       // `relative isolate overflow-hidden` is what keeps the motif inside its own chapter and
       // behind the content: it is positioned against this section and clipped by it.
-      className={`reveal relative isolate scroll-mt-20 overflow-hidden ${className ?? ""}`}
+      className={`relative isolate scroll-mt-20 overflow-hidden ${className ?? ""}`}
     >
       {motif}
       {show ? (

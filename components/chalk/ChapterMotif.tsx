@@ -65,23 +65,37 @@ type Motif = {
  * edge so it reads as something drawn across the board rather than a sticker centred in a box.
  */
 const MOTIFS: Record<string, Motif> = {
-  // Kick-off: the centre circle and the halfway line.
+  /**
+   * Who I am: a person, and a line signed underneath (T-158).
+   *
+   * This was a centre circle inside a boundary box, which is a **pitch** — and a pitch behind the
+   * paragraph where somebody introduces himself says nothing about the paragraph. The owner's rule
+   * in section 7 is that a background gesture is representative of its own chapter or it does not
+   * exist. A pitch belongs where football is the subject, and that is the football room, which now
+   * draws a whole one.
+   */
   about: {
     place: "-right-24 top-8",
-    paths: ["M100 20V180", "M100 60a40 40 0 1 0 0 80a40 40 0 1 0 0-80", "M20 20h160v160H20z"],
+    paths: [
+      "M100 36a26 26 0 1 0 0 52a26 26 0 1 0 0-52",
+      "M48 158c0-29 23-52 52-52s52 23 52 52",
+      "M42 182c20-7 40 7 60 0s38-9 56-2",
+    ],
   },
-  // The squad: a formation, four at the back and three in front.
+  /**
+   * My toolkit: a toolbox (T-158).
+   *
+   * The formation of dots and curves that was here read as a football diagram behind a chapter
+   * about languages and frameworks. The chapter's eyebrow is "the squad", but the *chapter* is the
+   * toolkit, and the drawing follows the chapter rather than the pun.
+   */
   toolkit: {
     place: "-left-28 bottom-0",
-    paths: ["M30 150C60 120 90 130 115 100", "M30 60C70 70 95 60 125 90"],
-    dots: [
-      [30, 150],
-      [70, 140],
-      [110, 150],
-      [150, 140],
-      [55, 95],
-      [100, 85],
-      [145, 95],
+    paths: [
+      "M78 84V70a22 22 0 0 1 44 0v14",
+      "M26 84h148v88H26z",
+      "M26 114h148",
+      "M90 104h20v20H90z",
     ],
   },
   // Set pieces: the corner arc and the ball's curve into the box.

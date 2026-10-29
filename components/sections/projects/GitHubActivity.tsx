@@ -1,6 +1,7 @@
 "use client";
 
 import { StatsFreshness } from "@/components/ui/StatsFreshness";
+import { CountUp } from "@/components/ui/CountUp";
 import { GitHubMark } from "@/components/icons/brand";
 import { ContributionHeatmap } from "@/components/sections/cp/ContributionHeatmap";
 import { useLiveStatsWhenNear } from "@/lib/useLiveStats";
@@ -49,9 +50,14 @@ export function GitHubActivity({ fallback }: { fallback: PlatformStats }) {
               </a>
             </h3>
             <p className="text-ui text-muted">
-              {typeof github.repos === "number"
-                ? `${github.repos} public ${github.repos === 1 ? "repository" : "repositories"}`
-                : "Public repositories"}
+              {typeof github.repos === "number" ? (
+                <>
+                  <CountUp value={github.repos} className="font-semibold text-ink" /> public{" "}
+                  {github.repos === 1 ? "repository" : "repositories"}
+                </>
+              ) : (
+                "Public repositories"
+              )}
             </p>
           </div>
         </div>

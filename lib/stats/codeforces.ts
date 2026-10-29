@@ -1,5 +1,5 @@
 import type { RawPlatformStats } from "./types";
-import { STATS_REVALIDATE } from "./cache.ts";
+import { STATS_SUBMISSIONS_TTL, STATS_TTL } from "./cache.ts";
 
 /**
  * Codeforces (T-071, CLAUDE.md section 11). The official API, two calls:
@@ -134,6 +134,7 @@ export async function fetchCodeforces(handle: string): Promise<RawPlatformStats>
     // cannot turn this into an unbounded download.
     fetchJson(
       `https://codeforces.com/api/user.status?handle=${encodeURIComponent(handle)}&from=1&count=10000`,
+      STATS_SUBMISSIONS_TTL,
     ).catch(() => undefined),
   ]);
 
@@ -151,10 +152,11 @@ export async function fetchCodeforces(handle: string): Promise<RawPlatformStats>
   return normalizeCodeforces(handle, user, contests, submissions);
 }
 
-async function fetchJson(url: string) {
+async function fetchJson(url: string, revalidate: number = STATS_TTL.codeforces) {
   const response = await fetch(url, {
-    // One fetch an hour, shared by every visitor (CLAUDE.md section 11).
-    next: { revalidate: STATS_REVALIDATE },
+    // Shared by every visitor, and per call rather than per site: the rating is worth two minutes,
+    // the submission list is not (T-151, CLAUDE.md section 11).
+    next: { revalidate },
     headers: { accept: "application/json" },
   });
   if (!response.ok) throw new Error(`${url} answered ${response.status}`);

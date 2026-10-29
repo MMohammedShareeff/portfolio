@@ -106,6 +106,13 @@ export function Nav() {
         </div>
       </div>
 
+      {/* The reading-progress line (T-150), 2px on the nav's bottom edge. It replaced the seven
+          half-viewport connectors, carrying the same "how far am I" in no vertical space at all.
+          Decorative to assistive technology: a screen reader already knows the document position. */}
+      <div aria-hidden="true" className="h-0.5 w-full bg-on-board/15">
+        <div className="scroll-progress h-full w-full bg-gold" />
+      </div>
+
       <div
         id="chapter-menu"
         ref={panelRef}

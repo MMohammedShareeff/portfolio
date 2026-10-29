@@ -17,7 +17,7 @@ const featured = moments.slice(0, 3);
 
 export default function Moments() {
   return (
-    <div className="mx-auto max-w-(--container-content) px-4 py-16 md:py-24">
+    <div className="stagger mx-auto max-w-(--container-content) px-4 py-16 md:py-24">
       <SectionHeader
         id="moments-heading"
         label={chapter.label}
@@ -42,7 +42,7 @@ export default function Moments() {
           aria-hidden="true"
           className="absolute top-[88px] right-0 left-0 hidden border-t-2 border-dashed border-line lg:block"
         />
-        <ul className="relative grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+        <ul className="stagger relative grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {featured.map((moment) => (
             <li key={moment.id}>
               <MomentCard moment={moment} />

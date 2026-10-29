@@ -125,16 +125,6 @@ const contestHistory: NonNullable<PlatformStats["history"]> = [
   },
 ];
 
-/** TODO(content): the topics the owner actually enjoys. */
-export const favouriteTopics = [
-  "Graphs",
-  "Dynamic programming",
-  "Greedy",
-  "Number theory",
-  "Data structures",
-  "Binary search",
-];
-
 export const platforms: Record<PlatformId, PlatformConfig> = {
   codeforces: {
     id: "codeforces",
@@ -191,16 +181,11 @@ export const platforms: Record<PlatformId, PlatformConfig> = {
 };
 
 /**
- * Profiles with no API, shown as links (D32).
- *
- * CSES publishes only an HTML page, so there is nothing to fetch and nothing is pretended: the link
- * goes to the profile and the number beside it will be one the owner types in the studio (T-077).
- * This list is in code only until that ticket moves it, with the rest of the links, into content the
- * studio owns.
+ * **`otherProfiles` moved to the studio** (T-077). CSES and anything else without an API now live
+ * in the `stats` collection (`content/stats.ts`), where the owner can add a row, type its figure
+ * and remove it again without a commit — which is the test section 19 sets for every list here.
+ * This file keeps only the handles that drive a *fetch*, because an adapter is code.
  */
-export const otherProfiles = [
-  { id: "cses", label: "CSES", handle: "355003", profileUrl: "https://cses.fi/user/355003" },
-];
 
 /**
  * The repository this chapter is about: solutions, not products.

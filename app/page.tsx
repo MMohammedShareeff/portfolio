@@ -2,7 +2,7 @@ import { Fragment, type ComponentType, type ReactNode } from "react";
 import { Nav } from "@/components/layout/Nav";
 import { Footer } from "@/components/layout/Footer";
 import { OverlayRouter } from "@/components/layout/OverlayRouter";
-import { ChapterConnectorLazy } from "@/components/chalk/ChapterConnectorLazy";
+import { RevealOnScroll } from "@/components/layout/RevealOnScroll";
 import { ChapterMotif } from "@/components/chalk/ChapterMotif";
 import { LazySection } from "@/components/ui/LazySection";
 import { Hero } from "@/components/sections/Hero";
@@ -42,6 +42,22 @@ function sectionFor(id: string): ReactNode {
   return Section ? <Section /> : null;
 }
 
+/**
+ * Which overlay each chapter can open, so its code can be warmed while the chapter is still on its
+ * way up the screen (T-156). Names rather than loaders, because this file is a server component.
+ *
+ * Only the chapters that actually hold a trigger appear here: the project cards open a case study,
+ * the room cards open a room, the moments chapter opens both its panel and the document viewer
+ * (the certificate polaroids), and the contact chapter opens the viewer for the CV. Nothing else
+ * has an overlay, so nothing else downloads one.
+ */
+const prefetches: Record<string, readonly ("project" | "room" | "moments" | "viewer")[]> = {
+  projects: ["project"],
+  moments: ["moments", "viewer"],
+  training: ["room"],
+  contact: ["viewer"],
+};
+
 const minHeights: Record<string, string> = {
   about: "min-h-[26rem]",
   toolkit: "min-h-[26rem]",
@@ -58,28 +74,27 @@ export default function Home() {
     <>
       <Nav />
       <OverlayRouter />
+      {/* Plays each block's entrance once as it arrives (T-157). Renders nothing, and hides
+          nothing unless it is actually running: see the component for why that matters. */}
+      <RevealOnScroll />
 
       {/* `tabIndex` so the skip link in the nav actually moves focus here, not just the scroll
           position (T-100). It never shows a ring: focus arrives from a fragment, not a key. */}
       <main id="main" tabIndex={-1} className="flex-1">
         <Hero />
 
-        {chapters.map((chapter, index) => (
+        {/* **No connectors between chapters** (D35, T-150). Seven of them, each about half a
+            viewport tall and mostly empty, added three and a half screens of nothing to a page whose
+            job is to be read. The same sense of place now comes from two things that cost no space:
+            the progress line in the nav, and each chapter's own motif. `ChapterConnector` and its
+            lazy wrapper are kept on disk, unused, in case the road comes back. */}
+        {chapters.map((chapter) => (
           <Fragment key={chapter.id}>
-            {/* The road to this chapter draws itself as you scroll into it (decision D16).
-                It sits in the gap between sections, on the page background. */}
-            {index > 0 ? (
-              <ChapterConnectorLazy
-                fromNumber={index}
-                stepNumber={index + 1}
-                label={chapter.short}
-                flip={index % 2 === 0}
-              />
-            ) : null}
             <LazySection
               id={chapter.id}
               labelledBy={`${chapter.id}-heading`}
               minHeight={minHeights[chapter.id]}
+              prefetch={prefetches[chapter.id]}
               className={chapter.board ? "bg-board text-on-board" : undefined}
               // Each chapter's own drawing, in chalk on the board bands and in --line on the page
               // background, because white chalk is invisible there (section 7).

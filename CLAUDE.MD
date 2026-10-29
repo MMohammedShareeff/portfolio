@@ -43,9 +43,10 @@ This file is the source of truth for building this portfolio. Read it fully befo
 | D29 | Case studies            | **A case study is fields, not an MDX file.** The problem, the plan's steps, the key plays, the results and what was learned are all part of the `projects` collection, so a whole case study is written in the studio. Per-project MDX is retired: the studio can write JSON but cannot create a source file, and on Vercel it cannot write files at all (D25, D27), so an MDX case study could never be added without a commit, which is what D23 rules out. |
 | D30 | Live stats in the UI    | **The numbers refresh in place; there is no skeleton over them.** A chapter is server-rendered with the last known numbers, so replacing them with grey blocks while a fetch runs would hide readable content, shift the layout and show less than it replaced. The loading state is the freshness line ("Checking…"), and `source` on each response decides what the card then claims: "Live · updated 2h ago", "Last updated 2h ago" or "Static sample data". Revises section 8 point 6. |
 | D31 | Section reveal          | **Scroll-linked CSS, not a one-shot.** `.reveal` in `globals.css`, applied by `LazySection`, animates the same 16px rise the hero uses, driven by a view timeline. Firing exactly once would need an `IntersectionObserver` setting `opacity: 0` on eight chapters of real content from a client component, which section 9 forbids. Unsupported browsers show every chapter at rest. The card hover is one class, `.card-lift`, shared by all four kinds of card. |
-| D32 | Hand-entered stats      | **A number with no API is typed in the studio, never scraped or invented.** CSES has no public API, only an HTML profile page, so its solved count is a studio field the owner updates, shown beside a link to the profile and marked as hand-entered rather than live. Scraping would break silently the first time CSES changed its markup; a hand-entered number is honest about what it is, and section 11's rule is only that nothing is *made up*, not that everything is fetched. |
+| D32 | Hand-entered stats      | **A number with no API is typed in the studio, never scraped or invented.** CSES has no public API, only an HTML profile page, so its solved count is a studio field the owner updates, shown beside a link to the profile and marked as hand-entered rather than live. Scraping would break silently the first time CSES changed its markup; a hand-entered number is honest about what it is, and section 11's rule is only that nothing is *made up*, not that everything is fetched. **Built in T-077** as the `stats` collection, so AtCoder or CodeChef can join without an adapter and without a commit. A platform appears **once**: as a card carrying "entered by hand" where the freshness line sits on a fetched card, or, while its value is still empty, as a plain profile pill. An empty value renders **no card**, which is how this shipped without inventing a figure. |
 | D33 | Accent colours          | **A card's colour is a palette name, never a hex.** A toolkit card can carry an accent (`gold`, `board`, `navy`, `green`, `red`), chosen in the studio from a list and paired in code with a foreground measured in both themes. No colour picker and no new tokens: section 17 forbids colours outside the palette, and a hex field would put an unchecked colour on the page in two themes with no contrast guarantee. |
 | D34 | Brand marks             | **A service's mark may use the service's colour, and only there.** GitHub, LinkedIn, Codeforces and the rest are recognised by colour before they are read, and a row of grey squares is not a row of links. The marks live in `components/icons/brand.tsx` with their colours, and they are only ever drawn **on a white tile**, which looks the same in both themes, so a mark can never be readable in one and invisible in the other. Two were darkened to clear 3:1 on white. Nothing else may use these colours: section 17's palette rule stands everywhere a mark is not involved. |
+| D35 | Space between chapters  | **No connectors; a 2px progress line in the nav instead.** Seven `ChapterConnector` legs, each about half a viewport and mostly empty, added three and a half screens of nothing to a page whose job is to be read: whitespace should separate content, not replace it. The sense of place now comes from two things with no footprint — the reading-progress line on the nav's bottom edge, and each chapter's own motif (D31, T-093). `ChapterConnector.tsx` and its lazy wrapper stay on disk, unused, at the owner's request. A vertical rail was **not** re-added: D19 removed one for competing with the content, and a 2px line cannot compete because it has no height. |
 
 ## 3. Tech stack
 
@@ -104,7 +105,7 @@ Package manager: **pnpm**. Node version: LTS.
   copy-pdfjs-assets.mjs # copies the pdf.js worker and fonts into /public/pdfjs
 /public
   images/ (photo, project screenshots, moment photos, certificates)
-  cv/YourName-CV.pdf
+  cv/Mohammed-Shareef-CV.pdf
 /styles
   globals.css           # tokens (section 5)
 /mockups                # Google Stitch mockups: visual reference for every section (see section 15). Not shipped.
@@ -172,11 +173,11 @@ Each chapter has a `SectionHeader`: a Caveat label (e.g. "Chapter 3 · set piece
 
 | #   | id         | Label / title                                                      | Content                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | --- | ---------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 0   | `top`      | **Hero** (board band)                                              | Circular photo with gold ring and "← that's me!" note. Gold label "THE GAME PLAN", name, title "Software Developer & Competitive Programmer" (gold marker under "Competitive Programmer"), tagline, dashed interest pills (Football, Chess, Puzzles, Design), gold "View my projects" button, outlined "Let's talk" button. Chalk background: curved dashed arrow, X/O markers, faint center circle. **Loaded eagerly. This is the only section that isn't lazy.** |
-| 1   | `about`    | Chapter 1 · kick-off / **Who I am**                                | About paragraph, plus a 2×2 grid of stat tiles: Projects, Problems solved, Contest rating, Awards.                                                                                                                                                                                                                                                                                                                                                                 |
+| 0   | `top`      | **Hero** (board band)                                              | Large photo in a **circle with a gold ring** (D7), cropped `object-top` so a portrait keeps its headroom, and a chalk "that's me!" note whose arrow points **at** the photo. Then the name, the title in gold, the tagline, a gold "View my projects" button and an outlined "Let's talk" button. **No "THE GAME PLAN" eyebrow and no interest pills** (T-154): the pills named the four rooms chapter 7 is made of and the tagline already lists the same four in a sentence. Background: the pitch markings only. **Loaded eagerly. This is the only section that isn't lazy.** |
+| 1   | `about`    | Chapter 1 · kick-off / **Who I am**                                | **The about paragraphs, and nothing else** (T-154). The four headline numbers are gone: they summarised what the page proves properly further down — the project count is chapter 3, the solved count and the rating are chapter 4's live cards with their own freshness lines, the awards count is chapter 6 — so here they were only a second, staler copy. `content/stats.ts` and `HeadlineStats.tsx` went with them, which leaves this chapter server-rendered prose with no client JavaScript. |
 | 2   | `toolkit`  | Chapter 2 · the squad / **My toolkit**                             | 4 cards (Languages, Frameworks, Data and tools, Design), each with an icon tile and skill chips.                                                                                                                                                                                                                                                                                                                                                                   |
 | 3   | `projects` | Chapter 3 · set pieces / **Featured projects** | 3–4 cards, each with a board-blue thumbnail with chalk lines, a Caveat type label, title, one-line description, tech chips, and "Case study →" (opens `ProjectPanel`) and "GitHub" links. Below them, **GitHub activity**: the account, the public repository count and the contribution heatmap when a real calendar exists (T-140). |
-| 4   | `cp`       | Chapter 4 · match fitness / **Competitive programming**            | Live stat cards: Codeforces (rating, rank, rating line chart), LeetCode (easy/medium/hard ring), chess is **not** here, GitHub heatmap. Each card has a "Live" dot and "updated Xh ago". Below: a contest results table styled like a judge (Contest, Rank, Rating, Δ rating in green/red), showing the last 8 contests, plus "favourite topics" chips.                                                                                                                                         |
+| 4   | `cp`       | Chapter 4 · match fitness / **Problem solving and competitive programming** | Live stat cards: Codeforces (rating, rank, rating line chart), LeetCode (easy/medium/hard ring) and the Problem-Solving repository. Chess is **not** here, and the GitHub heatmap moved to chapter 3 (T-140). Each card carries its own freshness line. Below: the profile links as pills, then a contest results table styled like a judge (Contest, Rank, Solved, Rating, Δ rating), merging both judges and showing the last 8 contests. **No "favourite topics" chips** (T-153): they were six words of placeholder nobody can verify, in the one chapter where every other figure is fetched. Beside the fetched cards sit any **hand-entered stats** (D32, T-077), in the same shape but saying "entered by hand" where the others carry a freshness line.                                                                                                                                         |
 | 5   | `journey`  | Chapter 5 · the route / **Journey**                                | A horizontal timeline (vertical on mobile) joined by a dashed chalk line. Education, experience, activities and volunteering cards, each with a year in Caveat, title, place and type tag.                                                                                                                                                                                                                                                                         |
 | 6   | `moments`  | Chapter 6 · silverware / **Certificates, achievements and awards** | Subtitle (exact wording): _"It's not about the certificates themselves. It's about the moments, the memories, and the skills I gained along the way."_ 3–4 moment cards joined by a chalk line (see section 7). "See all moments →" opens `MomentsPanel`.                                                                                                                                                                                                          |
 | 7   | `training` | Chapter 7 · beyond the code / **Off the pitch** (board band) | 4 room cards (Football, Chess, Puzzles, Design and multimedia), each with an icon that is the thing itself — a ball, a knight — a one-liner, a key stat and "Enter room →" (opens `RoomPanel`). Below: 3 latest-post mini cards. Renamed from "Training ground" (T-145): a training ground is still the workplace, and this chapter is about what happens away from it. |
@@ -280,7 +281,7 @@ One viewer for the CV, certificates, moment photos and gallery images.
 | Moment photo                                                                 | Full-size photo, with prev/next through that moment's photos |
 | Project gallery and Design room gallery                                      | Image mode, with prev/next                                   |
 
-**CV section addition:** the Contact chapter and the Moments panel header show a **CV preview card**: the first page of the CV as a thumbnail, labelled "Curriculum vitae · updated {month year}", with "View CV" (opens the viewer) and "Download" buttons. Its data lives in `content/profile.ts`: `cv: { file: "/cv/YourName-CV.pdf", thumb: "/cv/cv-thumb.webp", updated: "2026-10" }`.
+**CV section addition:** the Contact chapter and the Moments panel header show a **CV preview card**: the first page of the CV as a thumbnail, labelled "Curriculum vitae · updated {month year}", with "View CV" (opens the viewer) and "Download" buttons. Its data lives in `content/profile.ts`: `cv: { file: "/cv/Mohammed-Shareef-CV.pdf", thumb?: "/cv/cv-thumb.png", updated: "2026-10" }`. **The thumbnail is optional** (T-153): producing one is a separate job from exporting the PDF, and a stale thumbnail beside a new CV previews a document that no longer exists, so with no `thumb` the card shows a document tile (`components/ui/CvThumb.tsx`).
 
 **Files:** keep originals in `/public/cv/` and `/public/certificates/`. For every document, add a small WebP thumbnail (at most 400px wide) for the polaroid or preview card. The full file loads **only when the viewer opens**.
 
@@ -302,6 +303,28 @@ One viewer for the CV, certificates, moment photos and gallery images.
 - **Chalk colour depends on the background.** `--chalk` is white at low opacity and only reads on the dark board
   bands. Anything drawn on the page background must use `--line` for the route and `--gold` for the travelled part,
   or it will be invisible in light mode.
+- **One background gesture per section, and it has to mean something** (T-154, the owner's standing
+  instruction: *either representative of the section it is in, or removed altogether*). That gesture
+  is the chapter's own `ChapterMotif`, which is drawn from what the chapter is about. Loose chalk
+  shapes scattered behind content are not decoration, they are noise: the hero's floating X and O
+  were markers for a play nobody was drawing, and the pitch markings behind **"Off the pitch"** were
+  arguing with the heading above them. Both are gone. The hero keeps the pitch markings because the
+  tactics board is the site's whole concept (D4), which is as representative as an opening gets.
+  Chalk used *as content* — a project card's thumbnail, the football room's pitch — is not a
+  background gesture and this rule does not touch it.
+- **The rule was applied again in T-158**, to two motifs that failed it. Chapter 1's was a centre
+  circle inside a boundary box — a **pitch**, behind the paragraph where the owner introduces
+  himself — and chapter 2's was a formation of dots behind a chapter about languages and
+  frameworks. They are now a **person with a signature** and a **toolbox**. The chapter's eyebrow
+  may be a football pun ("kick-off", "the squad"); the drawing follows the **chapter**, not the pun.
+- **`PitchLines` has two variants** (T-158). `markings` is the faint halfway line and centre circle
+  used as a gesture on the board bands; `pitch` is a whole pitch drawn **vertically**, for the one
+  place where football is the subject. The orientation is not taste: the football room plots its
+  formation with the keeper at the bottom, so a pitch with a vertical halfway line was a second
+  pitch lying across the first at ninety degrees, which is exactly what it looked like. The
+  stretched pitch is **straight lines and spots only** — `preserveAspectRatio="none"` squashes the
+  drawing to its container, and a straight line survives that while a circle becomes a visibly
+  wrong ellipse, so the centre circle is drawn only at the shape's own proportions.
 - Keep the decoration light: at most 3–4 chalk elements per viewport. Remove some if a section feels busy.
 
 ## 8. Lazy loading strategy
@@ -319,36 +342,101 @@ One viewer for the CV, certificates, moment photos and gallery images.
    script. Use `defer` for sections that genuinely cost client JavaScript, such as the charts in chapter 4.
    `next/dynamic` belongs on **client** components, where it actually splits a chunk.
 3. **Anchor jumps:** when the user clicks a nav link to a section that hasn't loaded yet, preload it, then scroll to its anchor after mount.
-4. **Panels** (project, room, moments) **and the Document viewer** (including `react-pdf` and its worker) are dynamically imported **on first open**. Prefetch them on hover or focus of their trigger. Thumbnails load lazily, and full PDFs and full-resolution images are fetched only when the viewer opens.
-5. **Images:** use `next/image` everywhere with `loading="lazy"` (the default), explicit `sizes`,
+4. **Panels** (project, room, moments) **and the Document viewer** (including `react-pdf` and its
+   worker) are dynamically imported **on first open**. Prefetch them on hover or focus of their
+   trigger. Thumbnails load lazily, and full PDFs and full-resolution images are fetched only when
+   the viewer opens.
+   **A chapter also warms the overlay it can open** (T-156): `LazySection` takes a `prefetch` list
+   of overlay *names* — names rather than loaders, so `app/page.tsx` can stay a server component —
+   and when the chapter comes within the same 400px and the browser is idle, that chunk starts
+   downloading. Only the four chapters holding a trigger name one, so nothing downloads a panel it
+   could not open, and `lib/idle.ts` declines outright on a metered or `2g` connection. Verified on
+   the production build: no panel and no pdf.js code appears in the initial chunks.
+5. **A long list loads in pages, not all at once** (T-156). `lib/useIncrementalList.ts` shows six
+   and adds six, with an `IntersectionObserver` sentinel that loads the next page as the end of the
+   current one approaches. **The "Load more" button is always rendered when there is more**, and the
+   observer only presses it early: a sentinel alone would strand a keyboard or screen-reader user at
+   item six. In use in the room panel's posts grid. The reset is keyed on the filter rather than on
+   the array, because a filtered list is a new array every render and depending on it would reset
+   the page count forever.
+6. **Images:** use `next/image` everywhere with `loading="lazy"` (the default), explicit `sizes`,
    and **a `bg-tint` box behind every image** so the space is filled while it loads. Not
    `placeholder="blur"`: that needs a `blurDataURL`, and these sources are runtime paths from the
    content (and Blob URLs after D25), not static imports Next can analyse at build time, so there is
    no blur to generate without inventing one. Moment photos and gallery images must be AVIF/WebP and
    at most 1600px wide.
-6. **Live stats:** fetch only when a section that shows them becomes visible — `#about`, `#cp` or
+7. **Live stats:** fetch only when a section that shows them becomes visible — `#about`, `#cp` or
    a room panel — and **refresh the numbers in place** (D30). The card is server-rendered with the
    last known value, so the loading state is the freshness line reading "Checking…", not a skeleton
    over a number somebody can already read. A skeleton is still right where there is genuinely
    nothing yet. The answers live in one small store (`lib/useLiveStats.ts`), so a platform is
    **asked at most once per page load** however many sections want it, and two chapters showing the
    same figure can never show two different values.
-7. **Heavy libraries** (charts, lightbox) are imported only inside the components that use them.
+8. **Heavy libraries** (charts, lightbox) are imported only inside the components that use them.
 
 ## 9. Motion
 
-- **Section reveal:** fade and translate 16px upward as the section enters view, **scroll-linked, in
-  CSS** (`.reveal` in `globals.css`, applied by `LazySection`). Content must already be readable at
-  rest. Never leave anything at `opacity: 0` if JavaScript fails.
-  - D31: it is scroll-linked rather than 0.5s-once, because once needs JavaScript. An
-    `IntersectionObserver` reveal has to start the content at `opacity: 0` from a client component,
-    which this bullet forbids more firmly than it asks for "once"; a view timeline has no duration
-    and cannot get stuck part-way, since progress is a pure function of scroll position. A browser
-    without scroll-driven animations shows every chapter at rest, which is the behaviour we want
-    anyway. The cost is that scrolling back down past a chapter replays its entrance.
+- **The content arrives, not the chapter** (T-152, revising D31). Each chapter's blocks rise and
+  fade in one after another, marked by `.stagger` in the markup. **Since T-157 the entrance is a
+  one-shot of 0.55s over 28px, played once as the block reaches the screen**, driven by
+  `components/layout/RevealOnScroll.tsx`. The
+  chapter itself does **not** fade: it used to do both, which meant a chapter arrived finished and
+  then its contents moved inside it — two animations on nested elements, and part of why the page
+  read as "already there". Content must already be readable at rest, and nothing may sit at
+  `opacity: 0` if JavaScript fails; with no JavaScript involved at all here, nothing can.
+  - **`.stagger` nests, and the leaf is the subject** (T-153). One class on a chapter animates its
+    direct children, so a grid of four cards was one subject and the whole grid arrived together
+    the moment it appeared. The grid now carries `.stagger` too, which makes each **card** the
+    subject of its own view timeline, so it rises when it reaches the reading position rather than
+    when its container did. Applied to the toolkit, project, moment, room, post and journey grids,
+    the two about columns and their paragraphs, and chapter 4's stat cards.
+    **A container that staggers its children does not animate itself**
+    (`.stagger .stagger, .stagger > *:has(.stagger)`), because that is exactly the nested pair the
+    bullet above removed. One subject, one movement. The contest table is deliberately one
+    subject: eight rows fading in separately is noise, and a table is read as a unit.
+  - **The window matters more than the easing.** The first version finished while a block was still
+    near the bottom edge, so by the time anyone looked at it the animation was over. It now starts a
+    quarter of the way into the block appearing and ends in `contain` — the phase where the block is
+    fully inside the viewport — which is where the eye is. `contain` is also the only safe end: the
+    spec puts it after `entry` whatever the block's height, so a late child's start can never land
+    after its own end, which a `cover` end did for anything taller than the viewport.
+  - **T-157 supersedes D31's mechanism, not its rule.** D31 chose a view timeline because "once"
+    needs an `IntersectionObserver`, and an observer means a client component setting `opacity: 0`
+    on real content. That objection is answered rather than ignored: **the stylesheet hides nothing
+    on its own**. `reveal-pending` sits behind `html[data-reveal="on"]`, an attribute set only once
+    the script is running, and it is applied **only to elements below the fold at that moment** — so
+    JavaScript failing to load, parse or run leaves readable content readable, nothing already on
+    screen can blink at hydration, and the worst case strands only blocks nobody has scrolled to.
+    With no JavaScript, `html:not([data-reveal])` keeps the old scroll-linked version, which is why
+    it is still in `globals.css`.
+  - **Why the mechanism had to change at all**, after the owner asked twice to *see* content arrive:
+    a view timeline has no duration. Progress is a pure function of scroll position, so the entrance
+    advances only while the wheel turns and is finished the instant it stops — one flick and every
+    block below has already played, a slow scroll leaves blocks sitting half-faded. Neither reads as
+    arrival. A one-shot owns its 0.55s and always completes in front of the eye.
+  - **The stagger is 70ms per item, capped at six, and applied per batch.** Items arriving in the
+    same observer callback cascade; a block arriving alone waits for nothing. A delay baked into
+    `nth-child` would make one late card hang a third of a second before moving.
   - The one exception is the scroll-driven `ChapterConnector`, whose whole point is to appear and disappear. It is
     `aria-hidden`, carries no information that is not in the heading right after it, and renders at `opacity: 0`
     before its gap is reached. Without JavaScript it simply never appears, and no content is lost.
+- **A live figure counts up to itself, once, when you first scroll to it** (T-156,
+  `lib/useCountUp.ts` and `components/ui/CountUp.tsx`). Four numbers do this: the Codeforces rating
+  and problems solved, the LeetCode solved total, and the public repository count.
+  - **It starts at the real value and the zero exists only in the browser.** The number is
+    server-rendered content, so the markup must contain it; a figure reading 0 without JavaScript
+    would not be a missing animation but a **wrong number**. The count is set to zero after
+    hydration, while the element is still off screen, so the zero is never seen.
+  - **A number already on screen at load does not animate at all.** Going final → 0 → final in
+    front of somebody already reading it is a flicker, not an entrance; the first observer callback
+    says which case it is, so the choice is free.
+  - **A live update always wins.** These figures refresh in place (D30), so a response landing
+    mid-count retargets it and one landing afterwards simply replaces the number. The animation is
+    decoration on top of the value and never delays or overrides it.
+  - **It reserves its final width in `ch`.** Counting 0 → 1369 is one digit wide, then four, and a
+    number growing sideways drags its own label across the screen. With `tabular-nums` every digit
+    is exactly one `ch`, so the final string's length is an exact reservation rather than a guess
+    and the CLS contribution is zero.
 - **Hero load sequence (one orchestrated moment):** the photo ring draws in, then the name, title and tagline appear in a stagger, then the chalk arrows draw. Total length 1.2s or less.
 - **Chalk connectors** are scroll-linked (see section 7), and **loaded after hydration**
   (`ChapterConnectorLazy`): the road is decoration, so it has no business blocking the first paint,
@@ -444,7 +532,9 @@ the placeholder handle, which never got far enough to be rejected.
 value. **The GitHub contribution calendar has no fallback at all** any more: a generated year of
 plausible squares used to stand in for it, which is the invented figure this section forbids, so the
 heatmap appears only once GitHub answers with a real calendar, which needs `GITHUB_TOKEN`. Until
-then the card shows the repository count, which is real.
+then the card shows the repository count, which is real. **The token exists as of 2026-10-28** and
+is in `.env.local`, so the calendar is live in development (222 contributions in the trailing year,
+14 public repositories owned); it still has to be set in Vercel before the deployed site has it.
 
 **Nothing on the site is a made-up number.** Every figure is either fetched from the platform that
 owns it or derived from the content: the project count comes from the projects collection, the awards
@@ -580,6 +670,16 @@ same checks and the same build into `.next-verify` (via `NEXT_BUILD_DIR`, read b
 and cannot touch the dev server's state. `pnpm build` is unchanged, because that is what Vercel runs.
 If it happens anyway: stop the dev server, delete `.next`, start it again.
 
+**Replaced an image and the page still shows the old one?** It is the **server**, not the browser
+(T-155). Next 16 caches every optimized image for four hours by default and serves it from
+`.next/dev/cache/images` **without rechecking the file on disk**, so a hard reload does not help and
+neither does a private window. It is cached per request (url + width + quality), so the widths you
+happen to have reloaded come back correct while the width your screen actually asks for stays stale,
+which makes it look like a browser problem. `next.config.ts` now sets `images.minimumCacheTTL` to
+**0 in development** and keeps four hours in production, where the source only changes on a deploy.
+If one survives anyway, delete `.next/dev/cache/images`: it is a cache and regenerates, and unlike
+the manifests it is safe to remove with the dev server running.
+
 `pnpm test` uses **Node's own test runner**, so there is no test framework in the dependency list.
 Node also strips the types off a `.ts` file, which is what lets the tests import the adapters
 directly; the only rule that follows from it is that a file the tests reach must use relative
@@ -594,6 +694,22 @@ imports, because Node cannot resolve the `@/` alias.
 - Keep the chalk decorations subtle, and keep programming the hero of the story.
 - Add a certificate, project, post or timeline entry through `/studio` (section 19), then commit the
   JSON and the uploaded files it wrote.
+
+**Every new piece of UI follows the page, not the other way round** (the owner's standing
+instruction, 2026-10-28). Before adding anything visual, three questions, in order:
+
+1. **Does it fit what is already there?** The same tokens, the same chalk vocabulary, the same
+   spacing. A new pattern needs a reason that a reused one could not satisfy.
+2. **Is this the simplest version of it?** Section 17 prefers simple over clever every time. The
+   progress line replaced seven animated connectors because 2px said the same thing (D35); the
+   motif is three strokes rather than an illustration; the toolkit accent is a palette name rather
+   than a colour picker (D33).
+3. **Does it follow the conventions a visitor already knows?** Progress at the top, a mark beside a
+   link, numbers right-aligned, a dash where there is no value, the primary action first. Novelty in
+   a portfolio's furniture costs the reader and buys nothing.
+
+Decoration never costs legibility, layout stability or the keyboard. If a choice is between looking
+interesting and being easy to read, it is not a choice.
 
 **Don't**
 
@@ -676,6 +792,7 @@ when the cache happens to expire, and a visitor never waits on a query.
 | `posts`    | `content/data/posts.json`    | Hobby room posts                                      |
 | `journey`  | `content/data/journey.json`  | Education, experience, activities, volunteering       |
 | `skills`   | `content/data/skills.json`   | The four toolkit cards and their chips                |
+| `stats`    | `content/data/stats.json`    | Figures from a platform with no API, typed (D32, T-077) |
 | `profile`  | `content/data/profile.json`  | Name, tagline, about, socials, CV (a single record)   |
 
 Two more collections arrive with phase 13, because the owner has to be able to add a *part* of a
@@ -794,7 +911,7 @@ secret must never be prefixed `NEXT_PUBLIC_`, which would publish it to the brow
 | Variable               | Set where               | What it is for                                               | Needed by     |
 | ---------------------- | ----------------------- | ------------------------------------------------------------ | ------------- |
 | `NEXT_PUBLIC_SITE_URL` | Vercel and `.env.local` | Canonical base URL for metadata, OG, JSON-LD and the sitemap | T-102, T-103  |
-| `GITHUB_TOKEN`         | Vercel (server)         | GitHub GraphQL for the contribution calendar. Read-only scopes | T-073       |
+| `GITHUB_TOKEN`         | Vercel and `.env.local` | GitHub GraphQL for the contribution calendar. Read-only scopes | T-073       |
 | `DATABASE_URL`         | Vercel (server)         | Neon pooled connection string                                | T-130         |
 | `BLOB_READ_WRITE_TOKEN`| Vercel (server)         | Vercel Blob uploads from the deployed studio                 | T-133         |
 | `AUTH_SECRET`          | Vercel (server)         | Auth.js session signing                                      | T-132         |
@@ -863,3 +980,11 @@ No registrar, no DNS provider, no payment method anywhere in that list.
 | 2026-10-28 | Two owner choices. Chapter 7 is **"Off the pitch"** (T-145), because a training ground is still the workplace and the chapter is about what happens away from it; the eyebrow stays "beyond the code" and now reads as the explanation above the name. And a toolkit card can carry an **accent chosen from the palette** (T-139, D33): the names are `none`, `gold`, `board`, `navy`, `green` and `red`, offered as a select in the studio and stored as a name, never a hex. Each is paired with a measured foreground in both themes, because a filled tile needs its own text colour: green and red are dark in light mode and bright in dark, so white reads on them in one theme and navy in the other. The owner turned down new accent tokens, so "C++ blue" is out of scope and no colour can arrive that fails contrast or fights the page. |
 | 2026-10-28 | The owner's second pass, with three measurements behind it. **Solved counts are real** (T-146): `user.rating` does not report them and `contest.standings` refuses a single handle, but `user.status` gives both numbers — 988 distinct problems with an accepted verdict, and the count for each round from `CONTESTANT` submissions only, so practising afterwards does not inflate the day. The table's Solved column is therefore filled for Codeforces as well as LeetCode, and chapter 1's tile is the **sum** across platforms. **The contact chapter was reorganised** (T-147) into what a visitor wants in order — the ask with the one button, then every link as a tile, then the CV with room to breathe — and the **footer is board blue**, so the page closes on the colour it opens with. **Brand marks carry their own colours** (D34), on white tiles so their contrast cannot change with the theme. And **the lazy loading was genuinely wrong** (T-148): every chalk shape was a client component importing Framer Motion to render a static SVG, so the first load carried an animation library for decoration. The shapes are server components drawing in CSS, the connector loads after hydration, and the initial JavaScript fell from **256 KB gzipped to 207 KB**. The rest is React and the App Router, about 170 KB, which is the framework's floor: section 14's "120 KB total" was never reachable and now says what is. |
 | 2026-10-28 | **`pnpm build` while `pnpm dev` is running breaks the dev server** (T-149), which is what "the page keeps refreshing" turned out to be: both own `.next`, so a production build replaces the build id, the manifests and every chunk filename, the open page asks for chunks that no longer exist, and the dev client reloads about once a second for ever. The log was unambiguous once read — a full document load every 1.1s, no errors, with the dev manifests four hours older than the build artefacts beside them. `next.config.ts` now reads `distDir` from `NEXT_BUILD_DIR`, and **`pnpm build:verify`** runs the same checks and build into `.next-verify`, which nothing else reads. `pnpm build` is untouched, because Vercel runs it. Recorded in section 16 as a rule, because the mistake was mine, repeatedly, and it is invisible from the code. |
+| 2026-10-28 | The owner's third pass, mostly spacing and polish. **D35: the chapter connectors are out of the page** and a 2px reading-progress line sits on the nav's bottom edge instead — the seven legs were three and a half screens of near-empty page, and the line carries the same information in no space at all (scroll-driven CSS, so no JavaScript and no scroll listener). The files stay on disk, unused, as asked. **The hero was reworked**: a larger photo in a soft squircle with a filled gold block offset behind it rather than a thin ring, the "that's me" note now **pointing at** the photo rather than away from it (its arrow is the component's job, so the content cannot contradict the picture again), the loose gold underline **removed** — it floated at a fixed width under a title it could not measure — and the chalk gestures arranged as one board rather than three stickers. **The content inside each chapter now staggers in** (`.stagger`), so a chapter assembles rather than appearing finished. **Real marks for Codeforces and LeetCode** (the first was a trophy, the second a bracket glyph), used in the chapter, the table, the contact tiles and the footer. **The contest table** shows the judge as its mark, the rating change as a quiet tinted pill, and rows that respond to the pointer. And **T-151: the refresh cadence is per call** — two minutes for a Codeforces rating, five for chess.com, ten for the unofficial LeetCode endpoint, fifteen for the GitHub calendar, and a day for the megabyte submission list behind the solved counts, which moves by one or two a day. Section 17 now carries the owner's standing rule: fit the page, prefer the simplest version, follow the conventions a visitor already knows. |
+| 2026-10-28 | T-152, two owner notes. **Chapter 1's four stat tiles became one panel**, divided by hairlines, with an icon beside each number: four bordered boxes were four frames around four short facts, which is a lot of furniture for very little. The numbers themselves are untouched, because they are real and took work to be true (T-146). The icon is **named in the content** and resolved in the component, so a stat can never name an icon that does not exist. And **the entrance animation was retuned**, because the owner was right that content "felt like it was already there": the window ran `entry 5% cover 18%`, which finished while a block was still near the bottom edge, so the page animated things nobody was looking at yet. It now starts a quarter of the way into a block appearing and ends in `contain`, the phase where the block is fully inside the viewport. `contain` is also the only safe end — the spec puts it after `entry` whatever the block's height, whereas a `cover` end inverted the range for any block taller than the viewport, and an inverted range is not an animation. The section-level `.reveal` is **gone** with it: a chapter fading in as one block while its children staggered inside it was two animations on nested elements, which is the other half of why it read as pre-placed. Revises D31 and section 9. |
+| 2026-10-28 | T-153, the owner's fourth pass. **`GITHUB_TOKEN` is set**, so the contribution heatmap is real rather than absent; it still has to be added in Vercel for the deployed site. **The hero photo is a circle with a gold ring again**, which is what D7 said: T-150's squircle with an offset gold block was an attempt at something more modern and the owner said it looked bad, so the simplest version won, as section 17's second question asks it to. The photo keeps the size it gained. **The entrance animation goes one level deeper**: `.stagger` now nests, so the subject is the card rather than the grid it sits in, and a container that staggers its children no longer animates itself — the owner's words were "not for the whole content as once, but as I go with the content". **Chapter 4's "favourite topics" chips are gone**: six words of `TODO(content)` placeholder, and a claimed strength is the one thing in that chapter nobody can check. **The contact chapter lost two lines** — the explanatory paragraph under the availability heading and the "fastest way to reach me" chalk note — leaving one sentence and one button, which is what a primary action next to an email address needs. And **the CV thumbnail became optional** (`components/ui/CvThumb.tsx`), because requiring it made "put your real CV up" a two-part job and a stale thumbnail beside a new PDF previews a document that no longer exists. Every file the site is still faking is listed with its exact path in **`ASSETS.md`**. |
+| 2026-10-28 | T-154, the owner's fifth pass, all of it subtraction. **The hero loses the "THE GAME PLAN" eyebrow and the four dashed interest pills**: the pills named the four rooms chapter 7 is built from and the tagline already lists the same four in a sentence, so the hero now carries only what nothing else can. The load ladder was **recut** to five even steps ending at 1.0s rather than left with gaps. **Chapter 1's four numbers are gone entirely**, and `content/stats.ts` and `HeadlineStats.tsx` with them — every one of them was a summary of something the page proves properly further down, with its own freshness line, so here they were a second and staler copy; the chapter is now server-rendered prose with no client JavaScript. **Background gestures are now one per section, and representative or absent** (section 7): the hero's floating X and O were markers for a play nobody was drawing, and the pitch markings behind "Off the pitch" argued with the heading above them, so both are gone, while each chapter's `ChapterMotif` stays because that is the representative drawing. And **the photo is cropped `object-top`**: the source is a 433x577 portrait, so a square `object-cover` crop centres itself and starts 72px down, within a few pixels of the top of the owner's head — the right default for any portrait, because a face sits near the top of its frame and a centred crop eats the space above it first. |
+| 2026-10-29 | T-156, a scroll-loading and scroll-animation pass that **added only what was missing**. The survey came first and it mattered: the near-viewport observer, the skeleton-and-`defer` path, anchor jumps that mount a section before scrolling, panels and pdf.js split and prefetched on hover, lazy images with a `bg-tint` box, the 16px rise, the nested per-card stagger, the 280ms drawer and sheet, and the reduced-motion handling were all already built, so duplicating them was the main risk. Three things were genuinely absent and are now in: **counting numbers** (§9), **near-viewport idle prefetch of the overlay a chapter can open** (§8 point 4), and **paged lists, six at a time, with a real button behind the sentinel** (§8 point 5). Cost: **207.0 KB gz to 207.5 KB gz** of initial JavaScript, measured both times from the scripts the prerendered page actually loads. **Three asks were declined, each against a decision already taken with a measurement behind it**, and each would have broken the requester's own rule that content stays visible without JavaScript: holding all eight chapters behind skeletons is exactly what D20 reversed, because a chapter of server components has its markup in the payload already and gating it only removes it from the crawlable DOM; `placeholder="blur"` needs a `blurDataURL` that a runtime content path cannot produce without inventing one (§8 point 6); and the chalk connectors between chapters were deleted at the owner's own request in D35, with the per-chapter motif already drawing itself on scroll in their place. |
+| 2026-10-29 | T-157: **the content entrance becomes a one-shot**, because the owner asked twice to actually see blocks arrive and the scroll-linked version structurally could not deliver that. A view timeline has no duration — progress is a pure function of scroll position — so the entrance advances only while the wheel turns and is over the instant it stops: one flick and everything below has already played, a slow scroll leaves blocks half-faded, and neither reads as arrival. `components/layout/RevealOnScroll.tsx` now plays 0.55s over 28px, once, as each block reaches the screen, with a 70ms cascade **per batch** so a row of cards follows one another while a lone block waits for nothing. **D31's rule survives even though its mechanism does not**: the stylesheet hides nothing by itself, `reveal-pending` sits behind an `html[data-reveal="on"]` attribute the script sets after hydration, and only elements **below the fold at that moment** are ever marked — so a JavaScript failure leaves readable content readable, hydration cannot make on-screen content blink, and `html:not([data-reveal])` keeps the old scroll-linked version for a browser with no JavaScript at all. Verified on the production build: no `reveal-pending`, no `data-reveal` and no `opacity:0` in the server-rendered markup. Cost **207.5 KB gz to 207.8 KB gz**. |
+| 2026-10-29 | T-077: **a stat with no API becomes a studio collection.** CSES publishes an HTML page and nothing else, so its solved count cannot be fetched and must not be scraped (D32) — it is now a row in `stats` that the owner types, and the same row covers AtCoder, CodeChef or anything else they would rather type than have an adapter written for. Three choices worth keeping: the value is **text, not a number**, because "Top 5%" is as valid a hand-entered figure as "612"; an **empty value renders no card at all**, which is how this ships without inventing a count and means the card simply appears the day the number is typed; and a platform is shown **once** — as a card when it has a figure, as a profile pill when all it has is a link — so T-140's "the same link twice" problem cannot come back. The card carries **"entered by hand" in the exact slot where a fetched card carries its freshness line**: same place, opposite claim, so a reader who has learnt where provenance lives finds it either way and a typed figure can never be mistaken for a live one. `otherProfiles` leaves `content/platforms.ts`, which now holds only handles that drive a fetch, because an adapter is code and every other link is data (section 19). Verified both states on the production build: empty value → pill, no card, one CSES link; value typed → card with the figure and "checked October 2026", still one CSES link. |
+| 2026-10-29 | T-158, the owner on two background gestures. **Chapter 1's was a pitch** — a centre circle inside a boundary box — sitting behind the paragraph where he introduces himself, and **chapter 2's was a formation of dots** behind a chapter about languages and frameworks. Neither says anything about its chapter, which is what section 7's rule requires, so they are now a **person with a signature** and a **toolbox**: the drawing follows the chapter, not the football pun in its eyebrow. The pitch went where football is actually the subject, and **that turned out to be broken**: the football room was drawing *two* pitches at ninety degrees to each other, a `PitchLines` gesture with a vertical halfway line over three CSS borders describing a vertical pitch with goals top and bottom, while the formation itself is plotted with the keeper at the bottom. `PitchLines` gained a **`pitch` variant** — one vertical pitch at the real ratios of 105m by 68m, stretched to exactly the box the players are positioned in so the keeper stands in the goal at every width — and the CSS borders are gone. It is **straight lines and spots only** when stretched, because `preserveAspectRatio="none"` squashes the drawing to its container and a circle would become a visibly wrong ellipse, so the centre circle appears only at true proportions. The hero and the project thumbnails keep the minimal `markings` variant. |

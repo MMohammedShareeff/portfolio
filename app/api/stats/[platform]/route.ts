@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getStats, isPlatformId } from "@/lib/stats";
-import { STATS_REVALIDATE, STATS_STALE } from "@/lib/stats/cache";
+import { STATS_DEFAULT_TTL, STATS_STALE, STATS_TTL } from "@/lib/stats/cache";
 
 /**
  * The cached stats proxy (T-070, CLAUDE.md section 11 and D11).
@@ -11,10 +11,11 @@ import { STATS_REVALIDATE, STATS_STALE } from "@/lib/stats/cache";
  * is blocked by CORS, GitHub needs a token that must never reach a client, and one shared cache is
  * the difference between 24 upstream requests a day and one per visitor.
  *
- * **Caching is two layers.** Each adapter fetches with `next: { revalidate: STATS_REVALIDATE }`, so
- * the data cache holds the upstream response for a day; the header below lets Vercel's edge serve
- * the same response for that day and keep serving it, stale, for a week while it refreshes. Every
- * visitor in a day therefore costs one upstream call per platform.
+ * **Caching is two layers, and the cadence is per platform** (T-151). Each adapter fetches with its
+ * own `revalidate` from `lib/stats/cache.ts` — two minutes for a Codeforces rating, a day for the
+ * megabyte-sized submission list behind the solved counts — and the header below gives the edge the
+ * same window for this platform, with a week of `stale-while-revalidate` behind it. So the numbers
+ * are near-live where that is cheap, and every visitor inside one window still costs one call.
  *
  * There is no route segment config here: `nextConfig.cacheComponents` rejects `dynamic` and
  * `revalidate` outright, which is why the caching is expressed on the fetch and the response
@@ -36,7 +37,8 @@ export async function GET(_request: Request, { params }: Context) {
 
   return NextResponse.json(stats, {
     headers: {
-      "cache-control": `public, s-maxage=${STATS_REVALIDATE}, stale-while-revalidate=${STATS_STALE}`,
+      // This platform's own window, so a fast-moving rating is not held behind a slow-moving one.
+      "cache-control": `public, s-maxage=${STATS_TTL[platform] ?? STATS_DEFAULT_TTL}, stale-while-revalidate=${STATS_STALE}`,
     },
   });
 }

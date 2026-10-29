@@ -238,6 +238,17 @@
   }
 }
 
+/* The reading-progress line in the nav (T-150). Scroll-driven, so it needs no JavaScript: the
+   scaleX is a pure function of how far down the document you are. */
+@keyframes scroll-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
 @keyframes shimmer {
   from {
     transform: translateX(-100%);
@@ -285,6 +296,161 @@
     animation: fade-in 0.6s ease-out both;
   }
 
+  /* **The reading-progress line** (T-150), 2px along the bottom edge of the nav.
+ 
+     This replaces the seven half-viewport connectors between chapters. It carries the same
+     information — how far through you are — in 2px instead of three and a half screens of empty
+     page, which is the UI/UX reading of the problem: whitespace should separate content, not
+     replace it. It is not a second navbar (D14's objection), because it has no height of its own
+     and no links in it.
+ 
+     Scroll-driven CSS, so there is no JavaScript and no scroll listener. Without support for scroll
+     timelines it stays at scaleX(0), which is invisible: an indicator that cannot indicate should
+     not draw a line. It is kept under reduced motion deliberately, because it only moves when the
+     visitor moves, and it tells them where they are. */
+  .scroll-progress {
+    transform: scaleX(0);
+    transform-origin: left center;
+  }
+
+  @supports (animation-timeline: scroll()) {
+    .scroll-progress {
+      animation-name: scroll-progress;
+      animation-duration: auto;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: scroll(root block);
+    }
+  }
+
+  /* **The content's own entrance** (T-150, retuned in T-152, made granular in T-153).
+
+     The owner's complaint was that content "felt like it was already there", and the first version
+     earned it: the window was `entry 5% cover 18%`, which **finished while the block was still near
+     the bottom edge**. By the time it had been scrolled up to where anyone reads, the animation was
+     long over, so the page animated things nobody was looking at yet.
+
+     It now starts a quarter of the way into the block appearing and finishes around the time the
+     block reaches the middle of the screen, which is where the eye actually is. Each later child
+     starts further in, so a chapter assembles top to bottom; the end stays put, so a later block
+     moves a little faster rather than lagging behind the reading position.
+
+     A view timeline has no duration, so the stagger lives in the ranges rather than in
+     `animation-delay`, which it would ignore.
+
+     **The end is `contain`, not `cover`, and that is a correctness point rather than a taste one.**
+     `contain` is the phase where the block is fully inside the scrollport, and the spec puts it
+     after `entry` ends **whatever the block's height**. An end expressed in `cover` would have
+     landed *before* a late child's `entry 60%` start for any block taller than the viewport — the
+     project grid and the contest table both are — and an inverted range is not an animation.
+
+     **`.stagger` nests, and that is the point** (T-153). The owner asked for the content to arrive
+     "something after another only when I go through it", not a chapter at a time. A grid of four
+     cards is a single child of its chapter, so one class on the chapter animated the whole grid as
+     one object the moment it appeared. Putting `.stagger` on the grid as well makes each card its
+     own subject with its own view timeline, so a card rises when *it* reaches the reading position,
+     however far down the grid it sits. Nothing below the fold has moved yet when you get there.
+
+     Which is why a container that staggers its children does **not** animate itself. Two
+     animations on nested elements is precisely the mistake T-152 removed with `.reveal`: the
+     outer block arrives finished and its contents then shuffle inside it. One subject, one
+     movement. `:has()` covers the case where the staggering container sits a level or two further
+     in — a `tbody` inside a scroll wrapper, say — and it is safe to rely on here because every
+     browser with scroll-driven animations has had `:has()` for longer.
+
+     **T-157 replaces the mechanism, and the reason is perception, not taste.** A view timeline has
+     no duration: progress is a pure function of scroll position, so an entrance only advances while
+     the wheel is turning and is *finished the instant you stop*. Scroll in one flick and every
+     block below has already completed; scroll slowly and blocks sit half-faded, which reads as dim
+     content rather than as arriving content. Neither is "I saw that appear", which is what the
+     owner asked for twice. A one-shot has a duration of its own and therefore always plays out in
+     front of the eye, whatever the scroll does.
+
+     **It is progressive enhancement, so the no-JavaScript promise survives intact.** Nothing is
+     hidden by the stylesheet. `RevealOnScroll` adds `data-reveal="on"` to `<html>` only once it is
+     running, and marks `reveal-pending` **only on elements that are below the fold at that moment**
+     — so nothing already on screen can flash, and a failure to reach the observer can only ever
+     leave visible content visible. With JavaScript off, `html:not([data-reveal])` keeps the old
+     scroll-linked version below, which is why it is still here rather than deleted.
+
+     The stagger is 70ms per item, capped at six, and applied **per batch**: items arriving in the
+     same observer callback are delayed one after another, so a row of cards cascades while a lone
+     block arriving by itself never waits. A delay baked into `nth-child` would make a single late
+     card hang for a third of a second before moving. */
+  @keyframes reveal-in {
+    from {
+      opacity: 0;
+      transform: translateY(28px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  html[data-reveal="on"] .reveal-pending {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+
+  html[data-reveal="on"] .reveal-pending.reveal-in {
+    /* Decelerating, no overshoot: section 9 keeps it calm, and nothing bounces. */
+    animation: reveal-in 0.55s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+
+  /* The preference can be switched on after the page has loaded, and the script has already run by
+     then. Content wins over the animation, always. */
+  @media (prefers-reduced-motion: reduce) {
+    html[data-reveal="on"] .reveal-pending {
+      opacity: 1;
+      transform: none;
+      animation: none;
+    }
+  }
+
+  /* **The no-JavaScript fallback**: the scroll-linked version this replaced. It applies only until
+     `RevealOnScroll` marks the document, so the two can never run at once. */
+  html:not([data-reveal]) {
+    @supports (animation-timeline: view()) {
+      @media (prefers-reduced-motion: no-preference) {
+        .stagger > * {
+          animation-name: rise;
+          animation-duration: auto;
+          animation-timing-function: ease-out;
+          animation-fill-mode: both;
+          animation-timeline: view();
+          animation-range: entry 25% contain 40%;
+        }
+
+        .stagger > *:nth-child(2) {
+          animation-range-start: entry 32%;
+        }
+
+        .stagger > *:nth-child(3) {
+          animation-range-start: entry 39%;
+        }
+
+        .stagger > *:nth-child(4) {
+          animation-range-start: entry 46%;
+        }
+
+        .stagger > *:nth-child(5) {
+          animation-range-start: entry 53%;
+        }
+
+        .stagger > *:nth-child(n + 6) {
+          animation-range-start: entry 60%;
+        }
+
+        /* Hold a stagger inside you and you stay still: your children do the moving. */
+        .stagger .stagger,
+        .stagger > *:has(.stagger) {
+          animation-name: none;
+        }
+      }
+    }
+  }
+
   /* The chapter motif (T-093, T-094).
 
      At rest it is simply there, faint, finished: no JavaScript, and a browser without scroll-driven
@@ -323,36 +489,11 @@
     }
   }
 
-  /* The section reveal: fade and rise 16px as the chapter arrives (CLAUDE.md section 9).
-
-     Scroll-driven CSS rather than JavaScript, for the same reason the hero's sequence is CSS
-     (T-040): a chapter is server-rendered markup, and nothing about decorating it should cost a
-     client component or risk leaving real content at opacity 0. There is no failure mode here. A
-     browser without scroll-driven animations skips the @supports block and shows every chapter at
-     rest, and a browser with them drives the animation from scroll position alone, which cannot get
-     stuck part-way because progress is a pure function of where the page is. Opacity also hides
-     nothing from a crawler or a screen reader, which read the DOM.
-
-     The range is "while the first half of the chapter comes into view", so it is finished well
-     before the chapter is the thing you are reading. The trade is that it is scroll-linked rather
-     than a one-shot: scrolling back down past a chapter replays it. Section 9 asked for 0.5s once,
-     and a view timeline has no duration; the alternative was an IntersectionObserver per chapter
-     that sets opacity 0 from JavaScript, which section 9 forbids more strongly than it asks for
-     "once". */
-  @supports (animation-timeline: view()) {
-    @media (prefers-reduced-motion: no-preference) {
-      .reveal {
-        /* Longhands, and an explicit `auto` duration: on a view timeline the duration is the range
-           itself, and the `animation` shorthand would reset it to the initial value instead. */
-        animation-name: rise;
-        animation-duration: auto;
-        animation-timing-function: linear;
-        animation-fill-mode: both;
-        animation-timeline: view();
-        animation-range: entry 0% entry 55%;
-      }
-    }
-  }
+  /* **`.reveal` is gone** (T-152). A chapter used to fade in as one block *and* its children
+     staggered inside it: two animations on nested elements, so the chapter arrived finished and then
+     its contents moved within it, which is part of why the page read as already-there. The stagger
+     above is the single mechanism now, and a chapter is simply present — which is also the safer
+     half of D31, since nothing holds a whole chapter at `opacity: 0`. */
 
   .animate-ring-in {
     animation: ring-in 0.6s both ease-out;

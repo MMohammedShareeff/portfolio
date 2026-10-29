@@ -20,9 +20,10 @@ const chapter = chapterById("projects");
  */
 export default function Projects() {
   return (
-    <div className="mx-auto max-w-(--container-content) px-4 py-16 md:py-24">
+    <div className="stagger mx-auto max-w-(--container-content) px-4 py-16 md:py-24">
       <SectionHeader id="projects-heading" label={chapter.label} title={chapter.title} />
-      <ul className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+      {/* One card at a time as you come to it (T-153), not the whole grid at once. */}
+      <ul className="stagger mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
         {projects.map((project) => (
           <Card as="li" key={project.slug} className="group flex flex-col p-0">
             {/* Board-blue thumbnail with chalk lines, rather than a screenshot (section 6). */}

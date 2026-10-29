@@ -1,5 +1,5 @@
 import type { RawPlatformStats } from "./types";
-import { STATS_REVALIDATE } from "./cache.ts";
+import { STATS_TTL } from "./cache.ts";
 
 /**
  * LeetCode (T-072, CLAUDE.md section 11).
@@ -112,7 +112,7 @@ export async function fetchLeetCode(handle: string): Promise<RawPlatformStats> {
       referer: `https://leetcode.com/${handle}/`,
     },
     body: JSON.stringify({ query: QUERY, variables: { username: handle } }),
-    next: { revalidate: STATS_REVALIDATE },
+    next: { revalidate: STATS_TTL.leetcode },
   });
 
   if (!response.ok) throw new Error(`LeetCode answered ${response.status}`);

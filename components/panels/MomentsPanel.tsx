@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { Chip } from "@/components/ui/Chip";
 import { StatTile } from "@/components/ui/StatTile";
+import { CvThumb } from "@/components/ui/CvThumb";
 import { MomentCard } from "@/components/ui/MomentCard";
 import { ViewerButton, ViewerLink } from "@/components/ui/ViewerLink";
 import { moments, momentsSubtitle, type Moment } from "@/content/moments";
@@ -107,14 +108,7 @@ export default function MomentsPanel({ onClose }: { onClose: () => void }) {
 
       {/* The CV preview card (CLAUDE.md section 7, "CV section addition"). */}
       <div className="mt-6 flex gap-4 rounded-(--radius-card) border border-line bg-surface p-4">
-        <Image
-          src={profile.cv.thumb}
-          alt=""
-          width={400}
-          height={566}
-          sizes="88px"
-          className="h-28 w-[88px] shrink-0 rounded-md border border-line bg-tint object-cover"
-        />
+        <CvThumb />
         <div className="flex min-w-0 flex-col">
           <p className="font-display text-h3 font-semibold">Curriculum vitae</p>
           <p className="mt-1 text-ui text-muted">updated {cvUpdated}</p>

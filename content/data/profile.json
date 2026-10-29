@@ -7,7 +7,7 @@
     "Away from the keyboard I follow football closely, play chess, and take apart puzzles. Those habits feed the same instinct: read the position, find the plan, play it out."
   ],
   "photo": "/images/profile.png",
-  "photoNote": "← that's me!",
+  "photoNote": "that's me!",
   "interests": ["Football", "Chess", "Puzzles", "Design"],
   "availability": "Open to internships, junior roles and freelance projects",
   "socials": [
@@ -37,7 +37,7 @@
     }
   ],
   "cv": {
-    "file": "/cv/YourName-CV.pdf",
+    "file": "/cv/Mohammed-Shareef-CV.pdf",
     "thumb": "/cv/cv-thumb.png",
     "updated": "2026-10"
   }

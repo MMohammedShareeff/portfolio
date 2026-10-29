@@ -412,6 +412,50 @@ const skills: Collection = {
   ],
 };
 
+/**
+ * Figures from a platform with no API, typed rather than fetched (D32, T-077).
+ *
+ * This is the studio-editable home for "a stat nobody can fetch". CSES is the first; AtCoder or
+ * CodeChef can join it without an adapter, and without a commit, which is the test section 19 sets
+ * for every list on the site.
+ */
+const stats: Collection = {
+  name: "stats",
+  title: "Hand-entered stats",
+  singular: "stat",
+  description:
+    "A number from a platform with no API, typed by you. Shown in chapter 4 as a card marked 'entered by hand', never with a live dot. Leave the value empty and the platform is shown only as a link.",
+  file: "content/data/stats.json",
+  idField: "id",
+  titleField: "label",
+  metaFields: ["value"],
+  fields: [
+    { name: "id", label: "Id", kind: "text", required: true, placeholder: "cses" },
+    { name: "label", label: "Platform", kind: "text", required: true, placeholder: "CSES" },
+    {
+      name: "value",
+      label: "The figure",
+      kind: "text",
+      // Deliberately optional and deliberately text: empty means "not filled in yet" and renders
+      // no card rather than a zero, and "Top 5%" is as valid a hand-entered figure as "612".
+      help: 'Text, so "Top 5%" works as well as a number. Leave it empty until you have one: an empty stat shows no card, only the link.',
+    },
+    {
+      name: "note",
+      label: "What it counts",
+      kind: "text",
+      placeholder: "problems solved",
+    },
+    { name: "url", label: "Profile link", kind: "url" },
+    {
+      name: "updated",
+      label: "Last checked",
+      kind: "month",
+      help: "Shown beside the figure, so its age is never implied.",
+    },
+  ],
+};
+
 const profile: Collection = {
   name: "profile",
   title: "Profile",
@@ -446,7 +490,15 @@ const profile: Collection = {
       required: true,
       help: "The handwritten note beside the photo.",
     },
-    { name: "interests", label: "Interest pills", kind: "chips", required: true },
+    {
+      name: "interests",
+      label: "Interests",
+      kind: "chips",
+      // Not required since T-154: the hero's dashed pills were removed, so nothing renders this
+      // today. The field and the data are kept rather than deleted, because they are the owner's
+      // content and the four rooms in chapter 7 are the same four interests.
+      help: "Not shown on the page at the moment. The tagline names these interests in a sentence, and chapter 7 is built from the same four.",
+    },
     { name: "availability", label: "Availability line", kind: "text", required: true },
     {
       name: "socials",
@@ -476,9 +528,10 @@ const profile: Collection = {
           name: "thumb",
           label: "First page thumbnail",
           kind: "image",
-          required: true,
+          // Optional (T-153): exporting the PDF and cropping its first page are two jobs, and
+          // leaving this empty shows a document tile rather than a preview of the wrong document.
           upload: "cv",
-          help: "Shown on the CV preview card. At most 400px wide.",
+          help: "Optional. Shown on the CV preview card, at most 400px wide. Leave it empty and the card shows a document icon instead.",
         },
         {
           name: "updated",
@@ -498,6 +551,7 @@ export const collections: readonly Collection[] = [
   posts,
   journey,
   skills,
+  stats,
   profile,
 ];
 

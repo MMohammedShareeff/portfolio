@@ -1,29 +1,48 @@
 import Image from "next/image";
 import { Button } from "@/components/ui/Button";
-import { Chip } from "@/components/ui/Chip";
 import { ChalkArrow } from "@/components/chalk/ChalkArrow";
-import { ChalkUnderline } from "@/components/chalk/ChalkUnderline";
-import { ChalkX } from "@/components/chalk/ChalkX";
-import { ChalkO } from "@/components/chalk/ChalkO";
 import { PitchLines } from "@/components/chalk/PitchLines";
 import { profile } from "@/content/profile";
 
 /**
- * T-040. The board band at the top of the page.
+ * T-040. The board band at the top of the page, reworked at T-150 and pared back at T-154.
  *
  * This is a **server component**: the load sequence from CLAUDE.md section 9 runs on CSS
  * keyframes, not Framer Motion, so the hero costs no client JavaScript, counts toward the LCP
- * immediately, and stays readable if the JavaScript never arrives. Reduced motion is handled by
- * the global block in globals.css, which collapses every animation to nothing.
+ * immediately, and stays readable if the JavaScript never arrives.
  *
- * Order: the photo ring draws in (0.6s, no delay), then the label, name, title, tagline, pills and
- * buttons stagger in even 100ms steps, and the chalk note beside the photo is drawn last.
+ * **What is here, after T-154:** the photo, the name, the title, the tagline and two buttons. The
+ * owner removed the "THE GAME PLAN" eyebrow and the four dashed interest pills. Both were saying
+ * something the page says better a few seconds later — the pills name the four rooms that chapter 7
+ * is made of, and the tagline already lists the same four interests in a sentence — so the hero now
+ * carries only what nothing else can: who this is and what they do.
  *
- * **The timing is the budget** (T-091). Each step is `rise`, 0.5s, so the sequence ends at the last
- * delay plus 0.5s: 0.7 + 0.5 = **1.2s**, which is exactly what section 9 allows and no more. It had
- * drifted to 1.3s as elements were added, because the delays were nudged one at a time without
- * anyone adding up the total. Even steps are also what makes it read as one movement rather than
- * seven; if a step is added, the whole ladder has to be recut, not extended.
+ * **The timing is the budget** (T-091). Each step is `rise`, 0.5s, on even 100ms delays, so the
+ * sequence ends at the last delay plus 0.5s. With two steps removed the ladder is **recut, not
+ * left with gaps**: 0.1 to 0.5, ending at **1.0s**, inside section 9's 1.2s. Even steps are what
+ * makes it read as one movement rather than five.
+ *
+ * **The photo is a circle with a gold ring** (T-153), which is what decision D7 specified. T-150's
+ * squircle with an offset gold block was an attempt at something more modern; the owner saw it and
+ * said it looked bad, so the simplest version won, as section 17's second question asks it to.
+ *
+ * **`object-top` is the crop rule** (T-154). It only bites on a *portrait* source, where a square
+ * `object-cover` crop overflows vertically and centring it eats the headroom above the face first —
+ * which is what the owner saw. It is kept rather than removed because it is the right default for
+ * any portrait and costs nothing on a landscape one, where the overflow is horizontal and this has
+ * no effect at all.
+ *
+ * **The disc is `bg-white`, not `bg-tint`** (T-155). The photo is a **cut-out with a fully
+ * transparent background**, so whatever sits behind it is what fills the circle, and a token that
+ * changes with the theme would give the portrait two different backdrops: pale blue in light mode
+ * and, worse, a deep navy in dark mode that dark hair sinks into. White is the same in both, which
+ * is the same reasoning D34 uses for brand marks, and CLAUDE.md section 10 requires an image with
+ * transparency to be readable on both backgrounds. If the photo ever gains its own opaque
+ * background this can go back to `bg-tint`, which is only ever a loading colour for an opaque image.
+ *
+ * **One background gesture, and it is the board itself** (T-154). The X and O that floated low on
+ * the left were markers for a play nobody was drawing. The pitch markings stay because they are the
+ * tactics board this whole site is themed on (D4), which is as representative as the opening gets.
  */
 export function Hero() {
   return (
@@ -33,80 +52,57 @@ export function Hero() {
       className="relative overflow-hidden bg-board text-on-board"
     >
       <PitchLines
-        size={520}
-        className="pointer-events-none absolute -top-10 -right-24 opacity-60"
-      />
-      <ChalkX
-        size={38}
-        rotate={-12}
-        className="pointer-events-none absolute top-24 right-[18%] hidden opacity-70 lg:block"
-      />
-      <ChalkO
-        size={34}
-        rotate={8}
-        className="pointer-events-none absolute right-[8%] bottom-24 hidden opacity-70 lg:block"
+        size={560}
+        className="pointer-events-none absolute -top-16 -right-28 opacity-50"
       />
 
       <div className="relative mx-auto grid max-w-(--container-content) gap-10 px-4 py-16 md:grid-cols-[1fr_auto] md:items-center md:py-24">
         {/* Photo first in the markup on mobile, beside the text from md up (CLAUDE.md T-040). */}
-        <div className="order-first flex items-center justify-center gap-3 md:order-last md:flex-row-reverse md:gap-4">
-          <div className="animate-ring-in rounded-full ring-4 ring-gold">
-            <Image
-              src={profile.photo}
-              alt={profile.photoAlt}
-              width={300}
-              height={300}
-              priority
-              sizes="(max-width: 768px) 60vw, 300px"
-              className="h-40 w-40 rounded-full object-cover md:h-[300px] md:w-[300px]"
-            />
-          </div>
+        <div className="order-first flex items-center justify-center gap-4 md:order-last">
           <div
-            className="animate-rise flex flex-col items-center"
-            style={{ animationDelay: "0.7s" }}
+            className="animate-rise flex max-w-[11rem] flex-col items-end text-right"
+            style={{ animationDelay: "0.5s" }}
           >
-            <p className="font-chalk whitespace-nowrap text-chalk text-gold md:text-chalk-lg">
-              {profile.photoNote}
-            </p>
-            <ChalkArrow size={110} className="-mt-1 opacity-80" />
+            <p className="font-chalk text-chalk text-gold md:text-chalk-lg">{profile.photoNote}</p>
+            {/* Aimed at the photo, which is to its right. The arrow is the component's job, so the
+                words beside it never have to carry a direction. */}
+            <ChalkArrow size={96} className="mt-1 opacity-80" />
           </div>
+
+          <Image
+            src={profile.photo}
+            alt={profile.photoAlt}
+            width={400}
+            height={400}
+            priority
+            sizes="(max-width: 768px) 70vw, 340px"
+            className="animate-ring-in h-48 w-48 shrink-0 rounded-full border-4 border-gold bg-white object-cover object-top md:h-[340px] md:w-[340px]"
+          />
         </div>
 
         <div>
-          <p
-            className="animate-rise text-ui font-semibold tracking-[0.2em] text-gold uppercase"
-            style={{ animationDelay: "0.1s" }}
-          >
-            The game plan
-          </p>
           <h1
             id="top-heading"
-            className="animate-rise mt-4 font-display text-display font-bold md:text-display-lg"
-            style={{ animationDelay: "0.2s" }}
+            className="animate-rise font-display text-display font-bold md:text-display-lg"
+            style={{ animationDelay: "0.1s" }}
           >
             {profile.name}
           </h1>
-          <div className="animate-rise mt-3 w-fit" style={{ animationDelay: "0.3s" }}>
-            <p className="font-display text-h2 font-bold md:text-h2-lg">{profile.title}</p>
-            {/* The gold marker sits under "Competitive Programmer" (CLAUDE.md section 6). */}
-            <ChalkUnderline size={300} className="mt-1 ml-auto block max-w-full" />
-          </div>
+          <p
+            className="animate-rise mt-3 font-display text-h2 font-bold text-gold md:text-h2-lg"
+            style={{ animationDelay: "0.2s" }}
+          >
+            {profile.title}
+          </p>
           <p
             className="animate-rise mt-4 max-w-(--container-prose) text-body md:text-body-lg"
-            style={{ animationDelay: "0.4s" }}
+            style={{ animationDelay: "0.3s" }}
           >
             {profile.tagline}
           </p>
-          <ul className="animate-rise mt-6 flex flex-wrap gap-2" style={{ animationDelay: "0.5s" }}>
-            {profile.interests.map((interest) => (
-              <li key={interest}>
-                <Chip dashed>{interest}</Chip>
-              </li>
-            ))}
-          </ul>
           <div
             className="animate-rise mt-8 flex flex-wrap items-center gap-3"
-            style={{ animationDelay: "0.6s" }}
+            style={{ animationDelay: "0.4s" }}
           >
             <Button href="#projects">View my projects</Button>
             <Button href="#contact" variant="outline">

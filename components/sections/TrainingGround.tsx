@@ -4,7 +4,6 @@ import { ChessKnight, FootballBall } from "@/components/icons/brand";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { PanelLink } from "@/components/ui/PanelLink";
 import { ChalkDart } from "@/components/chalk/ChalkDart";
-import { PitchLines } from "@/components/chalk/PitchLines";
 import { chapterById } from "@/content/chapters";
 import { rooms, type Room } from "@/content/rooms";
 import { posts } from "@/content/posts";
@@ -28,15 +27,16 @@ const icons: Record<Room["icon"], ComponentType<{ className?: string }>> = {
  */
 export default function TrainingGround() {
   return (
-    <div className="relative overflow-hidden">
-      <PitchLines
-        size={620}
-        className="pointer-events-none absolute -bottom-20 -left-32 opacity-50"
-      />
-      <div className="relative mx-auto max-w-(--container-content) px-4 py-16 md:py-24">
+    // **No pitch markings here** (T-154). A football pitch behind a chapter called "Off the pitch"
+    // was decoration arguing with its own heading, and this chapter already has a representative
+    // drawing behind it: the `ChapterMotif` with the ball, the knight's move and the puzzle notch.
+    // One gesture per chapter, and it is the one that means something.
+    <div>
+      <div className="stagger relative mx-auto max-w-(--container-content) px-4 py-16 md:py-24">
         <SectionHeader id="training-heading" label={chapter.label} title={chapter.title} onBoard />
 
-        <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {/* Room by room, then post by post, as you come to each (T-153). */}
+        <ul className="stagger mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {rooms.map((room) => {
             const Icon = icons[room.icon];
             return (
@@ -79,7 +79,7 @@ export default function TrainingGround() {
         </ul>
 
         <h3 className="mt-12 font-display text-h3 font-semibold md:text-h3-lg">Latest posts</h3>
-        <ul className="mt-4 grid gap-4 md:grid-cols-3">
+        <ul className="stagger mt-4 grid gap-4 md:grid-cols-3">
           {posts.map((post) => (
             <li key={post.slug} className="rounded-(--radius-card) border border-on-board/25 p-4">
               <p className="text-ui font-semibold text-gold">{post.tag}</p>

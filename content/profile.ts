@@ -3,8 +3,9 @@
 // able to reword.
 //
 // The name, email, links and handles are the owner's real ones (2026-10-28).
-// TODO(content): the photo (/images/profile.png) and the CV PDF are still placeholders, and the
-// `about` paragraphs are still the ones written for the build. Replace them in the studio.
+// TODO(content): the photo (/images/profile.png), the CV PDF (/cv/Mohammed-Shareef-CV.pdf) and its
+// thumbnail are still placeholders, as are the `about` paragraphs. Every file the site is still
+// faking is listed with its exact path in ASSETS.md; all of them are replaceable in the studio.
 
 import data from "./data/profile.json";
 
@@ -18,7 +19,13 @@ export type Social = {
 
 export type Cv = {
   file: string;
-  thumb: string;
+  /**
+   * First page as a small image, for the preview card. **Optional** (T-153): producing one is a
+   * separate job from exporting the PDF, and a stale thumbnail beside a new CV would preview a
+   * document that no longer exists. With no thumbnail the card shows a document tile instead
+   * (`components/ui/CvThumb.tsx`).
+   */
+  thumb?: string;
   /** Year and month, used for "updated {month year}". */
   updated: string;
 };
@@ -53,7 +60,7 @@ const profileData = data as ProfileData;
 export const profile: Profile = {
   ...profileData,
   // Fixed by CLAUDE.md section 12. Not in the JSON, so it cannot be edited in the studio.
-  title: "Software Developer & Competitive Programmer",
+  title: "Software Engineer & Competitive Programmer",
   // CLAUDE.md section 13 requires exactly "Portrait of {name}", so it is derived rather than typed.
   photoAlt: `Portrait of ${profileData.name}`,
 };

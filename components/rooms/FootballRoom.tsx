@@ -40,16 +40,17 @@ export function FootballRoom({ room }: { room: Room }) {
       <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
         {/* The pitch. A board band, so chalk white is the right stroke here. */}
         <div className="relative aspect-[3/4] overflow-hidden rounded-(--radius-card) bg-board sm:aspect-[4/3]">
-          <div className="absolute inset-0 flex items-center justify-center">
-            <PitchLines size={720} className="opacity-70" />
-          </div>
-
-          {/* The halfway line and the two boxes, enough to read as a pitch without clutter. */}
-          <div aria-hidden="true" className="absolute inset-0">
-            <span className="absolute top-1/2 right-0 left-0 border-t border-dashed border-on-board/30" />
-            <span className="absolute top-0 left-1/4 h-[14%] w-1/2 border-x border-b border-on-board/30" />
-            <span className="absolute bottom-0 left-1/4 h-[14%] w-1/2 border-x border-t border-on-board/30" />
-          </div>
+          {/* **One pitch, drawn the way the formation is read** (T-158). This used to be two: a
+              `PitchLines` gesture with a *vertical* halfway line (a landscape pitch) and, on top of
+              it, three CSS borders drawing a *vertical* pitch with the goals at the top and bottom.
+              Two pitches at ninety degrees to each other, which is why it read as a muddle rather
+              than as a board. The markings now stretch to exactly the box the players are
+              positioned in, so the keeper stands in the goal at every width. */}
+          <PitchLines
+            variant="pitch"
+            stretch
+            className="absolute inset-0 h-full w-full opacity-70"
+          />
 
           {/* The runs, under the dots so a dot is never cut in half by a line. */}
           <svg

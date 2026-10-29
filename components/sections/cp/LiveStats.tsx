@@ -1,13 +1,17 @@
 "use client";
 
-import { ArrowUpRight, Code2, ListChecks, Trophy } from "lucide-react";
+import type { ComponentType } from "react";
+
+import { ArrowUpRight, ListChecks } from "lucide-react";
 import { Card } from "@/components/ui/Card";
+import { CountUp } from "@/components/ui/CountUp";
 import { StatsFreshness } from "@/components/ui/StatsFreshness";
-import { BRAND_COLORS, GitHubMark } from "@/components/icons/brand";
+import { BRAND_COLORS, CodeforcesMark, GitHubMark, LeetCodeMark } from "@/components/icons/brand";
 import { RatingChart } from "./RatingChart";
 import { SolvedRing } from "./SolvedRing";
 import { useLiveStatsWhenNear } from "@/lib/useLiveStats";
-import { otherProfiles, platforms, problemSolvingRepo, type PlatformId } from "@/content/platforms";
+import { platforms, problemSolvingRepo, type PlatformId } from "@/content/platforms";
+import { filledStats, linkOnlyStats } from "@/content/stats";
 import type { PlatformStats } from "@/lib/stats/types";
 
 /**
@@ -34,15 +38,29 @@ const PLATFORMS: readonly PlatformId[] = ["codeforces", "leetcode"];
  */
 const TABLE_ROWS = 8;
 
+/** "2026-10" as "October 2026", or nothing at all if the owner has not said when they checked. */
+function monthLabel(month: string | undefined): string {
+  if (!month) return "";
+  const date = new Date(`${month}-01`);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+}
+
 /**
  * A platform's icon and its own colour (D34). lucide has had no brand marks since v1, so these say
  * what the thing *is* — a trophy for contests, brackets for LeetCode, a checklist for CSES — drawn
  * in the service's colour on a white tile, which reads the same in both themes. CSES has no brand
  * colour, so it keeps the palette.
  */
-const PROFILE_ICONS: Record<string, { Icon: typeof Trophy; brand?: string }> = {
-  codeforces: { Icon: Trophy, brand: BRAND_COLORS.codeforces },
-  leetcode: { Icon: Code2, brand: BRAND_COLORS.leetcode },
+const PROFILE_ICONS: Record<
+  string,
+  { Icon: ComponentType<{ className?: string }>; brand?: string }
+> = {
+  // The real marks, not stand-ins (T-150). Codeforces carries its own three colours inside the SVG,
+  // so it needs no `brand`; LeetCode is one colour and takes it from the tile.
+  codeforces: { Icon: CodeforcesMark },
+  leetcode: { Icon: LeetCodeMark, brand: BRAND_COLORS.leetcode },
+  // CSES has no mark and no brand colour, so it keeps the palette and a checklist.
   cses: { Icon: ListChecks },
 };
 
@@ -70,10 +88,21 @@ export function LiveStats({
     .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, TABLE_ROWS);
 
+  /**
+   * A platform appears **once** (the T-140 rule): as a card if it has a figure, as a pill if all it
+   * has so far is a link. So CSES is a link today and becomes a card the moment the owner types its
+   * solved count in the studio, with nothing to change here.
+   */
+  const handEntered = filledStats();
   const profileLinks = [
     { ...platforms.codeforces, id: "codeforces" as string },
     { ...platforms.leetcode, id: "leetcode" as string },
-    ...otherProfiles,
+    ...linkOnlyStats().map((stat) => ({
+      id: stat.id,
+      label: stat.label,
+      handle: "",
+      profileUrl: stat.url ?? "#",
+    })),
   ];
 
   const announcement = loading
@@ -83,19 +112,21 @@ export function LiveStats({
       : "";
 
   return (
-    <div ref={ref}>
+    // This chapter is one long block inside its section wrapper, so it carries its own `stagger`
+    // (T-153): the cards, the profile links and the table each arrive as you reach them.
+    <div ref={ref} className="stagger">
       <p role="status" className="sr-only">
         {announcement}
       </p>
 
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="stagger grid gap-5 lg:grid-cols-3">
         <Card>
           <div className="flex items-start justify-between gap-3">
             <h3 className="font-display text-h3 font-semibold md:text-h3-lg">Codeforces</h3>
             <StatsFreshness stats={codeforces} loading={loading} className="text-muted" />
           </div>
           <p className="mt-3 font-display text-h2 font-bold tabular-nums">
-            {codeforces.rating ?? "—"}
+            {typeof codeforces.rating === "number" ? <CountUp value={codeforces.rating} /> : "—"}
           </p>
           <p className="text-ui text-muted">
             {[codeforces.rank, codeforces.maxRating ? `peak ${codeforces.maxRating}` : null]
@@ -106,7 +137,7 @@ export function LiveStats({
               number of the two platforms, so leaving it off understated the whole chapter. */}
           {typeof codeforces.solved?.total === "number" ? (
             <p className="mt-1 text-ui text-muted">
-              <span className="font-semibold text-ink tabular-nums">{codeforces.solved.total}</span>{" "}
+              <CountUp value={codeforces.solved.total} className="font-semibold text-ink" />{" "}
               problems solved
             </p>
           ) : null}
@@ -120,7 +151,9 @@ export function LiveStats({
           </div>
           {/* The headline is the number solved, which is what this platform is for. A contest
               rating appears only once there is one: LeetCode returns null until the first. */}
-          <p className="mt-3 font-display text-h2 font-bold tabular-nums">{solved?.total ?? "—"}</p>
+          <p className="mt-3 font-display text-h2 font-bold tabular-nums">
+            {typeof solved?.total === "number" ? <CountUp value={solved.total} /> : "—"}
+          </p>
           <p className="text-ui text-muted">
             problems solved
             {typeof leetcode.rating === "number" ? ` · contest rating ${leetcode.rating}` : ""}
@@ -154,6 +187,40 @@ export function LiveStats({
             Every problem I solve goes here: the solution, and the note explaining why it works.
           </p>
         </Card>
+
+        {/* Figures from a platform with no API (D32, T-077). They sit in the same grid as the
+            fetched cards and in the same shape, but the top-right slot that carries a freshness
+            line on those says **"entered by hand"** here. Same place, opposite claim: a reader who
+            has learnt where to look for provenance finds it in both cases, and this card can never
+            be mistaken for a live one, because it is the one thing it never says. */}
+        {handEntered.map((stat) => (
+          <Card key={stat.id}>
+            <div className="flex items-start justify-between gap-3">
+              <h3 className="font-display text-h3 font-semibold md:text-h3-lg">
+                {stat.url ? (
+                  <a
+                    href={stat.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:underline"
+                  >
+                    {stat.label}
+                    <span className="sr-only"> profile, opens in a new tab</span>
+                  </a>
+                ) : (
+                  stat.label
+                )}
+              </h3>
+              <span className="shrink-0 text-ui text-muted">Entered by hand</span>
+            </div>
+            <p className="mt-3 font-display text-h2 font-bold tabular-nums">{stat.value}</p>
+            <p className="text-ui text-muted">
+              {[stat.note, monthLabel(stat.updated) && `checked ${monthLabel(stat.updated)}`]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          </Card>
+        ))}
       </div>
 
       {/* The profiles, as links you can see rather than a line of small text. */}
@@ -223,7 +290,7 @@ export function LiveStats({
                 return (
                   <tr
                     key={`${contest.platform}-${contest.date}-${contest.contest}`}
-                    className="border-b border-line last:border-0"
+                    className="border-b border-line transition-colors last:border-0 hover:bg-tint/40"
                   >
                     <td className="px-4 py-3">
                       {contest.url ? (
@@ -245,28 +312,55 @@ export function LiveStats({
                       ) : (
                         <span className="font-semibold">{contest.contest}</span>
                       )}
-                      <span className="block text-ui text-muted">
-                        {contest.platform === "leetcode" ? "LeetCode" : "Codeforces"} ·{" "}
+                      {/* The judge as its own mark rather than its name: it is recognised faster
+                          and it stops the cell being two words of grey text (T-150). */}
+                      <span className="mt-0.5 flex items-center gap-1.5 text-ui text-muted">
+                        <span className="inline-flex h-4 w-4 items-center justify-center">
+                          {contest.platform === "leetcode" ? (
+                            <LeetCodeMark
+                              className="h-3.5 w-3.5"
+                              // The mark's own colour, on the card's white (D34).
+                            />
+                          ) : (
+                            <CodeforcesMark className="h-3.5 w-3.5" />
+                          )}
+                        </span>
+                        <span className="sr-only">
+                          {contest.platform === "leetcode" ? "LeetCode" : "Codeforces"},{" "}
+                        </span>
                         {contest.date}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-ui tabular-nums">{contest.rank ?? "—"}</td>
                     <td className="px-4 py-3 text-ui tabular-nums">
-                      {typeof contest.solved === "number"
-                        ? `${contest.solved}${contest.total ? ` / ${contest.total}` : ""}`
-                        : "—"}
+                      {typeof contest.solved === "number" ? (
+                        <>
+                          <span className="font-semibold text-ink">{contest.solved}</span>
+                          {contest.total ? (
+                            <span className="text-muted"> / {contest.total}</span>
+                          ) : null}
+                        </>
+                      ) : (
+                        <span className="text-muted">—</span>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-ui tabular-nums">{contest.rating}</td>
-                    <td
-                      className={`px-4 py-3 text-right font-semibold tabular-nums ${
-                        typeof delta !== "number"
-                          ? "text-muted"
-                          : gained
-                            ? "text-success"
-                            : "text-danger"
-                      }`}
-                    >
-                      {typeof delta === "number" ? `${gained ? "+" : ""}${delta}` : "—"}
+                    <td className="px-4 py-3 text-right">
+                      {/* A pill rather than coloured text: the sign and the colour say the same
+                          thing twice, which is how a number like this should read (1.4.1), and the
+                          faint tint groups it without touching the 4.5:1 the text still measures. */}
+                      {typeof delta === "number" ? (
+                        <span
+                          className={`inline-flex min-w-14 justify-center rounded-full px-2 py-0.5 text-ui font-semibold tabular-nums ${
+                            gained ? "bg-success/10 text-success" : "bg-danger/10 text-danger"
+                          }`}
+                        >
+                          {gained ? "+" : ""}
+                          {delta}
+                        </span>
+                      ) : (
+                        <span className="text-ui text-muted">—</span>
+                      )}
                     </td>
                   </tr>
                 );

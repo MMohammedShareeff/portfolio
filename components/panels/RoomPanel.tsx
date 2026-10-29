@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRight, Palette, Puzzle } from "lucide-react";
 import { ChessKnight, FootballBall } from "@/components/icons/brand";
 import type { ComponentType } from "react";
 import { Drawer } from "@/components/ui/Drawer";
+import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { FootballRoom } from "@/components/rooms/FootballRoom";
 import { ChessRoom } from "@/components/rooms/ChessRoom";
@@ -14,6 +15,7 @@ import { DesignRoom } from "@/components/rooms/DesignRoom";
 import { PitchLines } from "@/components/chalk/PitchLines";
 import { rooms, type Room } from "@/content/rooms";
 import { postsByRoom, type Post } from "@/content/posts";
+import { useIncrementalList } from "@/lib/useIncrementalList";
 import { cn } from "@/lib/cn";
 
 /**
@@ -71,12 +73,28 @@ export default function RoomPanel({
     return [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0]));
   }, [roomPosts]);
 
+  // Computed before the early return, because the paging below is a hook and hooks cannot sit
+  // after one.
+  const shown = useMemo(
+    () => (tag === "all" ? roomPosts : roomPosts.filter((candidate) => candidate.tag === tag)),
+    [roomPosts, tag],
+  );
+
+  // Six posts, then six more as you reach the end (T-156). `resetKey` is the room and the tag
+  // together, so changing either starts from the first page again while scrolling does not.
+  const {
+    visible: visiblePosts,
+    hasMore: hasMorePosts,
+    loadMore: loadMorePosts,
+    sentinelRef: postsSentinelRef,
+    remaining: remainingPosts,
+  } = useIncrementalList(shown, { resetKey: `${id}:${tag}` });
+
   if (!room) return null;
 
   const Icon = icons[room.icon];
   const Twist = twists[room.id];
   const post = reading ? roomPosts.find((candidate) => candidate.slug === reading) : undefined;
-  const shown = tag === "all" ? roomPosts : roomPosts.filter((candidate) => candidate.tag === tag);
   const otherRooms = rooms.filter((candidate) => candidate.id !== room.id);
 
   return (
@@ -195,13 +213,26 @@ export default function RoomPanel({
             ) : null}
 
             {shown.length > 0 ? (
-              <ul className="mt-4 grid gap-4 sm:grid-cols-2">
-                {shown.map((candidate) => (
-                  <li key={candidate.slug}>
-                    <PostCard post={candidate} onOpen={() => setReading(candidate.slug)} />
-                  </li>
-                ))}
-              </ul>
+              <>
+                <ul className="mt-4 grid gap-4 sm:grid-cols-2">
+                  {visiblePosts.map((candidate) => (
+                    <li key={candidate.slug}>
+                      <PostCard post={candidate} onOpen={() => setReading(candidate.slug)} />
+                    </li>
+                  ))}
+                </ul>
+                {/* Six at a time (T-156). The sentinel loads the next page as you reach the end of
+                    this one; the button is what makes that reachable without a scroll, so it is
+                    always rendered rather than being a fallback nobody can see. */}
+                {hasMorePosts ? (
+                  <div ref={postsSentinelRef} className="mt-5 flex justify-center">
+                    <Button variant="outline" size="sm" onClick={loadMorePosts}>
+                      Load {Math.min(6, remainingPosts)} more
+                      <span className="sr-only"> posts in {room.title}</span>
+                    </Button>
+                  </div>
+                ) : null}
+              </>
             ) : (
               <p className="mt-4 text-body text-muted">
                 {roomPosts.length === 0

@@ -1,6 +1,6 @@
 import type { ComponentType } from "react";
-import { Mail, Trophy } from "lucide-react";
-import { BRAND_COLORS, GitHubMark, LinkedInMark } from "@/components/icons/brand";
+import { Mail } from "lucide-react";
+import { BRAND_COLORS, CodeforcesMark, GitHubMark, LinkedInMark } from "@/components/icons/brand";
 import { profile, type Social } from "@/content/profile";
 
 /**
@@ -22,7 +22,8 @@ const icons: Record<Social["id"], { Icon: ComponentType<{ className?: string }>;
     email: { Icon: Mail },
     github: { Icon: GitHubMark, brand: BRAND_COLORS.github },
     linkedin: { Icon: LinkedInMark, brand: BRAND_COLORS.linkedin },
-    codeforces: { Icon: Trophy, brand: BRAND_COLORS.codeforces },
+    // Codeforces paints its own three colours, so it takes no `brand` (T-150).
+    codeforces: { Icon: CodeforcesMark },
   };
 
 export function Footer() {

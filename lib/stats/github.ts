@@ -1,5 +1,5 @@
 import type { RawPlatformStats } from "./types";
-import { STATS_REVALIDATE } from "./cache.ts";
+import { STATS_TTL } from "./cache.ts";
 
 /**
  * GitHub (T-073, CLAUDE.md section 11): the contribution calendar for the heatmap, plus the repo
@@ -64,7 +64,7 @@ export async function fetchGitHub(handle: string): Promise<RawPlatformStats> {
       accept: "application/json",
     },
     body: JSON.stringify({ query: QUERY, variables: { login: handle } }),
-    next: { revalidate: STATS_REVALIDATE },
+    next: { revalidate: STATS_TTL.github },
   });
 
   if (!response.ok) throw new Error(`GitHub answered ${response.status}`);

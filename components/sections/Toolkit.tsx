@@ -37,9 +37,11 @@ const accents: Record<NonNullable<SkillGroup["accent"]>, string> = {
 /** T-042. Four cards, each with an icon tile and its skill chips. */
 export default function Toolkit() {
   return (
-    <div className="mx-auto max-w-(--container-content) px-4 py-16 md:py-24">
+    <div className="stagger mx-auto max-w-(--container-content) px-4 py-16 md:py-24">
       <SectionHeader id="toolkit-heading" label={chapter.label} title={chapter.title} />
-      <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {/* `stagger` on the grid, not just the chapter (T-153): each card is its own subject, so a
+          card rises when it reaches the reading position rather than the grid arriving as one. */}
+      <ul className="stagger mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {skillGroups.map((group) => {
           const Icon = icons[group.icon];
           return (
