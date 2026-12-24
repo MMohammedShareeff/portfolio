@@ -940,8 +940,8 @@ reason stays on the record.
 | ID    | Title                         | Size | Depends on | Status |
 | ----- | ----------------------------- | ---- | ---------- | ------ |
 | T-100 | Accessibility audit and fixes | M    | M3         | review |
-| T-101 | Performance audit and fixes   | M    | M3         | todo   |
-| T-102 | Metadata, OG image, favicon   | S    | T-040      | todo   |
+| T-101 | Performance audit and fixes   | M    | M3         | blocked |
+| T-102 | Metadata, OG image, favicon   | S    | T-040      | review |
 | T-103 | JSON-LD, sitemap, robots      | S    | T-102      | todo   |
 | T-104 | 404 page and error boundaries | S    | T-020      | todo   |
 | T-105 | Studio accessibility pass     | S    | T-100      | todo   |
@@ -1003,7 +1003,49 @@ reason stays on the record.
 - Owner-only and `noindex`, so it is a lower priority than the public page, but it is the one page
   the owner uses every week.
 **T-101:** Lighthouse mobile performance 90 or higher, LCP under 2.5s, CLS under 0.05, initial JS about 120 KB gzipped or less. Check bundle splitting with `@next/bundle-analyzer`. Convert images to AVIF/WebP.
+
+- Status `blocked`, and only half of it: the **measurable** half has been done repeatedly and is
+  recorded in CLAUDE.md section 14. Initial JavaScript is **207.8 KB gz**, of which about 170 KB is
+  React and the App Router — the framework's floor — so the ticket's "about 120 KB" target was never
+  reachable with this stack and section 14 now states the budget as the floor plus at most 40 KB of
+  our own, which is met. T-148 took 49 KB out of it by making the chalk shapes server components,
+  and every change since has been measured before and after.
+- What is actually blocked is the rest: **Lighthouse, LCP and CLS cannot be measured from here.**
+  They need a browser profiling the deployed site, which is T-114. Running Lighthouse against
+  `pnpm dev` would measure the dev server's unminified bundles and unoptimised images, and report a
+  number that has nothing to do with what a visitor gets.
+- Images: the photo is already served as AVIF/WebP by `next/image`. The remaining sources are
+  placeholders (`ASSETS.md`), so converting them now would be converting files that are about to be
+  replaced.
+- **Unblock after T-114 deploys**: run Lighthouse mobile against the Vercel URL, then fix whatever it
+  names.
+
 **T-102:** the title "Your Name · Software Developer & Competitive Programmer", a description, a 1200×630 OG image (the hero on board blue), and a favicon from the YN monogram.
+
+- Notes: **every absolute URL now comes from `lib/siteUrl.ts`**, which is section 14's rule made
+  into one module: configured `NEXT_PUBLIC_SITE_URL`, then Vercel's own
+  `VERCEL_PROJECT_PRODUCTION_URL` (**not** `VERCEL_URL`, which is the single immutable deployment and
+  makes a terrible canonical), then localhost. `metadataBase` is set from it, so every other field
+  stays a relative path and resolves correctly on localhost, on a preview and in production without
+  three code paths. T-103 reads the same module for the JSON-LD and the sitemap.
+- **The OG card and the favicon are generated routes**, `app/opengraph-image.tsx` and
+  `app/icon.tsx`, built from `content/data/profile.json` — so renaming yourself in the studio
+  renames the share card too. A committed PNG would have gone stale silently in the one place
+  nobody looks. `openGraph.images` is deliberately **not** set in the metadata export: the route
+  registers itself and naming it twice emits the tag twice.
+- **`lib/ogColors.ts` is a documented exception to section 5's no-hex rule**, and the only one.
+  Satori renders these images with no stylesheet, so `var(--board)` resolves to nothing; keeping the
+  five values in one file means one copy to keep in step with section 5's table rather than two.
+  **No custom font is loaded**, on purpose: Satori cannot read `next/font`'s output, so Sora would
+  mean fetching a font over the network during the build, i.e. a build that can fail for a reason
+  unrelated to the code, to set the typeface on an image most visitors never look at deliberately.
+- **The stock `app/favicon.ico` is deleted.** It was 15 KB of Next.js logo sitting in a browser tab
+  claiming the site was a framework demo, and a `favicon.ico` outranks a generated `icon`.
+- **Fixed a one-word drift from the rulebook**: `content/profile.ts` carried
+  "Software **Engineer** & Competitive Programmer" under a comment saying it was fixed by CLAUDE.md
+  section 12, which says **Developer**. Section 15 makes the rulebook win, and the title is in the
+  browser tab, the share card and the `<h1>`. If Engineer is the wanted word, section 12 has to
+  change with it.
 **T-103:** a `Person` JSON-LD schema with `sameAs` links, plus `sitemap.xml` and `robots.txt`.
 **T-104:** a themed 404 page ("Offside! This page doesn't exist.", with a button back to the home page), and error boundaries around each lazy section and panel, so one failure doesn't break the page.
 

@@ -60,7 +60,7 @@ const profileData = data as ProfileData;
 export const profile: Profile = {
   ...profileData,
   // Fixed by CLAUDE.md section 12. Not in the JSON, so it cannot be edited in the studio.
-  title: "Software Engineer & Competitive Programmer",
+  title: "Software Developer & Competitive Programmer",
   // CLAUDE.md section 13 requires exactly "Portrait of {name}", so it is derived rather than typed.
   photoAlt: `Portrait of ${profileData.name}`,
 };
