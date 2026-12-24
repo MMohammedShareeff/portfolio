@@ -55,7 +55,7 @@ After publishing from the editor, run `git pull` before you work on the code loc
 
 ## A patched dependency
 
-`pnpm-workspace.yaml` applies `patches/next@16.4.3.patch`. It adds `EINVAL` to the list of
+`pnpm-workspace.yaml` applies `patches/next@16.5.3.patch`. It adds `EINVAL` to the list of
 filesystem error codes watchpack already ignores, alongside `ENOENT`, `EPERM`, `EACCES` and
 `EBUSY`. Without it, every `pnpm dev` on Windows prints
 `Watchpack Error (initial scan): EINVAL ... System Volume Information`, because the project sits

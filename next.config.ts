@@ -36,6 +36,7 @@ const nextConfig: NextConfig = {
   basePath,
   trailingSlash: true,
   outputFileTracingRoot: projectRoot,
+  experimental: { agentUpgrade: "security" },
   // No server means no image optimizer. The editor resizes photos before it uploads them instead.
   images: { unoptimized: true },
   turbopack: {
