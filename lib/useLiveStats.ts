@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import type { PlatformId } from "@/content/platforms";
 import type { PlatformStats } from "@/lib/stats/types";
+import { asset } from "./asset";
 import { useLazySection } from "./useLazySection";
 
 export type LiveStats = Partial<Record<PlatformId, PlatformStats>>;
@@ -82,7 +83,7 @@ function fetchOnce(id: PlatformId): Promise<void> {
 
   const request = (async () => {
     try {
-      const response = await fetch(`/api/stats/${id}`);
+      const response = await fetch(asset(`/data/stats/${id}.json`), { cache: "no-cache" });
       if (!response.ok) return;
       const body = (await response.json()) as PlatformStats;
       // A body with no timestamp is not a PlatformStats, whatever answered.

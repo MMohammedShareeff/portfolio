@@ -11,9 +11,9 @@ import { cn } from "@/lib/cn";
  * decides it.
  *
  *   loading  "Checking…"            the fetch is in flight, the numbers below are last deploy's
- *   live     "Live · updated 2h ago" the platform answered
+ *   live     "Updated 2h ago" the platform answered
  *   cached   "Last updated 2h ago"   the platform is down and this is the last value we saw
- *   static   "Static sample data"    nothing has ever answered; the number is a stand-in
+ *   static   "Last known value"    nothing has ever answered; the number is a stand-in
  *
  * **Only a fetched value gets a timestamp.** The static fallback carries a date too, but it is the
  * date somebody typed it, so showing it would dress a placeholder up as a measurement. That is the
@@ -35,14 +35,14 @@ export function StatsFreshness({
   const label = loading
     ? "Checking…"
     : stats.source === "live"
-      ? `Live · updated ${relativeTime(stats.updatedAt)}`
+      ? `Updated ${relativeTime(stats.updatedAt)}`
       : stats.source === "cached"
         ? `Last updated ${relativeTime(stats.updatedAt)}`
-        : "Static sample data";
+        : "Last known value";
 
   const dot =
     !loading && stats.source === "live"
-      ? "bg-success motion-safe:animate-pulse"
+      ? "bg-success"
       : !loading && stats.source === "cached"
         ? "bg-gold"
         : "bg-current opacity-50";

@@ -1,0 +1,59 @@
+[
+  {
+    "id": "about",
+    "kind": "about",
+    "title": "Who I am",
+    "nav": "Who I am",
+    "label": "kick-off"
+  },
+  {
+    "id": "projects",
+    "kind": "projects",
+    "title": "Featured projects",
+    "nav": "Projects",
+    "label": "set pieces"
+  },
+  {
+    "id": "toolkit",
+    "kind": "toolkit",
+    "title": "My toolkit",
+    "nav": "Toolkit",
+    "label": "the squad"
+  },
+  {
+    "id": "journey",
+    "kind": "journey",
+    "title": "Journey",
+    "nav": "Journey",
+    "label": "the route"
+  },
+  {
+    "id": "cp",
+    "kind": "cp",
+    "title": "Problem solving and competitive programming",
+    "nav": "Problem solving",
+    "label": "match fitness"
+  },
+  {
+    "id": "moments",
+    "kind": "moments",
+    "title": "Certificates, achievements and awards",
+    "nav": "Moments",
+    "label": "silverware",
+    "subtitle": "It's not about the certificates themselves. It's about the moments, the memories, and the skills I gained along the way."
+  },
+  {
+    "id": "training",
+    "kind": "training",
+    "title": "Off the pitch",
+    "nav": "Off the pitch",
+    "label": "beyond the code"
+  },
+  {
+    "id": "contact",
+    "kind": "contact",
+    "title": "Let's work together",
+    "nav": "Contact",
+    "label": "final whistle"
+  }
+]

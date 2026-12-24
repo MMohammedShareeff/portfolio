@@ -5,15 +5,15 @@
   "scripts": {
     "dev": "node scripts/copy-pdfjs-assets.mjs && next dev",
     "build": "node scripts/copy-pdfjs-assets.mjs && pnpm run check:content && next build",
-    "studio": "pnpm dev",
-    "start": "next start",
     "check:content": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-content.mjs",
     "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test scripts/*.test.mjs",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "build:verify": "node scripts/build-verify.mjs"
+    "build:verify": "node scripts/build-verify.mjs",
+    "stats": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/fetch-stats.mjs",
+    "preview": "npx serve out"
   },
   "dependencies": {
     "@mdx-js/loader": "^3.1.1",

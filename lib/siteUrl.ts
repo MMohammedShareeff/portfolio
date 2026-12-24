@@ -6,23 +6,13 @@
  * **never** written out in a component, so that pointing the site at a custom domain later is this
  * one environment variable and a redeploy (section 20).
  *
- * **The fallback chain degrades rather than breaks** (section 20): the configured value, then the
- * address Vercel gives the deployment, then localhost. So a preview build with no variable set
- * still produces absolute URLs that resolve to itself rather than to someone else's domain, and a
- * developer with no `.env.local` gets a working page instead of a crash.
- *
- * `VERCEL_PROJECT_PRODUCTION_URL` comes first of the two, because `VERCEL_URL` is the *deployment's*
- * unique address — the one with the build hash in it — and a canonical link pointing at a single
- * immutable deployment is worse than no canonical link at all.
+ * On GitHub Pages the deploy workflow sets it from the repository's own Pages address, including the
+ * "/portfolio" part, so a renamed repository or a custom domain needs no code change. With nothing
+ * set, a developer gets localhost rather than a crash.
  */
 function resolve(): string {
   const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
   if (configured) return configured.replace(/\/+$/, "");
-
-  const vercel =
-    process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim() || process.env.VERCEL_URL?.trim();
-  if (vercel) return `https://${vercel.replace(/\/+$/, "")}`;
-
   return "http://localhost:3000";
 }
 

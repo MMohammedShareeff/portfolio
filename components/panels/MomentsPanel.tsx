@@ -11,7 +11,8 @@ import { StatTile } from "@/components/ui/StatTile";
 import { CvThumb } from "@/components/ui/CvThumb";
 import { MomentCard } from "@/components/ui/MomentCard";
 import { ViewerButton, ViewerLink } from "@/components/ui/ViewerLink";
-import { moments, momentsSubtitle, type Moment } from "@/content/moments";
+import { chapterByKind } from "@/content/chapters";
+import { moments, type Moment } from "@/content/moments";
 import { profile } from "@/content/profile";
 import { cn } from "@/lib/cn";
 
@@ -30,6 +31,8 @@ const cvUpdated = new Date(`${profile.cv.updated}-01`).toLocaleDateString("en-GB
   month: "long",
   year: "numeric",
 });
+
+const subtitle = chapterByKind("moments")?.subtitle;
 
 /** The order types are offered in, so the chips do not reshuffle as content changes. */
 const TYPE_ORDER: Moment["type"][] = [
@@ -104,7 +107,9 @@ export default function MomentsPanel({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       size="wide"
     >
-      <p className="max-w-(--container-prose) text-body md:text-body-lg">{momentsSubtitle}</p>
+      {subtitle ? (
+        <p className="max-w-(--container-prose) text-body md:text-body-lg">{subtitle}</p>
+      ) : null}
 
       {/* The CV preview card (CLAUDE.md section 7, "CV section addition"). */}
       <div className="mt-6 flex gap-4 rounded-(--radius-card) border border-line bg-surface p-4">
@@ -296,20 +301,22 @@ function FeaturedMoment({ moment }: { moment: Moment }) {
 
   return (
     <article className="mt-8 overflow-hidden rounded-(--radius-card) border border-line bg-surface md:flex">
-      <ViewerLink
-        hash={`#photo-${moment.id}`}
-        className="block md:w-1/2 md:shrink-0"
-        aria-label={`View the photo from ${moment.title} full size`}
-      >
-        <Image
-          src={moment.photo}
-          alt={`${moment.title}, ${moment.org}`}
-          width={1200}
-          height={800}
-          sizes="(max-width: 768px) 92vw, 420px"
-          className="h-56 w-full bg-tint object-cover md:h-full"
-        />
-      </ViewerLink>
+      {moment.photo ? (
+        <ViewerLink
+          hash={`#photo-${moment.id}`}
+          className="block md:w-1/2 md:shrink-0"
+          aria-label={`View the photo from ${moment.title} full size`}
+        >
+          <Image
+            src={moment.photo}
+            alt={`${moment.title}, ${moment.org}`}
+            width={1200}
+            height={800}
+            sizes="(max-width: 768px) 92vw, 420px"
+            className="h-56 w-full bg-tint object-cover md:h-full"
+          />
+        </ViewerLink>
+      ) : null}
 
       <div className="p-5 md:p-6">
         <div className="flex flex-wrap items-center gap-2">
@@ -325,10 +332,12 @@ function FeaturedMoment({ moment }: { moment: Moment }) {
         </p>
         <p className="mt-3 max-w-(--container-prose) text-body md:text-body-lg">{moment.moment}</p>
 
-        <p className="mt-4 font-chalk text-chalk text-muted md:text-chalk-lg">
-          <span className="sr-only">The memory: </span>
-          {moment.memory}
-        </p>
+        {moment.memory ? (
+          <p className="mt-4 font-chalk text-chalk text-muted md:text-chalk-lg">
+            <span className="sr-only">The memory: </span>
+            {moment.memory}
+          </p>
+        ) : null}
 
         <ul className="mt-4 flex flex-wrap gap-2">
           {moment.skills.map((entry) => (

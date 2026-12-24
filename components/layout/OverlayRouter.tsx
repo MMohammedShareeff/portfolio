@@ -11,7 +11,8 @@ import { parseHash, useHashRoute } from "@/lib/useHashRoute";
  *   #cv, #cert-{id}, #photo-{id}   the document viewer
  *   #project-{slug}                the project case study panel
  *   #room-{id}                     a hobby room
- *   #moments-all                   every moment
+ *   #moments-all, #posts-all       every moment, every post
+ *   #post-{slug}                   one post
  *
  * Each overlay is imported dynamically and only requested on its first open, so react-pdf, the
  * image gestures and the panels cost the home page nothing (CLAUDE.md section 8, point 4).
@@ -24,6 +25,9 @@ const DocumentViewer = dynamic(() => import("@/components/ui/DocumentViewer"), {
 const ProjectPanel = dynamic(() => import("@/components/panels/ProjectPanel"), { ssr: false });
 const RoomPanel = dynamic(() => import("@/components/panels/RoomPanel"), { ssr: false });
 const MomentsPanel = dynamic(() => import("@/components/panels/MomentsPanel"), { ssr: false });
+
+const PostPanel = dynamic(() => import("@/components/panels/PostPanel"), { ssr: false });
+const PostsPanel = dynamic(() => import("@/components/panels/PostsPanel"), { ssr: false });
 
 export function OverlayRouter() {
   const { route, open, replace, close } = useHashRoute();
@@ -50,6 +54,10 @@ export function OverlayRouter() {
       return <RoomPanel id={route.id} onClose={close} onOpenRoom={openRoom} />;
     case "moments":
       return <MomentsPanel onClose={close} />;
+    case "post":
+      return <PostPanel slug={route.slug} onClose={close} />;
+    case "posts":
+      return <PostsPanel onClose={close} />;
     default: {
       const gallery = galleryForRoute(route);
       if (!gallery) return null;

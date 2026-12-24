@@ -179,6 +179,16 @@ const MOTIFS: Record<string, Motif> = {
       [96, 104],
     ],
   },
+  // The owner's own section: a play still being drawn, an arrow between two marks.
+  custom: {
+    place: "-right-20 top-8",
+    paths: [
+      "M34 150C60 80 110 60 158 74",
+      "M158 74l-16-12M158 74l-14 14",
+      "M40 44l20 20M60 44l-20 20",
+    ],
+    dots: [[34, 150]],
+  },
   // Final whistle: the whistle, and the two short blasts.
   contact: {
     place: "-left-20 top-12",

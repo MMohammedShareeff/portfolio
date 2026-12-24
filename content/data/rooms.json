@@ -1,0 +1,118 @@
+[
+  {
+    "id": "football",
+    "title": "Football",
+    "icon": "goal",
+    "oneLiner": "The game this whole site is drawn from.",
+    "intro": "Shapes, runs and match notes. No club badges here, just the board.",
+    "football": {
+      "formation": "4-3-3",
+      "players": [
+        {
+          "label": "GK",
+          "x": 50,
+          "y": 92
+        },
+        {
+          "label": "LB",
+          "x": 16,
+          "y": 72
+        },
+        {
+          "label": "CB",
+          "x": 38,
+          "y": 76
+        },
+        {
+          "label": "CB",
+          "x": 62,
+          "y": 76
+        },
+        {
+          "label": "RB",
+          "x": 84,
+          "y": 72
+        },
+        {
+          "label": "CM",
+          "x": 50,
+          "y": 56
+        },
+        {
+          "label": "CM",
+          "x": 30,
+          "y": 46
+        },
+        {
+          "label": "CM",
+          "x": 70,
+          "y": 46
+        },
+        {
+          "label": "LW",
+          "x": 16,
+          "y": 24
+        },
+        {
+          "label": "ST",
+          "x": 50,
+          "y": 16
+        },
+        {
+          "label": "RW",
+          "x": 84,
+          "y": 24
+        }
+      ],
+      "runs": [
+        {
+          "label": "Left winger inside the full-back",
+          "from": {
+            "x": 16,
+            "y": 24
+          },
+          "to": {
+            "x": 34,
+            "y": 10
+          }
+        },
+        {
+          "label": "Right winger inside the full-back",
+          "from": {
+            "x": 84,
+            "y": 24
+          },
+          "to": {
+            "x": 66,
+            "y": 10
+          }
+        }
+      ],
+      "bars": []
+    }
+  },
+  {
+    "id": "chess",
+    "title": "Chess",
+    "icon": "crown",
+    "oneLiner": "Playing on chess.com, with my ratings on show.",
+    "intro": "My ratings, and the games worth keeping.",
+    "chess": {
+      "games": []
+    }
+  },
+  {
+    "id": "puzzles",
+    "title": "Puzzles",
+    "icon": "puzzle",
+    "oneLiner": "The same muscle as problem solving, without the compiler.",
+    "intro": "Puzzles I like and notes on solving them."
+  },
+  {
+    "id": "design",
+    "title": "Design",
+    "icon": "palette",
+    "oneLiner": "The visual side of building things.",
+    "intro": "Things I designed and notes on how."
+  }
+]

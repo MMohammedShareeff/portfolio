@@ -1,8 +1,9 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { Plus, Trash2, Upload, X } from "lucide-react";
-import type { Field as FieldSchema } from "@/lib/studio/schema";
+import { ArrowDown, ArrowUp, Plus, Trash2, Upload, X } from "lucide-react";
+import { useUploads, type UploadResult } from "./uploads";
+import { uploadExtensions, type Field as FieldSchema } from "@/lib/studio/schema";
 import type { Json } from "@/lib/studio/validate";
 import { cn } from "@/lib/cn";
 
@@ -28,10 +29,13 @@ export type FieldProps = {
   onUpload?: (fieldName: string, result: UploadResult) => void;
 };
 
-export type UploadResult = { publicPath: string; repoPath: string; kind: "pdf" | "image" };
+/** Whether a field applies to this record, e.g. "items" only on a custom section. */
+export function isShown(field: FieldSchema, record: Record<string, Json>): boolean {
+  return !field.showIf || record[field.showIf.field] === field.showIf.is;
+}
 
 const inputClasses =
-  "w-full rounded-lg border border-line bg-surface px-3 py-2 text-body text-ink " +
+  "w-full rounded-lg border border-muted/70 bg-surface px-3 py-2 text-body text-ink " +
   "placeholder:text-muted focus-visible:border-gold";
 
 function errorsFor(errors: Map<string, string[]>, path = ""): string[] {
@@ -65,7 +69,6 @@ export function Field({ field, value, onChange, errors, suggestions, onUpload }:
           {field.label}
           {field.required ? <span className="text-danger"> *</span> : null}
         </label>
-        <span className="font-mono text-[11px] text-muted">{field.name}</span>
       </div>
 
       {field.help ? (
@@ -133,25 +136,14 @@ function Control({
         />
       );
 
-    case "paragraphs": {
-      // One textarea, blank lines between paragraphs. That is how the text reads anyway, and it
-      // beats a list of single-line inputs for something that is prose.
-      const text = Array.isArray(value) ? value.join("\n\n") : "";
+    case "paragraphs":
       return (
-        <textarea
+        <ParagraphsInput
           {...shared}
-          rows={8}
-          value={text}
-          onChange={(event) => {
-            const blocks = event.target.value
-              .split(/\n\s*\n/)
-              .map((block) => block.trim())
-              .filter((block) => block !== "");
-            onChange(blocks);
-          }}
+          values={Array.isArray(value) ? (value as string[]) : []}
+          onChange={onChange}
         />
       );
-    }
 
     case "select":
       return (
@@ -163,7 +155,7 @@ function Control({
           <option value="">Choose…</option>
           {field.options?.map((option) => (
             <option key={option} value={option}>
-              {option}
+              {field.optionLabels?.[option] ?? option}
             </option>
           ))}
         </select>
@@ -237,7 +229,6 @@ function Control({
           field={field}
           values={Array.isArray(value) ? (value as string[]) : []}
           onChange={onChange}
-          onUpload={onUpload}
         />
       );
 
@@ -290,6 +281,47 @@ function Control({
         />
       );
   }
+}
+
+const splitParagraphs = (text: string) =>
+  text
+    .split(/\n\s*\n/)
+    .map((block) => block.trim())
+    .filter((block) => block !== "");
+
+/**
+ * One box, with a blank line between paragraphs. What is typed is kept exactly as typed: the tidied
+ * version goes to the record, and never back into the box, where it would eat the space or the new
+ * line that was just pressed.
+ */
+function ParagraphsInput({
+  values,
+  onChange,
+  ...shared
+}: {
+  id: string;
+  className: string;
+  "aria-describedby"?: string;
+  "aria-invalid"?: true;
+  values: string[];
+  onChange: (value: Json) => void;
+}) {
+  const [text, setText] = useState(() => values.join("\n\n"));
+  // Something else changed the record, such as "undo my changes".
+  const shown =
+    JSON.stringify(splitParagraphs(text)) === JSON.stringify(values) ? text : values.join("\n\n");
+
+  return (
+    <textarea
+      {...shared}
+      rows={8}
+      value={shown}
+      onChange={(event) => {
+        setText(event.target.value);
+        onChange(splitParagraphs(event.target.value));
+      }}
+    />
+  );
 }
 
 function ChipsInput({
@@ -395,26 +427,18 @@ function UploadField({
   const [status, setStatus] = useState<"idle" | "uploading" | "error">("idle");
   const [message, setMessage] = useState("");
 
+  const { add, preview } = useUploads();
+
   async function upload(file: File) {
     if (!field.upload) return;
     setStatus("uploading");
     setMessage("");
 
-    const body = new FormData();
-    body.append("file", file);
-    body.append("target", field.upload);
-
     try {
-      const response = await fetch("/api/studio/upload", { method: "POST", body });
-      const result = await response.json();
-      if (!response.ok) {
-        setStatus("error");
-        setMessage(result.error ?? "The upload failed.");
-        return;
-      }
+      const result = await add(file, field.upload);
       setStatus("idle");
       onChange(result.publicPath);
-      onUpload?.(field.name, result as UploadResult);
+      onUpload?.(field.name, result);
     } catch (error) {
       setStatus("error");
       setMessage((error as Error).message);
@@ -427,10 +451,9 @@ function UploadField({
     <div className="flex flex-col gap-2">
       <div className="flex items-start gap-3">
         {isImage ? (
-          // A plain img: this is a local file in /public, previewed inside a development-only tool.
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={value}
+            src={preview(value)}
             alt=""
             className="h-16 w-16 shrink-0 rounded-md border border-line object-cover"
           />
@@ -442,7 +465,7 @@ function UploadField({
             aria-describedby={describedBy}
             aria-invalid={invalid || undefined}
             value={value}
-            placeholder="/certificates/example.pdf"
+            placeholder="No file yet"
             onChange={(event) => onChange(event.target.value)}
             className={cn(inputClasses, invalid && "border-danger")}
           />
@@ -451,18 +474,18 @@ function UploadField({
             <button
               type="button"
               onClick={() => inputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-ui font-semibold transition-colors hover:border-gold hover:text-gold"
+              className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-ui font-semibold transition-colors hover:border-gold"
             >
               <Upload aria-hidden="true" className="h-3.5 w-3.5" />
-              {status === "uploading" ? "Uploading…" : value ? "Replace file" : "Upload file"}
+              {status === "uploading" ? "Preparing…" : value ? "Replace file" : "Upload file"}
             </button>
 
             {value ? (
               <a
-                href={value}
+                href={preview(value)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-ui font-semibold text-muted hover:text-gold"
+                className="text-ui font-semibold text-muted hover:underline"
               >
                 Open
               </a>
@@ -472,6 +495,7 @@ function UploadField({
           <input
             ref={inputRef}
             type="file"
+            accept={field.upload ? uploadExtensions[field.upload].join(",") : undefined}
             hidden
             onChange={(event) => {
               const file = event.target.files?.[0];
@@ -499,7 +523,6 @@ function ImagesField({
   field,
   values,
   onChange,
-  onUpload,
 }: {
   id: string;
   describedBy?: string;
@@ -507,13 +530,14 @@ function ImagesField({
   field: FieldSchema;
   values: string[];
   onChange: (value: Json) => void;
-  onUpload?: (fieldName: string, result: UploadResult) => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState<"idle" | "uploading" | "error">("idle");
   const [message, setMessage] = useState("");
 
-  /** Uploads every file chosen at once, in the order they were picked. */
+  const { add, preview } = useUploads();
+
+  /** Adds every file chosen at once, in the order they were picked. */
   async function upload(files: File[]) {
     if (!field.upload) return;
     setStatus("uploading");
@@ -521,20 +545,9 @@ function ImagesField({
 
     const added: string[] = [];
     for (const file of files) {
-      const body = new FormData();
-      body.append("file", file);
-      body.append("target", field.upload);
-
       try {
-        const response = await fetch("/api/studio/upload", { method: "POST", body });
-        const result = await response.json();
-        if (!response.ok) {
-          setStatus("error");
-          setMessage(result.error ?? "The upload failed.");
-          break;
-        }
-        if (!values.includes(result.publicPath)) added.push(result.publicPath);
-        onUpload?.(field.name, result as UploadResult);
+        const result = await add(file, field.upload);
+        added.push(result.publicPath);
       } catch (error) {
         setStatus("error");
         setMessage((error as Error).message);
@@ -563,9 +576,8 @@ function ImagesField({
               key={`${entry}-${index}`}
               className="w-28 rounded-lg border border-line bg-surface p-1.5"
             >
-              {/* A local file in /public, previewed inside a development-only tool. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={entry} alt="" className="h-20 w-full rounded-sm object-cover" />
+              <img src={preview(entry)} alt="" className="h-20 w-full rounded-sm object-cover" />
               <div className="mt-1 flex items-center justify-between">
                 <button
                   type="button"
@@ -603,18 +615,19 @@ function ImagesField({
         type="button"
         onClick={() => inputRef.current?.click()}
         className={cn(
-          "inline-flex w-fit items-center gap-1.5 rounded-full border px-3 py-1.5 text-ui font-semibold transition-colors hover:border-gold hover:text-gold",
+          "inline-flex w-fit items-center gap-1.5 rounded-full border px-3 py-1.5 text-ui font-semibold transition-colors hover:border-gold",
           invalid ? "border-danger" : "border-line",
         )}
       >
         <Upload aria-hidden="true" className="h-3.5 w-3.5" />
-        {status === "uploading" ? "Uploading…" : "Add images"}
+        {status === "uploading" ? "Preparing…" : "Add images"}
       </button>
 
       <input
         ref={inputRef}
         type="file"
         multiple
+        accept={field.upload ? uploadExtensions[field.upload].join(",") : undefined}
         hidden
         onChange={(event) => {
           const files = Array.from(event.target.files ?? []);
@@ -655,7 +668,7 @@ function GroupField({
       <button
         type="button"
         onClick={() => onChange(blankRecord(field.fields ?? []))}
-        className="inline-flex w-fit items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-ui font-semibold transition-colors hover:border-gold hover:text-gold"
+        className="inline-flex w-fit items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-ui font-semibold transition-colors hover:border-gold"
       >
         <Plus aria-hidden="true" className="h-3.5 w-3.5" />
         Add {field.label.toLowerCase()}
@@ -683,7 +696,7 @@ function GroupField({
               if (name === "file" && siblingKind) {
                 onChange({ ...record, file: result.publicPath, kind: result.kind });
               }
-              // Still bubble it up, so the commit hint lists the uploaded file.
+              // A group inside a group may care too.
               onUpload?.(name, result);
             }}
           />
@@ -719,6 +732,12 @@ function ListField({
 }) {
   const entries = Array.isArray(value) ? (value as Record<string, Json>[]) : [];
 
+  function move(index: number, step: number) {
+    const copy = [...entries];
+    [copy[index], copy[index + step]] = [copy[index + step], copy[index]];
+    onChange(copy);
+  }
+
   return (
     <div className="flex flex-col gap-3">
       {entries.map((entry, index) => (
@@ -744,21 +763,41 @@ function ListField({
             ))}
           </div>
 
-          <button
-            type="button"
-            onClick={() => onChange(entries.filter((_, i) => i !== index))}
-            className="mt-4 inline-flex items-center gap-1.5 text-ui font-semibold text-muted hover:text-danger"
-          >
-            <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
-            Remove
-          </button>
+          <div className="mt-4 flex items-center gap-4 text-ui font-semibold text-muted">
+            <button
+              type="button"
+              onClick={() => move(index, -1)}
+              disabled={index === 0}
+              className="inline-flex items-center gap-1 hover:text-ink hover:underline disabled:opacity-40"
+            >
+              <ArrowUp aria-hidden="true" className="h-3.5 w-3.5" />
+              Up
+            </button>
+            <button
+              type="button"
+              onClick={() => move(index, 1)}
+              disabled={index === entries.length - 1}
+              className="inline-flex items-center gap-1 hover:text-ink hover:underline disabled:opacity-40"
+            >
+              <ArrowDown aria-hidden="true" className="h-3.5 w-3.5" />
+              Down
+            </button>
+            <button
+              type="button"
+              onClick={() => onChange(entries.filter((_, i) => i !== index))}
+              className="ml-auto inline-flex items-center gap-1 hover:text-danger hover:underline"
+            >
+              <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
+              Remove
+            </button>
+          </div>
         </fieldset>
       ))}
 
       <button
         type="button"
         onClick={() => onChange([...entries, blankRecord(field.fields ?? [])])}
-        className="inline-flex w-fit items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-ui font-semibold transition-colors hover:border-gold hover:text-gold"
+        className="inline-flex w-fit items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-ui font-semibold transition-colors hover:border-gold"
       >
         <Plus aria-hidden="true" className="h-3.5 w-3.5" />
         Add {field.label.toLowerCase().replace(/s$/, "")}

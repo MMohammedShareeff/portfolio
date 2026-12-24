@@ -11,7 +11,7 @@ This file is the source of truth for building this portfolio. Read it fully befo
 ## 1. Project overview
 
 - **Owner:** Your Name (placeholder, replace in `content/profile.ts`).
-- **Title:** Software Developer & Competitive Programmer.
+- **Title:** Software Engineer, editable in the editor (2026-12-24).
 - **Tagline:** "Software developer and competitive programmer with interests in football, chess, puzzles and design."
 - **Who it's for:** recruiters, internship and job applications, freelance clients, and anyone the owner sends it to. The goal is for visitors to **get in touch** or **download the CV**.
 - **Focus:** programming (projects, skills, competitive programming) is the main story. Hobbies are a secondary, fun chapter.
@@ -47,6 +47,9 @@ This file is the source of truth for building this portfolio. Read it fully befo
 | D33 | Accent colours          | **A card's colour is a palette name, never a hex.** A toolkit card can carry an accent (`gold`, `board`, `navy`, `green`, `red`), chosen in the studio from a list and paired in code with a foreground measured in both themes. No colour picker and no new tokens: section 17 forbids colours outside the palette, and a hex field would put an unchecked colour on the page in two themes with no contrast guarantee. |
 | D34 | Brand marks             | **A service's mark may use the service's colour, and only there.** GitHub, LinkedIn, Codeforces and the rest are recognised by colour before they are read, and a row of grey squares is not a row of links. The marks live in `components/icons/brand.tsx` with their colours, and they are only ever drawn **on a white tile**, which looks the same in both themes, so a mark can never be readable in one and invisible in the other. Two were darkened to clear 3:1 on white. Nothing else may use these colours: section 17's palette rule stands everywhere a mark is not involved. |
 | D35 | Space between chapters  | **No connectors; a 2px progress line in the nav instead.** Seven `ChapterConnector` legs, each about half a viewport and mostly empty, added three and a half screens of nothing to a page whose job is to be read: whitespace should separate content, not replace it. The sense of place now comes from two things with no footprint — the reading-progress line on the nav's bottom edge, and each chapter's own motif (D31, T-093). `ChapterConnector.tsx` and its lazy wrapper stay on disk, unused, at the owner's request. A vertical rail was **not** re-added: D19 removed one for competing with the content, and a 2px line cannot compete because it has no height. |
+| D36 | Hosting (replaces D24, D25, D27, D28) | **GitHub Pages, exported as static files.** The owner's choice, 2026-12-24. No server, database, API route or image optimizer. The editor commits to the repository from the owner's browser through the GitHub API, `.github/workflows/deploy.yml` rebuilds, and stats are fetched before each build and every six hours. |
+| D37 | Sections are data | **The page's sections live in `content/data/sections.json`**: order, titles, menu names, hiding, and the owner's own sections (kind `custom`). A section whose list is empty leaves the page by itself. Hobby rooms and links are data too, and posts have their own address, `#post-{slug}`. |
+| D38 | Only true content | **Nothing invented about the owner ships.** The starter content comes from his CV; anything unknown is left out until he writes it in the editor. |
 
 ## 3. Tech stack
 
@@ -610,8 +613,7 @@ account has **no** max rating rather than a max rating of zero.
   hand, and the page reads it only through `lib/content/read.ts`.
 - Use sentence case for buttons and labels. Copy is short, warm and first-person ("I build…").
 - Use placeholder content until the owner supplies the real thing, and mark it with a `// TODO(content)` comment.
-- These texts are fixed and must stay exactly as written:
-  - Title: "Software Developer & Competitive Programmer"
+- This text is the owner's own. It is editable in the editor; do not reword it in code:
   - Moments subtitle: "It's not about the certificates themselves. It's about the moments, the memories, and the skills I gained along the way."
 
 ## 13. Accessibility
@@ -789,204 +791,32 @@ number plus a link** (D32).
 - The Google account to sign in to the studio with, which does not have to be the address shown on
   the page.
 
-## 19. Content studio (`/studio`)
+## 19. Content editor (`/studio`)
 
-Adding a certificate, a post or a project must never mean editing code (D23). `/studio` is a local
-authoring page: a form for every collection the owner keeps adding to, writing straight into
-`/content/data/*.json` and `/public`.
+The owner changes content here, on the live site, never by editing code (D23, D36).
 
-### Where the content lives
-
-**Today, and in development: files.** `content/data/*.json`, edited by the local studio, committed
-with the rest of the code.
-
-**Once D25 and D27 land: Neon.** The deployed studio writes rows, so the database is the source of
-truth for the studio's collections, `lib/content/read.ts` is the only thing the page reads content
-through, and the JSON files become the **seed** for a fresh database and the fallback if the database
-cannot be reached. Uploads go to Vercel Blob and the row keeps the URL. The local studio keeps
-working against files, so the site is still editable and runnable with no network and no database.
-
-Reads are cached for an hour and **revalidated on write**, so a save shows up at once rather than
-when the cache happens to expire, and a visitor never waits on a query.
-
-### How it works
-
-1. **Data:** each editable collection is a JSON file in `/content/data`. The typed module in
-   `/content` imports it and exports the same type it always did, so no component changes.
-2. **One schema:** `lib/studio/schema.ts` describes every collection and every field (kind, label,
-   help text, required, options). The form renders from it and the API validates against it, so a new
-   field is added in exactly one place. The kinds are text, textarea, paragraphs, date, month, select,
-   chips, checkbox, number, url, image, **images** (an ordered gallery), file, group and list.
-3. **Saving:** the form posts the whole collection to `PUT /api/studio/collection/{name}`, which
-   validates it, then rewrites the JSON file with two-space indent and a trailing newline so the diff
-   stays readable. `GET` reads it back.
-4. **Uploads:** `POST /api/studio/upload` takes one file plus a target (`certificate`,
-   `moment-photo`, `project-cover`, `profile-photo`, `cv`), writes it into the matching `/public`
-   folder under a slugified name, and returns the public path to put in the field. It accepts only
-   PDF, PNG, JPEG, WebP and AVIF, and nothing over 12 MB.
-5. **Development only *until phase 13*.** Today the page and both routes answer **404** unless
-   `NODE_ENV === "development"`, because they write files and Vercel's filesystem is read-only at
-   runtime. From D27 the studio is deployed and the gate becomes **authentication**: signed in as
-   `ADMIN_EMAIL`, or 404. The gate is never removed, only swapped, and it is checked on the server in
-   every route, never only in the page.
-6. **Commit it.** The studio edits files in the repository, not a database. After a save it shows the
-   `git add` and `git commit` lines for the files it touched, because nothing is live until they are
-   pushed.
-
-### Collections
-
-| Collection | File                         | What it is                                            |
-| ---------- | ---------------------------- | ----------------------------------------------------- |
-| `moments`  | `content/data/moments.json`  | Certificates, awards, competitions, volunteering (§7) |
-| `projects` | `content/data/projects.json` | The project cards **and the whole case study** (D29)   |
-| `posts`    | `content/data/posts.json`    | Hobby room posts                                      |
-| `journey`  | `content/data/journey.json`  | Education, experience, activities, volunteering       |
-| `skills`   | `content/data/skills.json`   | The four toolkit cards and their chips                |
-| `stats`    | `content/data/stats.json`    | Figures from a platform with no API, typed (D32, T-077) |
-| `profile`  | `content/data/profile.json`  | Name, tagline, about, socials, CV (a single record)   |
-
-Two more collections arrive with phase 13, because the owner has to be able to add a *part* of a
-section, not only a record inside one:
-
-| Collection | File or table | What it is                                                                  |
-| ---------- | ------------- | --------------------------------------------------------------------------- |
-| `rooms`    | `rooms`       | The training-ground rooms, which are also the post tags (T-134)             |
-| `posts`    | `posts`       | Gains a cover image, a description and a body for the full read (T-135)     |
-
-A post's body follows D29: a field, not an MDX file, for the same reason.
-
-**A new part of a section must never need a code change.** The owner's standing instruction
-(2026-10-28): *"I want always from my private page to be able to add/remove any link or edit it,
-add/remove any post or edit it, and like that for all, to have full control of the content."* So the
-test for every list on the site is not "can a record be edited" but **"can a row be added and
-removed without a commit"**. Links are the open case: `profile.socials` is a union of four ids, so a
-fifth link needs code today (T-138 makes it a slug plus a chosen icon). A link that drives a *fetch*
-keeps its handle in `content/platforms.ts`, because an adapter is code; every other link is data.
-
-The toolkit already works the right way: it is
-an array, so a fifth card is "New card" in the studio and the grid renders however many exist.
-Anything that currently reads as a fixed set of parts moves the same way: the rooms and post tags
-(T-134), and the moment types, journey types and social kinds, which are unions in the code today and
-become editable option lists. Where a part needs an icon, the icon is picked from a named list rather
-than typed, so a new card cannot name an icon that does not exist.
-
-The fixed texts in section 12 are **not** editable in the studio: the title and the moments subtitle
-stay in code, so they cannot be reworded by accident.
-
-### Rules
-
-- The studio is a tool, not a chapter: it is outside D1's one long page, it is `noindex` and
-  disallowed in `robots.txt`, and nothing on the public site links to it.
-- It uses the same tokens and shared components as the portfolio. No hard-coded colors.
-- Keyboard usable, with every label, help text and validation message tied to its field.
-- Every write is restricted to `/content/data` and the `/public` upload folders. Paths are resolved
-  and checked against those roots, so a crafted file name cannot escape them.
-- The API refuses a save that would leave a required field empty, and the form says which field.
+- **`lib/studio/schema.ts` describes every collection and field.** The form, the publisher and
+  `pnpm check:content` all read it, so a new field is added there once.
+- **`lib/studio/github.ts` is the only code that talks to GitHub.** It publishes everything as one
+  commit, never forces a push, and stops if the same content changed since it was loaded.
+- **The lock is the GitHub key.** The page is public and holds nothing. The key goes to
+  api.github.com only, stays in session storage unless "remember me" is ticked, and must never be
+  logged, put in a URL or written to the repository.
+- **`lib/studio/upload.ts`** scales photos to 1600px and converts them to WebP in the browser.
+- A new record's link name follows its title until it is first published, then stays put.
+- Data goes through the modules in `/content`, which drop hidden records, fill in missing lists and
+  put the base path in front of file paths. Components never import the JSON.
 
 ## 20. Deployment and environment
 
-**Cost: nothing, now or later.** No domain to renew, no paid tier anywhere. Decisions D24 to D28.
+GitHub Pages through `.github/workflows/deploy.yml` (D36). Rules that follow from it:
 
-### Hosting: Vercel Hobby (D24)
-
-- Free for personal, non-commercial use, which this is. It gives the serverless functions the stats
-  proxy needs, an edge cache in front of them, automatic HTTPS, and a preview deployment per branch.
-- Exceeding a Hobby limit **pauses that feature for the rest of the 30-day window and bills nothing**.
-  Hourly-cached stats and a static page are nowhere near the limits.
-- Deploy from GitHub: `main` is production, other branches get preview URLs. The build command is
-  `pnpm build`, which runs `pnpm check:content` first, so invalid content fails the deploy instead of
-  reaching a visitor.
-
-### The address: `*.vercel.app` (D24)
-
-There is no custom domain, so there is no DNS, no registrar account, no certificate to wait for and
-nothing to renew. **The Vercel project name is the address**, and it is
-**`mohammedshareef.vercel.app`** — chosen because a recruiter can copy it off a CV without asking how
-it is spelled, and because it reads like a person rather than a repository. The Vercel project must
-therefore be created with the name `mohammedshareef`.
-
-Renaming the project later changes the URL and breaks any link already shared, so pick before sharing
-it anywhere.
-
-**Adding a custom domain later** is one evening's work and does not touch the code: buy or claim it
-(the GitHub Student Developer Pack has offered a free `.me` for a year, renewal paid), add it in
-Vercel → Settings → Domains, set the `A` and `CNAME` records Vercel shows, wait for HTTPS, redirect
-`www` to the bare domain, then change `NEXT_PUBLIC_SITE_URL` and redeploy. The `*.vercel.app` URL
-keeps working.
-
-### Database: Neon (D25)
-
-- **Why there is one at all:** the deployed studio writes content, and Vercel's filesystem is
-  read-only at runtime. Something has to hold the rows.
-- **Why Neon:** the free tier has no expiry and does not pause a project for being idle, which is
-  what a portfolio looks like most weeks. Supabase's free tier pauses after about a week of low
-  activity, so it is deliberately not the choice. Neon's compute sleeps when idle and wakes on the
-  next query, which costs a cold start of a second or so on a request that misses the cache; the
-  hourly cache means a visitor almost never pays it.
-- **Drizzle** for the schema and queries, with migrations generated into `/drizzle` and committed.
-  One table per studio collection, mirroring `lib/studio/schema.ts`.
-- **Only content.** No contact messages (D26), no analytics, no view counters, no visitor data. If
-  that ever changes, it is a new decision and a new table, and it stores only what the feature needs.
-- `DATABASE_URL` is the pooled Neon connection string, server-side only. The seed script loads
-  `content/data/*.json` into an empty database, so a fresh environment is one command from working.
-
-### Uploads: Vercel Blob (D25)
-
-Certificates, photos, covers and the CV are files, not rows. The deployed studio sends them to Vercel
-Blob and stores the returned URL in the database. Locally the studio keeps writing into `/public`,
-so development needs no cloud account at all. Blob's free tier is generous next to a portfolio's
-handful of PDFs and images; keep images at most 1600px wide and WebP or AVIF (section 8) and it stays
-irrelevant.
-
-### Admin sign-in (D27)
-
-Auth.js with Google, and a single allowed address in `ADMIN_EMAIL`. Everything is checked on the
-server: the studio page and every `/api/studio/*` route verify the session and the address, and
-answer 404 otherwise, so an unauthenticated request cannot tell the studio exists. No user table, no
-passwords, no registration: there is one owner.
-
-### Email: Resend (D28)
-
-Nothing sends mail today, because there is no contact form (D26). The one likely use is emailing a
-sign-in code if that is ever preferred to Google. Resend's free tier is 3,000 a month and 100 a day,
-and sending from a plain `*.vercel.app` deployment means using its test sender, since there is no
-domain to verify. `RESEND_API_KEY` is only needed once something actually sends.
-
-### Environment variables
-
-`.env.local` is **never committed** and is already git-ignored. `.env.example` lists every variable
-with an empty value, and a new variable goes into both it and this table in the same change. A server
-secret must never be prefixed `NEXT_PUBLIC_`, which would publish it to the browser.
-
-| Variable               | Set where               | What it is for                                               | Needed by     |
-| ---------------------- | ----------------------- | ------------------------------------------------------------ | ------------- |
-| `NEXT_PUBLIC_SITE_URL` | Vercel and `.env.local` | Canonical base URL for metadata, OG, JSON-LD and the sitemap | T-102, T-103  |
-| `GITHUB_TOKEN`         | Vercel and `.env.local` | GitHub GraphQL for the contribution calendar. Read-only scopes | T-073       |
-| `DATABASE_URL`         | Vercel (server)         | Neon pooled connection string                                | T-130         |
-| `BLOB_READ_WRITE_TOKEN`| Vercel (server)         | Vercel Blob uploads from the deployed studio                 | T-133         |
-| `AUTH_SECRET`          | Vercel (server)         | Auth.js session signing                                      | T-132         |
-| `GOOGLE_CLIENT_ID`     | Vercel (server)         | Google sign-in                                               | T-132         |
-| `GOOGLE_CLIENT_SECRET` | Vercel (server)         | Google sign-in                                               | T-132         |
-| `ADMIN_EMAIL`          | Vercel (server)         | The one address allowed into the studio                      | T-132         |
-| `RESEND_API_KEY`       | Vercel (server)         | Only if something sends mail (D28)                           | later         |
-
-**A missing variable degrades its feature and never breaks the page.** No `GITHUB_TOKEN` and the
-heatmap falls back to static values with the card saying so (section 11); no `DATABASE_URL` and the
-page reads the JSON seed (section 19); no auth variables and the studio simply 404s. Nothing throws
-at a visitor.
-
-### Accounts, in order
-
-1. **Vercel** — sign in with GitHub, import the repository, pick the project name, deploy. The site is
-   live from here.
-2. **Neon** — create the project, copy the pooled connection string into `DATABASE_URL`, run the
-   migration and the seed (T-130).
-3. **Vercel Blob** — a store in the same Vercel project; it provides `BLOB_READ_WRITE_TOKEN` (T-133).
-4. **Google Cloud Console** — an OAuth client for sign-in: client id, secret, and the callback URL
-   for both the deployed site and `localhost` (T-132).
-5. **Resend** — not yet. Only when something needs to send mail (D28).
-
-No registrar, no DNS provider, no payment method anywhere in that list.
+- **Every path to a file in `/public` goes through `asset()`** (`lib/asset.ts`), because the site is
+  served from `/portfolio/`. Hash links need nothing.
+- **Generated images need a file extension in their route** (`app/og.png`): Pages picks the type from
+  the name.
+- No route handler may depend on the request, and nothing may need a server at runtime.
+- The variables are listed in `.env.example`; the workflow sets them from the repository itself.
 
 ## 21. Decision log
 
@@ -1043,3 +873,4 @@ No registrar, no DNS provider, no payment method anywhere in that list.
 | 2026-10-29 | T-161, the owner: the design and multimedia room's lines are no good, and the site has "a lot of white" that makes it look like it has no CSS. Both were real. **`RoomPanel` drew football pitch markings behind every room's hero** and behind every post card with no cover, so the design room opened on a pitch — the same meaningless-gesture problem section 7 already rules on, missed because the hero is shared by all four rooms. Both are gone; each room's own twist is the decoration it needs, and the football room keeps the real pitch it got in T-158. **The white was a measurement, not a feeling**: `--page` was `#F4F8FD` against a `#FFFFFF` `--surface`, a contrast of **1.066**, so a card was not quite a different colour from the page and nothing read as a card. Dark mode measured **1.204** for the same pair, which is exactly why that half was never the complaint. The light page is now `#E8EFF8` (**1.158**, the same register as dark), and `--tint` and `--line` moved with it or they would have been swallowed — the old tint measured 1.054 against the new page. Fixing it **at the token layer corrected all 27 `bg-surface` panels at once** with no component churn, which is section 17's second question answered properly; a shadow on each would have been 27 edits, a contradiction of section 5's "no heavy shadows", and a thing to keep in sync for ever. Every token was re-measured as text afterwards and all five still clear 4.5. The contest table also gained a **filled header row**, because it was white from its first row to its last and the column names read as another line of data. |
 | 2026-10-29 | T-162, the owner: *"what about changing the white to something like a very very light blue — a blue that looks like white?"* The right instinct, and worth doing: `#FFFFFF` was the one colour on a blue-themed site that came from nowhere in the palette. `--surface` is now **`#FBFDFF`**. A tinted surface spends the separation T-161 had just bought, so `--page` went a step deeper to **`#E4ECF7`** to pay for it, and the pair measures **1.190** — better than T-161's 1.158 and level with dark's 1.204. `--surface` against pure `#FFFFFF` is **1.020**, which had to be checked because D34's brand tiles are literally `bg-white`: at that distance they read as the same white rather than as a mistake. **The re-measure found a live defect T-161 had introduced**: deepening `--tint` dropped success and danger on it to 4.39 and 4.38, under section 13's 4.5, and the studio's delete button put danger text on exactly that with `hover:bg-tint`. **No tint can satisfy both constraints** — lighten it until dark green clears 4.5 and it stops separating from a tinted page at all (1.043) — so the limit is now written into §5 as a rule (`--tint` carries ink and muted only) and the button uses the underline §13 already prescribes for a hover on a light background. Also corrected a stale comment in `globals.css` still quoting the *original* palette's success and danger ratios. |
 | 2026-10-29 | T-102: **the share card and the favicon are generated, not committed.** Both are built from `content/data/profile.json` through `next/og`, so renaming yourself in the studio renames the card in a chat, the tab in a browser and the result in a search together; a PNG in `/public` would have gone stale the first time the title changed, silently, in the one place nobody looks at deliberately. The stock `favicon.ico` is **deleted** — 15 KB of Next.js logo claiming the site was a framework demo, and an `.ico` outranks a generated `icon`. Two documented exceptions came with it. `lib/ogColors.ts` **repeats five palette hexes**, which section 5 forbids everywhere else, because Satori has no stylesheet and `var(--board)` resolves to nothing there; one file means one copy to keep in step rather than two. And **no custom font is loaded**: Satori cannot read `next/font`'s output, so Sora would mean fetching a font over the network during every build, which is a build that can fail for a reason unrelated to the code, to set the typeface on an image nobody opens on purpose. **`lib/siteUrl.ts` is now the only place the host is decided**, resolving the configured value, then `VERCEL_PROJECT_PRODUCTION_URL`, then localhost — deliberately **not** `VERCEL_URL`, which is the single immutable deployment and would point every canonical link at a build hash. Also corrected a one-word drift: `content/profile.ts` said "Software **Engineer** & Competitive Programmer" directly under a comment claiming section 12 fixed it, and section 12 says **Developer**. **T-101 is `blocked`, not done**: its measurable half is in section 14 already (207.8 KB gz initial JavaScript, of which ~170 KB is the framework floor, which is why the original "120 KB total" target was replaced with the floor plus 40 KB of our own), and Lighthouse, LCP and CLS need a browser against the deployed site, so they wait for T-114. |
+| 2026-12-24 | **D36, D37, D38: GitHub Pages, sections as data, and only true content.** The owner chose GitHub Pages over Vercel and asked for a private page to add projects and sections. Sections 1, 12, 19 and 20 were rewritten to match; section 11's route and cache windows, and any older mention of Vercel, Neon or a development-only studio, are history. Also: posts open at their own address, project cards without a cover draw their own play, the hero has one opening move, the theme spreads from its switch, and there is a 404 page, sitemap and JSON-LD. Fixed on the way: the editor's paragraph box ate spaces and new lines, contact links were cut off on phones, and journey cards overlapped there. |

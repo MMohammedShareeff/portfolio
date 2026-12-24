@@ -1,18 +1,20 @@
-import { Code, Database, Layers, Palette } from "lucide-react";
+import { Cloud, Code, Database, Layers, Palette, Server, Trophy, Wrench } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
 import { SectionHeader } from "@/components/ui/SectionHeader";
-import { chapterById } from "@/content/chapters";
+import type { Chapter } from "@/content/chapters";
 import { skillGroups, type SkillGroup } from "@/content/skills";
 import { cn } from "@/lib/cn";
-
-const chapter = chapterById("toolkit");
 
 const icons: Record<SkillGroup["icon"], typeof Code> = {
   code: Code,
   layers: Layers,
   database: Database,
   palette: Palette,
+  server: Server,
+  wrench: Wrench,
+  cloud: Cloud,
+  trophy: Trophy,
 };
 
 /**
@@ -35,15 +37,20 @@ const accents: Record<NonNullable<SkillGroup["accent"]>, string> = {
 };
 
 /** T-042. Four cards, each with an icon tile and its skill chips. */
-export default function Toolkit() {
+export default function Toolkit({ chapter }: { chapter: Chapter }) {
   return (
     <div className="stagger mx-auto max-w-(--container-content) px-4 py-16 md:py-24">
-      <SectionHeader id="toolkit-heading" label={chapter.label} title={chapter.title} />
+      <SectionHeader
+        id="toolkit-heading"
+        label={chapter.label}
+        title={chapter.title}
+        subtitle={chapter.subtitle}
+      />
       {/* `stagger` on the grid, not just the chapter (T-153): each card is its own subject, so a
           card rises when it reaches the reading position rather than the grid arriving as one. */}
       <ul className="stagger mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {skillGroups.map((group) => {
-          const Icon = icons[group.icon];
+          const Icon = icons[group.icon] ?? Code;
           return (
             <Card as="li" key={group.id} className="flex flex-col">
               <span className={cn("w-fit rounded-xl p-2.5", accents[group.accent ?? "none"])}>

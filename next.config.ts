@@ -24,31 +24,20 @@ const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 const distDir = process.env.NEXT_BUILD_DIR || ".next";
 
 /**
- * How long an **optimized** image may be served without rechecking its source (T-155).
- *
- * Next 16 defaults this to four hours, and within that window `/_next/image` answers from
- * `.next/dev/cache/images` **without looking at the file on disk at all**. Replace a photo in
- * `/public` and the page keeps showing the old one — not from the browser, from the server, so a
- * hard reload does not help and neither does a private window. It is also per request, so the
- * widths you happen to have reloaded come back correct while the width your screen actually asks
- * for stays stale, which makes it look like a browser problem when it is not. That cost an hour.
- *
- * Four hours is right in production, where the source only changes on a deploy and the cache is
- * what keeps the optimizer cheap. It is wrong in development, where the source changes constantly
- * and the only sane behaviour is to re-read it. The price is re-optimizing on each request locally,
- * which is milliseconds for a handful of images.
- *
- * If a stale image survives anyway: delete `.next/dev/cache/images`. That folder is a cache and
- * regenerates; it is not the manifests, so removing it is safe with the dev server running.
+ * GitHub Pages serves plain files, so the site is exported as static HTML (D36). The base path is
+ * "/portfolio" for a project repository and empty for a `<user>.github.io` one; the deploy workflow
+ * asks GitHub which it is and sets the variable, so neither is written down here.
  */
-const minimumCacheTTL = process.env.NODE_ENV === "development" ? 0 : 14_400;
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || undefined;
 
 const nextConfig: NextConfig = {
+  output: "export",
   distDir,
-  cacheComponents: true,
-  partialPrefetching: true,
+  basePath,
+  trailingSlash: true,
   outputFileTracingRoot: projectRoot,
-  images: { minimumCacheTTL },
+  // No server means no image optimizer. The editor resizes photos before it uploads them instead.
+  images: { unoptimized: true },
   turbopack: {
     root: projectRoot,
     rules: {

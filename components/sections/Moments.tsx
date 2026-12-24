@@ -2,27 +2,24 @@ import { ArrowRight } from "lucide-react";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { MomentCard } from "@/components/ui/MomentCard";
 import { PanelLink } from "@/components/ui/PanelLink";
-import { chapterById } from "@/content/chapters";
-import { moments, momentsSubtitle } from "@/content/moments";
-
-const chapter = chapterById("moments");
+import type { Chapter } from "@/content/chapters";
+import { moments } from "@/content/moments";
 
 /**
  * T-046. Three or four moments on the home page, with the full list behind "See all moments".
- *
- * The subtitle is fixed word for word by CLAUDE.md section 12 and comes from content, so it can
- * never be reworded here by accident.
  */
-const featured = moments.slice(0, 3);
+const featured = [...moments]
+  .sort((a, b) => Number(b.featured ?? false) - Number(a.featured ?? false))
+  .slice(0, 3);
 
-export default function Moments() {
+export default function Moments({ chapter }: { chapter: Chapter }) {
   return (
     <div className="stagger mx-auto max-w-(--container-content) px-4 py-16 md:py-24">
       <SectionHeader
         id="moments-heading"
         label={chapter.label}
         title={chapter.title}
-        subtitle={momentsSubtitle}
+        subtitle={chapter.subtitle}
         action={
           <PanelLink
             panel="moments"

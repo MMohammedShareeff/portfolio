@@ -15,6 +15,8 @@ import { scrollToChapter } from "@/lib/scrollToChapter";
 import { cn } from "@/lib/cn";
 
 export function Nav() {
+  // Beyond eight names the bar has no room for them, so the menu takes over at every width.
+  const inline = chapters.length <= 8;
   const [open, setOpen] = useState(false);
   const chapterIds = useMemo(() => chapters.map((chapter) => chapter.id), []);
   const activeId = useActiveChapter(chapterIds);
@@ -50,7 +52,7 @@ export function Nav() {
           <span className="font-display text-base font-bold">{profile.name}</span>
         </a>
 
-        <nav aria-label="Chapters" className="hidden items-center gap-4 xl:flex">
+        <nav aria-label="Chapters" className={cn("hidden items-center gap-4", inline && "xl:flex")}>
           {chapters.map((chapter) => {
             const isActive = chapter.id === activeId;
             return (
@@ -65,11 +67,11 @@ export function Nav() {
                 }}
                 aria-current={isActive ? "true" : undefined}
                 className={cn(
-                  "text-ui font-semibold whitespace-nowrap transition-colors hover:text-gold",
+                  "nav-link text-ui font-semibold whitespace-nowrap transition-colors hover:text-gold",
                   isActive && "text-gold",
                 )}
               >
-                {chapter.short}
+                {chapter.nav}
               </a>
             );
           })}
@@ -99,7 +101,10 @@ export function Nav() {
             aria-label="Open menu"
             aria-expanded={open}
             aria-controls="chapter-menu"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-on-board/40 transition-colors hover:border-gold xl:hidden"
+            className={cn(
+              "inline-flex h-10 w-10 items-center justify-center rounded-full border border-on-board/40 transition-colors hover:border-gold",
+              inline && "xl:hidden",
+            )}
           >
             <Menu aria-hidden="true" className="h-5 w-5" />
           </button>
@@ -123,7 +128,8 @@ export function Nav() {
         // Focused by `useDialog` when it opens, so the dialog is announced before its first link.
         tabIndex={-1}
         className={cn(
-          "fixed inset-0 z-50 overflow-y-auto bg-board px-6 py-6 text-on-board xl:hidden",
+          "fixed inset-0 z-50 overflow-y-auto bg-board px-6 py-6 text-on-board",
+          inline && "xl:hidden",
           "pt-[max(1.5rem,env(safe-area-inset-top))]",
         )}
       >
@@ -160,7 +166,7 @@ export function Nav() {
             >
               <span className="w-8 shrink-0 font-chalk text-chalk text-gold">{index + 1}</span>
               <span className="font-display text-h3 font-semibold md:text-h3-lg">
-                {chapter.navLabel}
+                {chapter.nav}
               </span>
             </a>
           ))}

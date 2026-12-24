@@ -16,41 +16,50 @@ import type { Room } from "@/content/rooms";
  */
 export function PuzzlesRoom({ room }: { room: Room }) {
   const puzzles = room.puzzles;
-  if (!puzzles) return null;
+  if (!puzzles || puzzles.kinds.length + puzzles.bests.length === 0) return null;
 
   return (
     <section className="mt-10">
       <p className="font-chalk text-chalk text-muted">the grid</p>
-      <h3 className="font-display text-h2 font-bold md:text-h2-lg">Times to beat</h3>
+      <h3 className="font-display text-h2 font-bold md:text-h2-lg">
+        {puzzles.bests.length > 0 ? "Times to beat" : "On the grid"}
+      </h3>
 
-      <div className="relative mt-4 overflow-hidden rounded-(--radius-card) border border-line bg-surface p-5 md:p-6">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-50"
-          style={{
-            backgroundImage:
-              "linear-gradient(to right, var(--line) 1px, transparent 1px), linear-gradient(to bottom, var(--line) 1px, transparent 1px), linear-gradient(to right, var(--line) 2px, transparent 2px), linear-gradient(to bottom, var(--line) 2px, transparent 2px)",
-            backgroundSize: "2rem 2rem, 2rem 2rem, 6rem 6rem, 6rem 6rem",
-          }}
-        />
+      {puzzles.bests.length > 0 ? (
+        <div className="relative mt-4 overflow-hidden rounded-(--radius-card) border border-line bg-surface p-5 md:p-6">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 opacity-50"
+            style={{
+              backgroundImage:
+                "linear-gradient(to right, var(--line) 1px, transparent 1px), linear-gradient(to bottom, var(--line) 1px, transparent 1px), linear-gradient(to right, var(--line) 2px, transparent 2px), linear-gradient(to bottom, var(--line) 2px, transparent 2px)",
+              backgroundSize: "2rem 2rem, 2rem 2rem, 6rem 6rem, 6rem 6rem",
+            }}
+          />
 
-        <ul className="relative grid grid-cols-2 gap-4 sm:grid-cols-4">
-          {puzzles.bests.map((best) => (
-            <li key={best.label}>
-              <StatTile value={best.value} label={best.label} />
-            </li>
-          ))}
-        </ul>
-      </div>
+          <ul className="relative grid grid-cols-2 gap-4 sm:grid-cols-4">
+            {puzzles.bests.map((best) => (
+              <li key={best.label}>
+                <StatTile value={best.value} label={best.label} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
 
-      <h4 className="mt-8 font-display text-h3 font-semibold md:text-h3-lg">What I solve</h4>
-      <ul className="mt-3 flex flex-wrap gap-2">
-        {puzzles.kinds.map((kind) => (
-          <li key={kind}>
-            <Chip>{kind}</Chip>
-          </li>
-        ))}
-      </ul>
+      {puzzles.kinds.length > 0 ? (
+        <>
+          {" "}
+          <h4 className="mt-8 font-display text-h3 font-semibold md:text-h3-lg">What I solve</h4>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {puzzles.kinds.map((kind) => (
+              <li key={kind}>
+                <Chip>{kind}</Chip>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
 
       {/* Three interlocking pieces, drawn with the puzzle-piece notch from the chalk vocabulary:
           a tab on one side, a slot on the other. Decorative, and the room reads fine without it. */}

@@ -99,8 +99,7 @@ export async function fetchChessCom(handle: string): Promise<RawPlatformStats> {
         // **Required in practice.** Without a User-Agent, Cloudflare answers the request with an
         // interstitial HTML page and a 200, so `response.ok` is true and parsing it throws. chess.com
         // asks for a descriptive one, and this says who is calling.
-        "user-agent":
-          "mohammedshareef.vercel.app portfolio (contact: github.com/MMohammedShareeff)",
+        "user-agent": "portfolio site (contact: github.com/MMohammedShareeff)",
       },
       next: { revalidate: STATS_TTL.chesscom },
     },

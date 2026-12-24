@@ -527,6 +527,112 @@
      above is the single mechanism now, and a chapter is simply present — which is also the safer
      half of D31, since nothing holds a whole chapter at `opacity: 0`. */
 
+  /* The hero's opening move, and the play on each project card. `offset-path` is set on the element
+     in the drawing's own units, so both scale with the SVG. */
+  @keyframes run-route {
+    from {
+      offset-distance: 0%;
+    }
+    to {
+      offset-distance: 100%;
+    }
+  }
+
+  .hero-route {
+    animation: fade-in 0.8s ease-out both;
+  }
+
+  .hero-ball {
+    offset-distance: 100%;
+    animation: run-route 1.5s cubic-bezier(0.35, 0, 0.2, 1) 0.3s both;
+  }
+
+  .play-route {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    transition: stroke-dashoffset 0.9s cubic-bezier(0.35, 0, 0.2, 1);
+  }
+
+  .play-ball {
+    offset-distance: 0%;
+    transition: offset-distance 0.9s cubic-bezier(0.35, 0, 0.2, 1);
+  }
+
+  .group:hover .play-route,
+  .group:focus-within .play-route,
+  .play-on .play-route {
+    stroke-dashoffset: 0;
+  }
+
+  .group:hover .play-ball,
+  .group:focus-within .play-ball,
+  .play-on .play-ball {
+    offset-distance: 100%;
+  }
+
+  /* A phone has no hover, so there the play runs when its card arrives. */
+  @media (hover: none) {
+    .reveal-in .play-route {
+      stroke-dashoffset: 0;
+      transition-delay: 0.4s;
+    }
+
+    .reveal-in .play-ball {
+      offset-distance: 100%;
+      transition-delay: 0.4s;
+    }
+  }
+
+  /* The gold line filling the journey's dashed route as it is scrolled through. Without support for
+     view timelines there is only the dashed line, which is the same information. */
+  .route-progress {
+    display: none;
+    transform-origin: top left;
+  }
+
+  @keyframes route-down {
+    from {
+      transform: scaleY(0);
+    }
+  }
+
+  @keyframes route-across {
+    from {
+      transform: scaleX(0);
+    }
+  }
+
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .route-progress {
+        display: block;
+        animation: route-down linear both;
+        animation-timeline: view();
+        animation-range: cover 25% cover 65%;
+      }
+
+      @media (width >= 48rem) {
+        .route-progress {
+          animation-name: route-across;
+          animation-range: entry 100% cover 55%;
+        }
+      }
+    }
+  }
+
+  /* The chapter you are in, underlined in chalk rather than only recoloured. */
+  .nav-link {
+    background: linear-gradient(var(--gold), var(--gold)) 0 100% / 0 2px no-repeat;
+    padding-block: 4px;
+    transition:
+      background-size 250ms ease,
+      color 150ms ease;
+  }
+
+  .nav-link[aria-current] {
+    background-size: 100% 2px;
+  }
+
   .animate-ring-in {
     animation: ring-in 0.6s both ease-out;
   }
@@ -552,6 +658,18 @@
       fill 200ms ease,
       stroke 200ms ease;
   }
+}
+
+.theme-switching,
+.theme-switching * {
+  transition: none !important;
+}
+
+/* The floodlight: the new theme opens in a circle from the switch (see ThemeToggle). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }
 
 /* CLAUDE.md section 9: show final states, drop scroll-linked drawing and reveals. */

@@ -1,9 +1,11 @@
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { LiveStats } from "./cp/LiveStats";
-import { chapterById } from "@/content/chapters";
+import type { Chapter } from "@/content/chapters";
+import { PostCard } from "@/components/ui/PostCard";
+import { postsByRoom, PROBLEM_SOLVING } from "@/content/posts";
 import { platforms } from "@/content/platforms";
 
-const chapter = chapterById("cp");
+const notes = postsByRoom(PROBLEM_SOLVING).slice(0, 3);
 
 /**
  * Chapter 4 (T-044, live since T-075).
@@ -22,10 +24,15 @@ const chapter = chapterById("cp");
  * Section 11's rule is that nothing here is made up, and a claimed strength is the one thing on the
  * page that nobody could verify.
  */
-export default function CompetitiveProgramming() {
+export default function CompetitiveProgramming({ chapter }: { chapter: Chapter }) {
   return (
     <div className="stagger mx-auto max-w-(--container-content) px-4 py-16 md:py-24">
-      <SectionHeader id="cp-heading" label={chapter.label} title={chapter.title} />
+      <SectionHeader
+        id="cp-heading"
+        label={chapter.label}
+        title={chapter.title}
+        subtitle={chapter.subtitle}
+      />
 
       <div className="mt-8">
         <LiveStats
@@ -35,6 +42,19 @@ export default function CompetitiveProgramming() {
           }}
         />
       </div>
+
+      {notes.length > 0 ? (
+        <div className="stagger mt-12">
+          <h3 className="font-display text-h3 font-semibold md:text-h3-lg">Notes on problems</h3>
+          <ul className="stagger mt-4 grid gap-4 md:grid-cols-3">
+            {notes.map((post) => (
+              <li key={post.slug}>
+                <PostCard post={post} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
     </div>
   );
 }

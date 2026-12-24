@@ -10,6 +10,8 @@ import { useCallback, useEffect, useState } from "react";
  *   #project-{slug}  a project case study
  *   #room-{id}       a hobby room
  *   #moments-all     the full moments list
+ *   #post-{slug}     one post
+ *   #posts-all       every post
  *   #cv              the CV in the document viewer
  *   #cert-{id}       one certificate in the document viewer
  *   #photo-{id}      a moment's photo in the document viewer
@@ -25,6 +27,8 @@ export type HashRoute =
   | { kind: "project"; slug: string }
   | { kind: "room"; id: string }
   | { kind: "moments" }
+  | { kind: "post"; slug: string }
+  | { kind: "posts" }
   | { kind: "cv" }
   | { kind: "certificate"; id: string }
   | { kind: "photo"; id: string };
@@ -33,6 +37,8 @@ export function parseHash(hash: string): HashRoute | null {
   const value = hash.startsWith("#") ? hash.slice(1) : hash;
   if (!value) return null;
   if (value === "moments-all") return { kind: "moments" };
+  if (value === "posts-all") return { kind: "posts" };
+  if (value.startsWith("post-")) return { kind: "post", slug: value.slice("post-".length) };
   if (value === "cv") return { kind: "cv" };
   if (value.startsWith("project-"))
     return { kind: "project", slug: value.slice("project-".length) };
@@ -50,6 +56,10 @@ export function hashFor(route: HashRoute): string {
       return `#room-${route.id}`;
     case "moments":
       return "#moments-all";
+    case "post":
+      return `#post-${route.slug}`;
+    case "posts":
+      return "#posts-all";
     case "cv":
       return "#cv";
     case "certificate":

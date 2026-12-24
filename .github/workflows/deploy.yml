@@ -1,0 +1,60 @@
+name: Deploy the site
+
+# Runs when content or code reaches the main branch (every "Publish" in the editor is one of those),
+# and every six hours to refresh the Codeforces, LeetCode, GitHub and chess numbers.
+on:
+  push:
+    branches: [master, main]
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# A newer publish replaces one that is still building.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      # Gives the real address, so the repository can be renamed or given a domain with no code change.
+      - id: pages
+        uses: actions/configure-pages@v6
+
+      - name: Refresh the stats
+        run: pnpm stats
+        env:
+          GITHUB_TOKEN: ${{ secrets.STATS_TOKEN || github.token }}
+          NEXT_PUBLIC_SITE_URL: ${{ steps.pages.outputs.base_url }}
+
+      - name: Build
+        run: pnpm build
+        env:
+          NEXT_PUBLIC_SITE_URL: ${{ steps.pages.outputs.base_url }}
+          NEXT_PUBLIC_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          NEXT_PUBLIC_REPO: ${{ github.repository }}
+          NEXT_PUBLIC_BRANCH: ${{ github.event.repository.default_branch || github.ref_name }}
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: out
+      - id: deployment
+        uses: actions/deploy-pages@v5

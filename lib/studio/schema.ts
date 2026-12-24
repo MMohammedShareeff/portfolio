@@ -4,7 +4,7 @@
  * This file is the single description of every editable collection and field. Three things read it:
  *
  *   - the studio form, which renders a control per field;
- *   - the API route, which validates a save against it;
+ *   - the publisher, which refuses to commit anything that does not match it;
  *   - `scripts/check-content.mjs`, which validates the committed JSON on every build.
  *
  * So a new field is added here once, and all three follow. Keep this file plain data with no
@@ -43,7 +43,14 @@ export type FieldKind =
 
 /** Where an uploaded file is written. Each one maps to a folder in /public. */
 export type UploadTarget =
-  "certificate" | "moment-photo" | "project-cover" | "post-cover" | "profile-photo" | "cv";
+  | "certificate"
+  | "moment-photo"
+  | "project-cover"
+  | "post-cover"
+  | "section-image"
+  | "design-piece"
+  | "profile-photo"
+  | "cv";
 
 export type Field = {
   name: string;
@@ -60,6 +67,14 @@ export type Field = {
   fields?: readonly Field[];
   /** `group` only: the whole object may be absent, e.g. a moment with no certificate. */
   optional?: boolean;
+  /** `select` only: friendlier names for options that are short codes. */
+  optionLabels?: Readonly<Record<string, string>>;
+  /** `select` only: more options, taken from the ids of another collection. */
+  optionsFrom?: "rooms";
+  /** `text` only: has to be lower-case words joined by hyphens, because it ends up in a link. */
+  slug?: boolean;
+  /** Only ask for (and only check) this field when a sibling field has this value. */
+  showIf?: { field: string; is: string };
   /** `chips` only: suggestions offered while typing, gathered from the other records. */
   suggestFrom?: "self";
 };
@@ -84,6 +99,14 @@ export type Collection = {
   fields: readonly Field[];
 };
 
+/** Every collection of cards has this, so something can be drafted, or rested, without deleting it. */
+const HIDDEN: Field = {
+  name: "hidden",
+  label: "Hide from the site",
+  kind: "checkbox",
+  help: "Keeps it here in the editor but takes it off the page.",
+};
+
 const MOMENT_TYPES = [
   "Award",
   "Achievement",
@@ -95,12 +118,48 @@ const MOMENT_TYPES = [
 
 const JOURNEY_TYPES = ["Education", "Experience", "Activity", "Volunteering"] as const;
 
-const ROOM_IDS = ["football", "chess", "puzzles", "design"] as const;
+/** The sections the code knows how to draw, then "custom", which is drawn from its own fields. */
+export const SECTION_KINDS = [
+  "custom",
+  "about",
+  "toolkit",
+  "projects",
+  "cp",
+  "journey",
+  "moments",
+  "training",
+  "contact",
+] as const;
 
-const SOCIAL_IDS = ["email", "github", "linkedin", "codeforces"] as const;
+/** Hashes that already mean something else on the page, so a custom section cannot take them. */
+export const RESERVED_SECTION_IDS =
+  /^(top|main|cv|moments-all|posts-all|custom|(project|room|post|cert|photo)-.*)$/;
+
+const ROOM_ICONS = ["goal", "crown", "puzzle", "palette", "book", "music", "game", "star"] as const;
+
+const LINK_ICONS = [
+  "email",
+  "github",
+  "linkedin",
+  "codeforces",
+  "leetcode",
+  "phone",
+  "website",
+  "document",
+  "link",
+] as const;
 
 /** Mirrors `SkillGroup["icon"]`, which the Toolkit section resolves to a lucide icon. */
-const SKILL_ICONS = ["code", "layers", "database", "palette"] as const;
+const SKILL_ICONS = [
+  "code",
+  "layers",
+  "database",
+  "palette",
+  "server",
+  "wrench",
+  "cloud",
+  "trophy",
+] as const;
 
 /**
  * The accent a toolkit card can wear (T-139).
@@ -117,7 +176,7 @@ const moments: Collection = {
   title: "Moments",
   singular: "moment",
   description:
-    "Certificates, awards, competitions and volunteering. Chapter 6 shows the first three; the rest live in the moments panel.",
+    "Certificates, awards, competitions and volunteering. The page shows three, featured ones first; the rest open from “See all moments”.",
   file: "content/data/moments.json",
   idField: "id",
   titleField: "title",
@@ -125,10 +184,11 @@ const moments: Collection = {
   fields: [
     {
       name: "id",
-      label: "Id",
+      label: "Link name",
       kind: "text",
       required: true,
-      help: "Lower case, words joined by hyphens. It is the link to this moment, so changing it breaks any link already shared.",
+      slug: true,
+      help: "Filled in from the title. It is the link to this moment, so changing it later breaks any link already shared.",
       placeholder: "regional-finals",
     },
     { name: "type", label: "Type", kind: "select", required: true, options: MOMENT_TYPES },
@@ -145,7 +205,6 @@ const moments: Collection = {
       name: "photo",
       label: "Photo of the moment",
       kind: "image",
-      required: true,
       upload: "moment-photo",
       help: "The moment itself, not the document. At most 1600px wide.",
     },
@@ -169,9 +228,8 @@ const moments: Collection = {
           name: "thumb",
           label: "Thumbnail",
           kind: "image",
-          required: true,
           upload: "certificate",
-          help: "The small image shown as the tilted polaroid. At most 400px wide.",
+          help: "Optional. The small image shown as the tilted polaroid.",
         },
       ],
     },
@@ -185,21 +243,18 @@ const moments: Collection = {
       name: "moment",
       label: "The moment",
       kind: "textarea",
-      required: true,
       help: "Two or three sentences of story.",
     },
     {
       name: "memory",
       label: "The memory",
       kind: "text",
-      required: true,
       help: "One personal line. Shown in the handwritten font.",
     },
     {
       name: "skills",
       label: "Skills gained",
       kind: "chips",
-      required: true,
       suggestFrom: "self",
     },
     {
@@ -208,6 +263,7 @@ const moments: Collection = {
       kind: "checkbox",
       help: "The large moment at the top of the moments panel.",
     },
+    HIDDEN,
   ],
 };
 
@@ -216,7 +272,7 @@ const projects: Collection = {
   title: "Projects",
   singular: "project",
   description:
-    "The project cards in chapter 3 and the whole case study behind each one (D29: fields, not MDX).",
+    "The project cards, and the case study behind each one. Only the starred fields are needed; anything left empty is left off the page.",
   file: "content/data/projects.json",
   idField: "slug",
   titleField: "title",
@@ -224,10 +280,11 @@ const projects: Collection = {
   fields: [
     {
       name: "slug",
-      label: "Slug",
+      label: "Link name",
       kind: "text",
       required: true,
-      help: "Also the name of the MDX case study file and the link to the panel.",
+      slug: true,
+      help: "Filled in from the title. It is the link to this project, so changing it later breaks any link already shared.",
       placeholder: "matchday-stats",
     },
     { name: "title", label: "Title", kind: "text", required: true },
@@ -240,28 +297,25 @@ const projects: Collection = {
     },
     { name: "summary", label: "One-line description", kind: "textarea", required: true },
     { name: "stack", label: "Tech", kind: "chips", required: true, suggestFrom: "self" },
-    { name: "repoUrl", label: "Repository", kind: "url", required: true },
+    { name: "repoUrl", label: "Repository", kind: "url" },
     { name: "demoUrl", label: "Live demo", kind: "url" },
     {
       name: "cover",
       label: "Cover image",
       kind: "image",
-      required: true,
       upload: "project-cover",
     },
     {
       name: "role",
       label: "Role",
       kind: "text",
-      required: true,
       help: "Shown in the scoreboard row, e.g. “Solo developer”.",
     },
-    { name: "timeline", label: "When", kind: "text", required: true, placeholder: "2026" },
+    { name: "timeline", label: "When", kind: "text", placeholder: "2026" },
     {
       name: "team",
       label: "Team",
       kind: "text",
-      required: true,
       help: "“Just me” is a perfectly good answer.",
     },
     {
@@ -278,7 +332,6 @@ const projects: Collection = {
       name: "problem",
       label: "The problem",
       kind: "paragraphs",
-      required: true,
       help: "What was wrong before this existed. One paragraph per block.",
     },
     {
@@ -305,7 +358,6 @@ const projects: Collection = {
       name: "learned",
       label: "What I learned",
       kind: "paragraphs",
-      required: true,
       help: "The honest version. One paragraph per block.",
     },
     {
@@ -315,6 +367,7 @@ const projects: Collection = {
       upload: "project-cover",
       help: "Screenshots, opened full size in the document viewer.",
     },
+    HIDDEN,
   ],
 };
 
@@ -328,15 +381,23 @@ const posts: Collection = {
   titleField: "title",
   metaFields: ["room", "tag", "date"],
   fields: [
-    { name: "slug", label: "Slug", kind: "text", required: true },
+    { name: "slug", label: "Link name", kind: "text", required: true, slug: true },
     { name: "title", label: "Title", kind: "text", required: true },
-    { name: "room", label: "Room", kind: "select", required: true, options: ROOM_IDS },
+    {
+      name: "room",
+      label: "Where it belongs",
+      kind: "select",
+      required: true,
+      options: ["problem-solving"],
+      optionsFrom: "rooms",
+      help: "A hobby room, or problem-solving to show it in the problem solving section.",
+    },
     {
       name: "tag",
       label: "Tag",
       kind: "text",
       required: true,
-      help: "Football posts use Match analysis, Stats or Opinion.",
+      help: "Any word you like. Visitors can filter posts by it.",
     },
     { name: "date", label: "Date", kind: "date", required: true },
     {
@@ -358,8 +419,9 @@ const posts: Collection = {
       label: "The post",
       kind: "paragraphs",
       required: true,
-      help: "The full read, one paragraph per block (D29: a field, not an MDX file).",
+      help: "The full read, with a blank line between paragraphs.",
     },
+    HIDDEN,
   ],
 };
 
@@ -367,13 +429,13 @@ const journey: Collection = {
   name: "journey",
   title: "Journey",
   singular: "entry",
-  description: "The timeline in chapter 5: education, experience, activities and volunteering.",
+  description: "The timeline: education, experience, activities and volunteering.",
   file: "content/data/journey.json",
   idField: "id",
   titleField: "title",
   metaFields: ["year", "place", "type"],
   fields: [
-    { name: "id", label: "Id", kind: "text", required: true },
+    { name: "id", label: "Link name", kind: "text", required: true, slug: true },
     {
       name: "year",
       label: "Year",
@@ -384,7 +446,8 @@ const journey: Collection = {
     { name: "title", label: "Title", kind: "text", required: true },
     { name: "place", label: "Place", kind: "text", required: true },
     { name: "type", label: "Type", kind: "select", required: true, options: JOURNEY_TYPES },
-    { name: "description", label: "Description", kind: "textarea", required: true },
+    { name: "description", label: "Description", kind: "textarea" },
+    HIDDEN,
   ],
 };
 
@@ -392,13 +455,13 @@ const skills: Collection = {
   name: "skills",
   title: "Toolkit",
   singular: "card",
-  description: "The four cards in chapter 2 and the chips on them.",
+  description: "The skill cards and the chips on them.",
   file: "content/data/skills.json",
   idField: "id",
   titleField: "title",
   metaFields: ["icon"],
   fields: [
-    { name: "id", label: "Id", kind: "text", required: true },
+    { name: "id", label: "Link name", kind: "text", required: true, slug: true },
     { name: "title", label: "Card title", kind: "text", required: true },
     { name: "icon", label: "Icon", kind: "select", required: true, options: SKILL_ICONS },
     {
@@ -409,6 +472,7 @@ const skills: Collection = {
       help: "The colour of this card's icon tile. From the palette, so it reads correctly in both light and dark.",
     },
     { name: "skills", label: "Skills", kind: "chips", required: true, suggestFrom: "self" },
+    HIDDEN,
   ],
 };
 
@@ -424,13 +488,20 @@ const stats: Collection = {
   title: "Hand-entered stats",
   singular: "stat",
   description:
-    "A number from a platform with no API, typed by you. Shown in chapter 4 as a card marked 'entered by hand', never with a live dot. Leave the value empty and the platform is shown only as a link.",
+    "A number from a platform with no API, typed by you. Shown in the problem solving section, marked as entered by hand. Leave the value empty to show only a link.",
   file: "content/data/stats.json",
   idField: "id",
   titleField: "label",
   metaFields: ["value"],
   fields: [
-    { name: "id", label: "Id", kind: "text", required: true, placeholder: "cses" },
+    {
+      name: "id",
+      label: "Link name",
+      kind: "text",
+      required: true,
+      slug: true,
+      placeholder: "cses",
+    },
     { name: "label", label: "Platform", kind: "text", required: true, placeholder: "CSES" },
     {
       name: "value",
@@ -460,13 +531,19 @@ const profile: Collection = {
   name: "profile",
   title: "Profile",
   singular: "profile",
-  description:
-    "Name, tagline, about, contact details and the CV. The job title and the moments subtitle are fixed in code and cannot be edited here.",
+  description: "Name, job title, tagline, about, contact links and the CV.",
   file: "content/data/profile.json",
   single: true,
   titleField: "name",
   fields: [
     { name: "name", label: "Name", kind: "text", required: true },
+    {
+      name: "title",
+      label: "Job title",
+      kind: "text",
+      required: true,
+      help: "The gold line under your name, and part of the browser tab and share card.",
+    },
     {
       name: "initials",
       label: "Monogram",
@@ -497,16 +574,16 @@ const profile: Collection = {
       // Not required since T-154: the hero's dashed pills were removed, so nothing renders this
       // today. The field and the data are kept rather than deleted, because they are the owner's
       // content and the four rooms in chapter 7 are the same four interests.
-      help: "Not shown on the page at the moment. The tagline names these interests in a sentence, and chapter 7 is built from the same four.",
+      help: "Not shown on the page at the moment. The tagline already names them.",
     },
     { name: "availability", label: "Availability line", kind: "text", required: true },
     {
       name: "socials",
-      label: "Contact details",
+      label: "Links",
       kind: "list",
-      help: "Each one gets a copy button in the contact chapter.",
+      help: "Add as many as you like. They show in the contact section and the footer.",
       fields: [
-        { name: "id", label: "Kind", kind: "select", required: true, options: SOCIAL_IDS },
+        { name: "icon", label: "Icon", kind: "select", required: true, options: LINK_ICONS },
         { name: "label", label: "Label", kind: "text", required: true },
         {
           name: "value",
@@ -545,14 +622,267 @@ const profile: Collection = {
   ],
 };
 
+const sections: Collection = {
+  name: "sections",
+  title: "Page sections",
+  singular: "section",
+  description:
+    "Every section of the page, in order. Move them, rename them, hide them, or add your own with the kind “Custom”.",
+  file: "content/data/sections.json",
+  idField: "id",
+  titleField: "title",
+  metaFields: ["nav"],
+  fields: [
+    {
+      name: "kind",
+      label: "Kind",
+      kind: "select",
+      required: true,
+      options: SECTION_KINDS,
+      optionLabels: {
+        custom: "Custom (your own)",
+        about: "About",
+        toolkit: "Toolkit",
+        projects: "Projects",
+        cp: "Problem solving",
+        journey: "Journey",
+        moments: "Moments",
+        training: "Hobby rooms",
+        contact: "Contact",
+      },
+      help: "“Custom” is your own section, written below. The others are built in and take their content from their own page in this editor.",
+    },
+    { name: "title", label: "Title", kind: "text", required: true },
+    {
+      name: "id",
+      label: "Link name",
+      kind: "text",
+      required: true,
+      slug: true,
+      showIf: { field: "kind", is: "custom" },
+      help: "Filled in from the title. The section's address, such as #talks.",
+    },
+    {
+      name: "nav",
+      label: "Name in the menu",
+      kind: "text",
+      required: true,
+      help: "One or two words.",
+    },
+    {
+      name: "label",
+      label: "Handwritten line",
+      kind: "text",
+      placeholder: "set pieces",
+      help: "The small chalk note above the title. The chapter number is added for you.",
+    },
+    { name: "subtitle", label: "Subtitle", kind: "textarea" },
+    {
+      name: "body",
+      label: "Text",
+      kind: "paragraphs",
+      showIf: { field: "kind", is: "custom" },
+      help: "Optional. Leave a blank line between paragraphs.",
+    },
+    {
+      name: "layout",
+      label: "Show the items as",
+      kind: "select",
+      options: ["cards", "list", "gallery"],
+      showIf: { field: "kind", is: "custom" },
+    },
+    {
+      name: "items",
+      label: "Items",
+      kind: "list",
+      showIf: { field: "kind", is: "custom" },
+      fields: [
+        { name: "title", label: "Title", kind: "text", required: true },
+        { name: "meta", label: "Small line", kind: "text", help: "A date, a place, a role." },
+        { name: "text", label: "Text", kind: "textarea" },
+        { name: "image", label: "Image", kind: "image", upload: "section-image" },
+        { name: "url", label: "Link", kind: "url" },
+        { name: "urlLabel", label: "Link text", kind: "text", placeholder: "Read more" },
+      ],
+    },
+    {
+      name: "board",
+      label: "Blue board background",
+      kind: "checkbox",
+      showIf: { field: "kind", is: "custom" },
+    },
+    HIDDEN,
+  ],
+};
+
+const rooms: Collection = {
+  name: "rooms",
+  title: "Hobby rooms",
+  singular: "room",
+  description: "The rooms in “Off the pitch”. A new room gets a card and its own panel.",
+  file: "content/data/rooms.json",
+  idField: "id",
+  titleField: "title",
+  metaFields: ["oneLiner"],
+  fields: [
+    {
+      name: "id",
+      label: "Link name",
+      kind: "text",
+      required: true,
+      slug: true,
+      help: "Filled in from the title. Posts point at it, so changing it unlinks them.",
+    },
+    { name: "title", label: "Title", kind: "text", required: true },
+    { name: "icon", label: "Icon", kind: "select", required: true, options: ROOM_ICONS },
+    { name: "oneLiner", label: "One line", kind: "text", required: true },
+    { name: "intro", label: "Introduction", kind: "textarea", required: true },
+    {
+      name: "keyStat",
+      label: "Headline number",
+      kind: "group",
+      optional: true,
+      fields: [
+        { name: "value", label: "Value", kind: "text", required: true, placeholder: "4:12" },
+        { name: "label", label: "Label", kind: "text", required: true },
+      ],
+    },
+    {
+      name: "featured",
+      label: "Featured note",
+      kind: "group",
+      optional: true,
+      fields: [
+        { name: "title", label: "Title", kind: "text", required: true },
+        { name: "text", label: "Text", kind: "textarea", required: true },
+      ],
+    },
+    {
+      name: "football",
+      label: "Formation board",
+      kind: "group",
+      optional: true,
+      help: "Positions are percentages of the pitch: 0 to 100 across, and 0 (their goal) to 100 (yours) down.",
+      fields: [
+        { name: "formation", label: "Formation", kind: "text", required: true },
+        {
+          name: "players",
+          label: "Players",
+          kind: "list",
+          fields: [
+            { name: "label", label: "Position", kind: "text", required: true },
+            { name: "x", label: "Across", kind: "number", required: true },
+            { name: "y", label: "Down", kind: "number", required: true },
+          ],
+        },
+        {
+          name: "runs",
+          label: "Runs",
+          kind: "list",
+          fields: [
+            { name: "label", label: "What the run is", kind: "text", required: true },
+            {
+              name: "from",
+              label: "From",
+              kind: "group",
+              fields: [
+                { name: "x", label: "Across", kind: "number", required: true },
+                { name: "y", label: "Down", kind: "number", required: true },
+              ],
+            },
+            {
+              name: "to",
+              label: "To",
+              kind: "group",
+              fields: [
+                { name: "x", label: "Across", kind: "number", required: true },
+                { name: "y", label: "Down", kind: "number", required: true },
+              ],
+            },
+          ],
+        },
+        {
+          name: "bars",
+          label: "Number bars",
+          kind: "list",
+          fields: [
+            { name: "label", label: "Label", kind: "text", required: true },
+            { name: "value", label: "Value", kind: "number", required: true },
+            { name: "max", label: "Out of", kind: "number", required: true },
+          ],
+        },
+      ],
+    },
+    {
+      name: "chess",
+      label: "Chess board",
+      kind: "group",
+      optional: true,
+      help: "Shows your chess.com ratings, plus anything you write here.",
+      fields: [
+        { name: "working", label: "Working on", kind: "text" },
+        {
+          name: "games",
+          label: "Favourite games",
+          kind: "list",
+          fields: [
+            { name: "title", label: "Title", kind: "text", required: true },
+            { name: "line", label: "Opening", kind: "text", required: true },
+            { name: "why", label: "Why", kind: "textarea", required: true },
+          ],
+        },
+      ],
+    },
+    {
+      name: "puzzles",
+      label: "Puzzle times",
+      kind: "group",
+      optional: true,
+      fields: [
+        { name: "kinds", label: "Kinds", kind: "chips" },
+        {
+          name: "bests",
+          label: "Personal bests",
+          kind: "list",
+          fields: [
+            { name: "label", label: "Label", kind: "text", required: true },
+            { name: "value", label: "Value", kind: "text", required: true },
+          ],
+        },
+      ],
+    },
+    {
+      name: "design",
+      label: "Design gallery",
+      kind: "group",
+      optional: true,
+      fields: [
+        {
+          name: "pieces",
+          label: "Pieces",
+          kind: "list",
+          fields: [
+            { name: "title", label: "Title", kind: "text", required: true },
+            { name: "kind", label: "Kind", kind: "text", required: true, placeholder: "Poster" },
+            { name: "file", label: "Image", kind: "image", required: true, upload: "design-piece" },
+          ],
+        },
+      ],
+    },
+    HIDDEN,
+  ],
+};
+
 export const collections: readonly Collection[] = [
-  moments,
+  sections,
   projects,
-  posts,
+  profile,
   journey,
+  moments,
+  posts,
+  rooms,
   skills,
   stats,
-  profile,
 ];
 
 export function collectionByName(name: string): Collection | undefined {
@@ -565,6 +895,8 @@ export const uploadFolders: Record<UploadTarget, string> = {
   "moment-photo": "images/moments",
   "project-cover": "images/projects",
   "post-cover": "images/posts",
+  "section-image": "images/sections",
+  "design-piece": "images/design",
   "profile-photo": "images",
   cv: "cv",
 };
@@ -574,6 +906,8 @@ export const uploadExtensions: Record<UploadTarget, readonly string[]> = {
   "moment-photo": [".png", ".jpg", ".jpeg", ".webp", ".avif"],
   "project-cover": [".png", ".jpg", ".jpeg", ".webp", ".avif"],
   "post-cover": [".png", ".jpg", ".jpeg", ".webp", ".avif"],
+  "section-image": [".png", ".jpg", ".jpeg", ".webp", ".avif"],
+  "design-piece": [".png", ".jpg", ".jpeg", ".webp", ".avif"],
   "profile-photo": [".png", ".jpg", ".jpeg", ".webp", ".avif"],
   cv: [".pdf", ".png", ".jpg", ".jpeg", ".webp", ".avif"],
 };

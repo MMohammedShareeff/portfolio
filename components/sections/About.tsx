@@ -1,8 +1,6 @@
 import { SectionHeader } from "@/components/ui/SectionHeader";
-import { chapterById } from "@/content/chapters";
+import type { Chapter } from "@/content/chapters";
 import { profile } from "@/content/profile";
-
-const chapter = chapterById("about");
 
 /**
  * T-041, reduced to its paragraphs at T-154.
@@ -21,10 +19,15 @@ const chapter = chapterById("about");
  * One column, not two: the paragraphs are capped at 65 characters (section 5) and a second empty
  * column beside them would only be a gap with a name.
  */
-export default function About() {
+export default function About({ chapter }: { chapter: Chapter }) {
   return (
     <div className="stagger mx-auto max-w-(--container-content) px-4 py-16 md:py-24">
-      <SectionHeader id="about-heading" label={chapter.label} title={chapter.title} />
+      <SectionHeader
+        id="about-heading"
+        label={chapter.label}
+        title={chapter.title}
+        subtitle={chapter.subtitle}
+      />
       {/* Nested `stagger` (T-153), so each paragraph arrives as you reach it. */}
       <div className="stagger mt-8 space-y-4">
         {profile.about.map((paragraph) => (

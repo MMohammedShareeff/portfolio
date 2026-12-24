@@ -942,9 +942,9 @@ reason stays on the record.
 | T-100 | Accessibility audit and fixes | M    | M3         | review |
 | T-101 | Performance audit and fixes   | M    | M3         | blocked |
 | T-102 | Metadata, OG image, favicon   | S    | T-040      | review |
-| T-103 | JSON-LD, sitemap, robots      | S    | T-102      | todo   |
-| T-104 | 404 page and error boundaries | S    | T-020      | todo   |
-| T-105 | Studio accessibility pass     | S    | T-100      | todo   |
+| T-103 | JSON-LD, sitemap, robots      | S    | T-102      | done   |
+| T-104 | 404 page and error boundaries | S    | T-020      | review   |
+| T-105 | Studio accessibility pass     | S    | T-100      | review   |
 
 **T-100:** keyboard-only pass through the whole page, panels and viewer. Screen reader pass. Contrast check in both themes (WCAG AA). Fix every issue found.
 
@@ -1055,11 +1055,11 @@ reason stays on the record.
 
 | ID    | Title                               | Size | Depends on                     | Status  |
 | ----- | ----------------------------------- | ---- | ------------------------------ | ------- |
-| T-110 | Replace placeholder profile content | M    | owner content                  | in-progress |
-| T-111 | Real projects and case studies      | L    | owner content                  | blocked |
-| T-112 | Real moments, certificates and CV   | M    | owner content                  | blocked |
+| T-110 | Replace placeholder profile content | M    | owner content                  | review |
+| T-111 | Real projects and case studies      | L    | owner content                  | in-progress |
+| T-112 | Real moments, certificates and CV   | M    | owner content                  | in-progress |
 | T-113 | Real hobby posts and stats handles  | M    | owner content                  | in-progress |
-| T-115 | Vercel project and address          | S    | —                              | review  |
+| T-115 | Vercel project and address          | S    | —                              | dropped  |
 | T-114 | Deploy to Vercel and final checks   | M    | T-110 – T-113, T-115, phase 10 | todo    |
 
 **Landed 2026-10-28, the owner's real identity and handles:**
@@ -1256,14 +1256,14 @@ runtime. Neon free Postgres, Drizzle, and Vercel Blob for uploaded files (CLAUDE
 
 | ID    | Title                                      | Size | Depends on     | Status |
 | ----- | ------------------------------------------ | ---- | -------------- | ------ |
-| T-130 | Neon, Drizzle and the seed                 | M    | T-120          | todo   |
-| T-131 | One content reader: database, JSON fallback | M    | T-130          | todo   |
-| T-132 | Google sign-in restricted to one address   | M    | T-130          | todo   |
-| T-133 | Studio writes to the database and Blob     | L    | T-131, T-132   | todo   |
-| T-134 | Rooms and post tags become data            | M    | T-131          | todo   |
-| T-135 | Posts: browse by tag, shareable links      | M    | T-134, T-063   | todo   |
+| T-130 | Neon, Drizzle and the seed                 | M    | T-120          | dropped   |
+| T-131 | One content reader: database, JSON fallback | M    | T-130          | dropped   |
+| T-132 | Google sign-in restricted to one address   | M    | T-130          | dropped   |
+| T-133 | Studio writes to the database and Blob     | L    | T-131, T-132   | done   |
+| T-134 | Rooms and post tags become data            | M    | T-131          | review   |
+| T-135 | Posts: browse by tag, shareable links      | M    | T-134, T-063   | review   |
 | T-136 | Option lists become editable               | S    | T-133          | todo   |
-| T-138 | Any number of links, each with an icon     | M    | T-124          | todo   |
+| T-138 | Any number of links, each with an icon     | M    | T-124          | review   |
 | T-139 | A colour per toolkit block                 | S    | T-124          | review |
 | T-147 | The contact chapter, organised             | M    | T-140          | review |
 | T-148 | What was actually not lazy                 | M    | —              | review |
@@ -1272,7 +1272,7 @@ runtime. Neon free Postgres, Drizzle, and Vercel Blob for uploaded files (CLAUDE
 | T-151 | Per-call refresh cadence                  | S    | T-148          | review |
 | T-152 | The four tiles, and the arrival timing    | M    | T-150          | review |
 | T-145 | Chapter 7 becomes "Off the pitch"           | S    | —              | review |
-| T-137 | Remove the placeholder content             | S    | T-133, phase 11| todo   |
+| T-137 | Remove the placeholder content             | S    | T-133, phase 11| review   |
 
 **T-130: Neon, Drizzle and the seed**
 
@@ -1842,3 +1842,23 @@ runtime. Neon free Postgres, Drizzle, and Vercel Blob for uploaded files (CLAUDE
 - Acceptance: no "Your Name", no placeholder image and no `TODO(content)` left anywhere in the
   shipped site; `pnpm check:content` passes against the real data.
 - Notes:
+
+---
+
+## Phase 14: GitHub Pages and the private editor (2026-12-24)
+
+The owner chose GitHub Pages, which replaces the Vercel and Neon plan (CLAUDE.md D36 to D38). T-115 and
+T-130 to T-132 are `dropped` for that reason; T-133's goal is met by commits instead of a database.
+
+| ID    | Title                                                        | Status |
+| ----- | ------------------------------------------------------------ | ------ |
+| T-170 | Static export, base path, bundled fonts, deploy workflow     | review |
+| T-171 | Stats fetched before each build and every six hours          | review |
+| T-172 | Private editor that publishes through GitHub                 | review |
+| T-173 | Sections, rooms and links as data; custom sections           | review |
+| T-174 | Posts at their own address, filter by tag, problem solving posts | review |
+| T-175 | Starter content from the CV; placeholders removed            | review |
+| T-176 | Hero move, project plays, journey route, theme spread        | review |
+
+Still open: T-136 (option lists), T-101 (performance on the live address), T-141 and T-142 (a list of
+prepared contests, and "see all" for the journey and toolkit), and T-114, going live.

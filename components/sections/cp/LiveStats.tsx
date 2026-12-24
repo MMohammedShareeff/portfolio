@@ -272,10 +272,10 @@ export function LiveStats({
                 <th scope="col" className="px-4 py-3 font-semibold">
                   Contest
                 </th>
-                <th scope="col" className="px-4 py-3 font-semibold">
+                <th scope="col" className="hidden px-4 py-3 font-semibold sm:table-cell">
                   Rank
                 </th>
-                <th scope="col" className="px-4 py-3 font-semibold">
+                <th scope="col" className="hidden px-4 py-3 font-semibold sm:table-cell">
                   Solved
                 </th>
                 <th scope="col" className="px-4 py-3 font-semibold">
@@ -334,8 +334,10 @@ export function LiveStats({
                         {contest.date}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-ui tabular-nums">{contest.rank ?? "—"}</td>
-                    <td className="px-4 py-3 text-ui tabular-nums">
+                    <td className="hidden px-4 py-3 text-ui tabular-nums sm:table-cell">
+                      {contest.rank ?? "—"}
+                    </td>
+                    <td className="hidden px-4 py-3 text-ui tabular-nums sm:table-cell">
                       {typeof contest.solved === "number" ? (
                         <>
                           <span className="font-semibold text-ink">{contest.solved}</span>

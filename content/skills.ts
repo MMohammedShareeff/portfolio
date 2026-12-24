@@ -1,9 +1,4 @@
-// The toolkit cards live in content/data/skills.json and are edited through /studio (CLAUDE.md
-// section 19).
-//
-// TODO(content): the card titles and chips are still the ones written for the build. Replace them
-// in the studio, not here.
-
+// The toolkit cards live in content/data/skills.json and are changed in the editor.
 import data from "./data/skills.json";
 
 /**
@@ -18,10 +13,11 @@ export type SkillGroup = {
   /** One of the cards in chapter 2 (CLAUDE.md section 6). */
   title: string;
   /** Icon name, resolved to a component in the Toolkit section. */
-  icon: "code" | "layers" | "database" | "palette";
+  icon: "code" | "layers" | "database" | "palette" | "server" | "wrench" | "cloud" | "trophy";
   /** Optional: the colour of the icon tile. Left out, the tile is `--tint`. */
   accent?: SkillAccent;
   skills: string[];
+  hidden?: boolean;
 };
 
-export const skillGroups: SkillGroup[] = data as SkillGroup[];
+export const skillGroups: SkillGroup[] = (data as SkillGroup[]).filter((group) => !group.hidden);

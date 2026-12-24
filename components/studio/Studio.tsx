@@ -1,80 +1,314 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ExternalLink, Loader2, LogOut, Rocket } from "lucide-react";
 import { CollectionEditor } from "./CollectionEditor";
-import { collections } from "@/lib/studio/schema";
+import { Connect } from "./Connect";
+import { UploadsContext, type UploadResult } from "./uploads";
+import { ThemeToggle } from "@/components/layout/ThemeToggle";
+import { asset } from "@/lib/asset";
 import { cn } from "@/lib/cn";
+import {
+  buildState,
+  loadContent,
+  publish,
+  type BuildState,
+  type Connection,
+  type Content,
+} from "@/lib/studio/github";
+import { collections, type UploadTarget } from "@/lib/studio/schema";
+import { forgetConnection, savedConnection } from "@/lib/studio/session";
+import { prepareUpload } from "@/lib/studio/upload";
+import { validateCollection, type Json } from "@/lib/studio/validate";
 
-/**
- * The content studio shell (T-123, CLAUDE.md section 19).
- *
- * It exists so that adding a certificate, a post or a project never means editing a TypeScript
- * array (decision D23). This part is only the frame: the sidebar of collections, and whichever
- * `CollectionEditor` is open.
- *
- * The editor is **keyed on the collection name**, so switching collection remounts it with empty
- * state instead of needing an effect to clear the previous one's records.
- *
- * Only reachable in development. `app/studio/page.tsx` answers 404 otherwise, and so do both API
- * routes.
- */
+type Phase =
+  | { kind: "starting" }
+  | { kind: "locked"; notice?: string }
+  | { kind: "open"; connection: Connection; content: Content };
+
+/** The content editor: unlock it with a GitHub key, change anything, publish it all at once. */
 export function Studio() {
-  const [collectionName, setCollectionName] = useState(collections[0].name);
-  const [dirty, setDirty] = useState(false);
+  const [phase, setPhase] = useState<Phase>({ kind: "starting" });
 
-  const collection = collections.find((entry) => entry.name === collectionName) ?? collections[0];
+  useEffect(() => {
+    let active = true;
+    const saved = savedConnection();
+    const load = saved ? loadContent(saved) : Promise.reject(new Error(""));
+    load.then(
+      (content) => active && setPhase({ kind: "open", connection: saved!, content }),
+      (error: Error) => active && setPhase({ kind: "locked", notice: error.message }),
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (phase.kind === "starting") {
+    return (
+      <p role="status" className="flex min-h-dvh items-center justify-center text-body text-muted">
+        Opening the editor…
+      </p>
+    );
+  }
+  if (phase.kind === "locked") {
+    return (
+      <Connect
+        notice={phase.notice}
+        onConnected={(connection, content) => setPhase({ kind: "open", connection, content })}
+      />
+    );
+  }
+  return (
+    <Editor
+      connection={phase.connection}
+      initial={phase.content}
+      onLock={() => {
+        forgetConnection();
+        setPhase({ kind: "locked" });
+      }}
+    />
+  );
+}
+
+type PublishState =
+  | { kind: "idle" }
+  | { kind: "publishing" }
+  | { kind: "failed"; message: string }
+  | { kind: "published"; sha: string; build: BuildState };
+
+const BUILD_MESSAGE: Record<BuildState, string> = {
+  waiting: "Published. The site is about to rebuild…",
+  building: "Published. The site is rebuilding, which takes a couple of minutes…",
+  live: "Your changes are live.",
+  failed:
+    "Published, but the rebuild failed, so the site still shows the old version. Open the Actions tab on GitHub to see why.",
+  unknown: "Published. Your changes will be live in a few minutes.",
+};
+
+function Editor({
+  connection,
+  initial,
+  onLock,
+}: {
+  connection: Connection;
+  initial: Content;
+  onLock: () => void;
+}) {
+  const [saved, setSaved] = useState(initial);
+  const [draft, setDraft] = useState(initial);
+  const [current, setCurrent] = useState(collections[0].name);
+  const [state, setState] = useState<PublishState>({ kind: "idle" });
+  /** Files waiting for the next publish, and pictures of every file added in this visit. */
+  const files = useRef(new Map<string, Blob>());
+  const [previews, setPreviews] = useState<Record<string, string>>({});
+
+  const status = useMemo(
+    () =>
+      collections.map((collection) => ({
+        collection,
+        changed: JSON.stringify(draft[collection.name]) !== JSON.stringify(saved[collection.name]),
+        errors: validateCollection(collection, draft[collection.name]),
+      })),
+    [draft, saved],
+  );
+  const changed = status.filter((entry) => entry.changed);
+  const problems = status.reduce((sum, entry) => sum + entry.errors.length, 0);
+  const publishing = state.kind === "publishing";
+
+  useEffect(() => {
+    if (changed.length === 0) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [changed.length]);
+
+  // Follows the rebuild until it is over, then stops asking.
+  const watching = state.kind === "published" ? state.sha : null;
+  useEffect(() => {
+    if (!watching) return;
+    let active = true;
+    let timer: ReturnType<typeof setTimeout>;
+    const startedAt = Date.now();
+    const check = async () => {
+      let build = await buildState(connection, watching);
+      if (!active) return;
+      const over = build === "live" || build === "failed" || build === "unknown";
+      if (!over && Date.now() - startedAt > 900_000) build = "unknown";
+      setState((now) =>
+        now.kind === "published" && now.sha === watching ? { ...now, build } : now,
+      );
+      if (build === "waiting" || build === "building") timer = setTimeout(check, 8000);
+    };
+    timer = setTimeout(check, 4000);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [connection, watching]);
+
+  const add = useCallback(async (file: File, target: UploadTarget): Promise<UploadResult> => {
+    const { path, blob, kind } = await prepareUpload(file, target);
+    files.current.set(path, blob);
+    setPreviews((now) => ({ ...now, [path]: URL.createObjectURL(blob) }));
+    return { publicPath: path, kind };
+  }, []);
+  const uploads = useMemo(
+    () => ({ add, preview: (path: string) => previews[path] ?? asset(path) }),
+    [add, previews],
+  );
+
+  async function publishAll() {
+    setState({ kind: "publishing" });
+    const snapshot = draft;
+    // A photo that was added and then taken out again is not worth committing.
+    const used = JSON.stringify(changed.map((entry) => snapshot[entry.collection.name]));
+    const pending = [...files.current].filter(([path]) => used.includes(JSON.stringify(path)));
+    try {
+      const sha = await publish(
+        connection,
+        changed.map(({ collection: { name } }) => ({
+          name,
+          before: saved[name],
+          after: snapshot[name],
+        })),
+        pending.map(([path, blob]) => ({ path, blob })),
+      );
+      for (const [path] of pending) files.current.delete(path);
+      setSaved(snapshot);
+      setState({ kind: "published", sha, build: "waiting" });
+    } catch (error) {
+      setState({ kind: "failed", message: (error as Error).message });
+    }
+  }
+
+  const active = status.find((entry) => entry.collection.name === current) ?? status[0];
+  const rooms = Array.isArray(draft.rooms) ? (draft.rooms as { id?: string }[]) : [];
 
   return (
-    <div className="min-h-screen bg-page text-ink">
-      <header className="border-b border-line bg-surface">
-        <div className="mx-auto flex max-w-[1400px] flex-wrap items-baseline gap-3 px-4 py-3">
-          <h1 className="font-display text-h3 font-semibold md:text-h3-lg">Content studio</h1>
-          <span className="rounded-full bg-tint px-2.5 py-1 text-ui font-semibold text-muted">
-            development only
-          </span>
-          <p className="text-ui text-muted">
-            Edits files in this repository. Nothing is live until you commit and push.
-          </p>
-        </div>
-      </header>
-
-      <div className="mx-auto flex max-w-[1400px] flex-col gap-6 px-4 py-6 lg:flex-row lg:items-start">
-        <nav
-          aria-label="Collections"
-          className="flex flex-wrap gap-2 lg:w-44 lg:shrink-0 lg:flex-col"
-        >
-          {collections.map((entry) => (
-            <button
-              key={entry.name}
-              type="button"
-              onClick={() => {
-                // Switching collection throws away unsaved edits, because nothing is kept in
-                // memory for a collection that is not open.
-                if (dirty && !window.confirm("Leave unsaved changes behind?")) return;
-                setDirty(false);
-                setCollectionName(entry.name);
-              }}
-              aria-current={entry.name === collectionName ? "true" : undefined}
-              className={cn(
-                "rounded-lg px-3 py-2 text-left text-ui font-semibold transition-colors",
-                entry.name === collectionName
-                  ? "bg-tint text-ink"
-                  : "text-muted hover:bg-tint hover:text-ink",
-              )}
+    <UploadsContext value={uploads}>
+      <div className="min-h-dvh bg-page text-ink">
+        <header className="sticky top-0 z-20 border-b border-line bg-surface">
+          <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
+            <h1 className="mr-auto font-display text-h3 font-semibold md:text-h3-lg">
+              Portfolio editor
+            </h1>
+            <a
+              href={asset("/")}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="View the site"
+              title="View the site"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line hover:border-gold"
             >
-              {entry.title}
+              <ExternalLink aria-hidden="true" className="h-4 w-4" />
+            </a>
+            <ThemeToggle />
+            <button
+              type="button"
+              aria-label="Lock the editor"
+              title="Lock the editor"
+              onClick={() => {
+                if (changed.length && !window.confirm("Lock the editor and lose your changes?"))
+                  return;
+                onLock();
+              }}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line hover:border-gold"
+            >
+              <LogOut aria-hidden="true" className="h-4 w-4" />
             </button>
-          ))}
-        </nav>
+            <button
+              type="button"
+              onClick={publishAll}
+              disabled={changed.length === 0 || problems > 0 || publishing}
+              className="inline-flex h-10 items-center gap-2 rounded-full bg-gold px-5 text-ui font-semibold text-on-gold hover:brightness-95 disabled:opacity-50"
+            >
+              {publishing ? (
+                <Loader2 aria-hidden="true" className="h-4 w-4 motion-safe:animate-spin" />
+              ) : (
+                <Rocket aria-hidden="true" className="h-4 w-4" />
+              )}
+              {publishing ? "Publishing…" : "Publish"}
+            </button>
 
-        <div className="min-w-0 flex-1">
-          <CollectionEditor
-            key={collection.name}
-            collection={collection}
-            onDirtyChange={setDirty}
-          />
+            <p role="status" className="w-full text-ui text-muted">
+              {state.kind === "failed" ? (
+                <span className="font-semibold text-danger">{state.message}</span>
+              ) : publishing ? (
+                "Sending your changes to GitHub…"
+              ) : problems > 0 ? (
+                <span className="font-semibold text-danger">
+                  {problems === 1 ? "1 thing" : `${problems} things`} to fix before you can publish,
+                  in{" "}
+                  {status
+                    .filter((entry) => entry.errors.length)
+                    .map((entry) => entry.collection.title)
+                    .join(", ")}
+                  .
+                </span>
+              ) : changed.length > 0 ? (
+                `Not published yet: ${changed.map((entry) => entry.collection.title).join(", ")}.`
+              ) : state.kind === "published" ? (
+                <span
+                  className={cn(
+                    "font-semibold",
+                    state.build === "failed" ? "text-danger" : "text-success",
+                  )}
+                >
+                  {BUILD_MESSAGE[state.build]}
+                </span>
+              ) : (
+                "Everything here is published."
+              )}
+            </p>
+          </div>
+        </header>
+
+        <div className="mx-auto flex max-w-[1400px] flex-col gap-6 px-4 py-6 lg:flex-row lg:items-start">
+          <nav
+            aria-label="What to edit"
+            className="flex flex-wrap gap-2 lg:sticky lg:top-28 lg:w-48 lg:shrink-0 lg:flex-col"
+          >
+            {status.map(({ collection, changed: isChanged, errors }) => (
+              <button
+                key={collection.name}
+                type="button"
+                onClick={() => setCurrent(collection.name)}
+                aria-current={collection.name === current ? "page" : undefined}
+                className={cn(
+                  "flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-ui font-semibold transition-colors hover:bg-tint hover:text-ink",
+                  collection.name === current ? "bg-tint text-ink" : "text-muted",
+                )}
+              >
+                {collection.title}
+                {errors.length || isChanged ? (
+                  <span
+                    className={cn("h-2 w-2 rounded-full", errors.length ? "bg-danger" : "bg-gold")}
+                  >
+                    <span className="sr-only">
+                      {errors.length ? ", has something to fix" : ", changed"}
+                    </span>
+                  </span>
+                ) : null}
+              </button>
+            ))}
+          </nav>
+
+          <fieldset disabled={publishing} className="min-w-0 flex-1">
+            <CollectionEditor
+              key={active.collection.name}
+              collection={active.collection}
+              data={draft[active.collection.name]}
+              saved={saved[active.collection.name]}
+              errors={active.errors}
+              options={{ rooms: rooms.map((room) => room.id ?? "").filter(Boolean) }}
+              onChange={(next: Json) => {
+                setDraft((now) => ({ ...now, [active.collection.name]: next }));
+                setState((now) => (now.kind === "failed" ? { kind: "idle" } : now));
+              }}
+            />
+          </fieldset>
         </div>
       </div>
-    </div>
+    </UploadsContext>
   );
 }

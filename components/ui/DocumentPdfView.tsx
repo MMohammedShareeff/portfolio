@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Document, Page, pdfjs } from "react-pdf";
 import { ZoomIn, ZoomOut } from "lucide-react";
 import { DocumentError, DocumentLoading } from "./DocumentStates";
+import { asset } from "@/lib/asset";
 import { cn } from "@/lib/cn";
 import "react-pdf/dist/Page/TextLayer.css";
 import "react-pdf/dist/Page/AnnotationLayer.css";
@@ -21,7 +22,7 @@ import "react-pdf/dist/Page/AnnotationLayer.css";
 
 // The worker and the standard fonts are copied into /public/pdfjs by scripts/copy-pdfjs-assets.mjs.
 // Serving them from the site keeps the viewer working offline and off any CDN.
-pdfjs.GlobalWorkerOptions.workerSrc = "/pdfjs/pdf.worker.min.mjs";
+pdfjs.GlobalWorkerOptions.workerSrc = asset("/pdfjs/pdf.worker.min.mjs");
 
 const ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3] as const;
 /** Zoom 1 *is* fit-to-width here, because the page is sized from the scroller (see `pageWidth`). */
@@ -99,7 +100,10 @@ export default function DocumentPdfView({ file, title, downloadName }: DocumentP
 
   // react-pdf reloads the document whenever this object is a new reference, so it has to be stable.
   const options = useMemo(
-    () => ({ standardFontDataUrl: "/pdfjs/standard_fonts/", cMapUrl: "/pdfjs/cmaps/" }),
+    () => ({
+      standardFontDataUrl: asset("/pdfjs/standard_fonts/"),
+      cMapUrl: asset("/pdfjs/cmaps/"),
+    }),
     [],
   );
 

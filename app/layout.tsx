@@ -1,30 +1,33 @@
 import type { Metadata } from "next";
-import { Sora, Manrope, Caveat } from "next/font/google";
+import type { ReactNode } from "react";
+import localFont from "next/font/local";
 import "../styles/globals.css";
 import { ThemeProvider } from "@/components/layout/ThemeProvider";
-import { siteUrlObject } from "@/lib/siteUrl";
+import { siteUrl, siteUrlObject } from "@/lib/siteUrl";
 import { profile } from "@/content/profile";
 
-const sora = Sora({
+// Bundled rather than fetched from Google, so a build needs no network and a visitor's browser never
+// talks to a third party. All three are under the Open Font License (see app/fonts).
+const sora = localFont({
   variable: "--font-sora",
-  subsets: ["latin"],
-  weight: ["600", "700"],
+  src: "./fonts/sora-latin-wght-normal.woff2",
+  weight: "100 800",
   display: "swap",
   fallback: ["ui-sans-serif", "system-ui", "sans-serif"],
 });
 
-const manrope = Manrope({
+const manrope = localFont({
   variable: "--font-manrope",
-  subsets: ["latin"],
-  weight: ["400", "600", "700"],
+  src: "./fonts/manrope-latin-wght-normal.woff2",
+  weight: "200 800",
   display: "swap",
   fallback: ["ui-sans-serif", "system-ui", "sans-serif"],
 });
 
-const caveat = Caveat({
+const caveat = localFont({
   variable: "--font-caveat",
-  subsets: ["latin"],
-  weight: ["600"],
+  src: "./fonts/caveat-latin-wght-normal.woff2",
+  weight: "400 700",
   display: "swap",
   fallback: ["ui-sans-serif", "cursive"],
 });
@@ -43,30 +46,34 @@ const caveat = Caveat({
  * person does, which is exactly the job, and a second hand-written version would be a second thing
  * to keep true.
  *
- * `openGraph.images` is left unset on purpose. `app/opengraph-image.tsx` registers itself, and
- * naming it here as well would emit the tag twice.
+ * The share card and the icon are routes whose names end in `.png` (`app/og.png`, `app/icon-64.png`).
+ * GitHub Pages picks a file's type from its extension, and Next's own `opengraph-image` convention
+ * exports a file with none, which LinkedIn then refuses to show.
  */
 export const metadata: Metadata = {
   metadataBase: siteUrlObject,
   title: `${profile.name} · ${profile.title}`,
   description: profile.tagline,
-  alternates: { canonical: "/" },
+  alternates: { canonical: `${siteUrl}/` },
+  icons: { icon: `${siteUrl}/icon-64.png` },
   openGraph: {
     type: "website",
     siteName: profile.name,
     title: `${profile.name} · ${profile.title}`,
     description: profile.tagline,
-    url: "/",
+    url: `${siteUrl}/`,
+    images: [{ url: `${siteUrl}/og.png`, width: 1200, height: 630, alt: profile.name }],
     locale: "en_GB",
   },
   twitter: {
     card: "summary_large_image",
+    images: [`${siteUrl}/og.png`],
     title: `${profile.name} · ${profile.title}`,
     description: profile.tagline,
   },
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   // suppressHydrationWarning is needed on both root elements. Browser extensions (Grammarly,
   // Night Eye and others) add attributes to <html> and <body> before React hydrates, which React
   // reports as a mismatch. next-themes also sets the theme class on <html> from the client

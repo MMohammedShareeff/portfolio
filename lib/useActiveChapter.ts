@@ -12,7 +12,7 @@ import { useEffect, useState } from "react";
  * the map going blank.
  */
 export function useActiveChapter(ids: string[]): string {
-  const [activeId, setActiveId] = useState(ids[0] ?? "");
+  const [activeId, setActiveId] = useState("");
 
   useEffect(() => {
     if (typeof IntersectionObserver === "undefined") return;
@@ -33,6 +33,9 @@ export function useActiveChapter(ids: string[]): string {
         // Keep document order, so scrolling up and down both land on the same chapter.
         const next = ids.find((id) => visible.has(id));
         if (next) setActiveId(next);
+        // Above the first chapter there is only the hero, and nothing in the menu is "here".
+        else if (elements[0].getBoundingClientRect().top > window.innerHeight * 0.3)
+          setActiveId("");
       },
       { rootMargin: "-30% 0px -65% 0px", threshold: 0 },
     );

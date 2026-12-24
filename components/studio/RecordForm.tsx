@@ -1,7 +1,7 @@
 "use client";
 
-import { Field, type UploadResult } from "./Field";
-import type { Collection } from "@/lib/studio/schema";
+import { Field, isShown } from "./Field";
+import type { Collection, Field as FieldSchema } from "@/lib/studio/schema";
 import type { Json } from "@/lib/studio/validate";
 
 /**
@@ -20,7 +20,7 @@ export function RecordForm({
   index,
   errors,
   onChange,
-  onUpload,
+  options,
 }: {
   collection: Collection;
   record: Record_;
@@ -30,35 +30,49 @@ export function RecordForm({
   /** Errors for this record, keyed by field path. */
   errors: Map<string, string[]>;
   onChange: (record: Record_) => void;
-  onUpload: (field: string, result: UploadResult) => void;
+  /** Ids from other collections, for a select with `optionsFrom`. */
+  options: Record<string, string[]>;
 }) {
   return (
     <section
       aria-label={`Edit ${collection.singular}`}
       className="flex min-w-0 flex-col gap-5 rounded-(--radius-card) border border-line bg-surface p-4 md:p-6"
     >
-      {collection.fields.map((field) => (
-        <Field
-          key={field.name}
-          field={field}
-          value={record[field.name]}
-          errors={narrow(errors, field.name)}
-          suggestions={
-            field.suggestFrom === "self" ? suggestionsFor(records, field.name, index) : undefined
-          }
-          onChange={(next) => {
-            const copy = { ...record };
-            // An absent optional field is left out of the JSON rather than written as null, so the
-            // file keeps matching the TypeScript type, where it is `field?: T`.
-            if (next === undefined || next === "") delete copy[field.name];
-            else copy[field.name] = next;
-            onChange(copy);
-          }}
-          onUpload={onUpload}
-        />
-      ))}
+      {collection.fields
+        .filter((field) => isShown(field, record))
+        .map((field) => (
+          <Field
+            key={field.name}
+            field={withOptions(field, options, record[field.name])}
+            value={record[field.name]}
+            errors={narrow(errors, field.name)}
+            suggestions={
+              field.suggestFrom === "self" ? suggestionsFor(records, field.name, index) : undefined
+            }
+            onChange={(next) => {
+              const copy = { ...record };
+              // An absent optional field is left out of the JSON rather than written as null, so the
+              // file keeps matching the TypeScript type, where it is `field?: T`.
+              if (next === undefined || next === "") delete copy[field.name];
+              else copy[field.name] = next;
+              onChange(copy);
+            }}
+          />
+        ))}
     </section>
   );
+}
+
+/** Fills in a select whose choices live in another collection. A value no longer there stays listed. */
+function withOptions(
+  field: FieldSchema,
+  options: Record<string, string[]>,
+  value: Json | undefined,
+): FieldSchema {
+  if (!field.optionsFrom) return field;
+  const all = [...options[field.optionsFrom], ...(field.options ?? [])];
+  if (typeof value === "string" && value) all.push(value);
+  return { ...field, options: [...new Set(all)] };
 }
 
 /** Narrows an error map to the paths under one field. */

@@ -8,7 +8,7 @@
  * Plain TypeScript with one relative import, because Node runs this file directly from the check
  * script.
  */
-import type { Collection, Field } from "./schema.js";
+import { RESERVED_SECTION_IDS, SECTION_KINDS, type Collection, type Field } from "./schema.ts";
 
 export type ValidationError = {
   /** "2.skills" or "certificate.thumb": the record index, then the field path. */
@@ -56,6 +56,12 @@ function validateField(field: Field, value: Json | undefined, prefix: string): V
     case "text":
     case "textarea":
       if (typeof value !== "string") errors.push({ path, message: `${field.label} must be text.` });
+      else if (field.slug && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(value)) {
+        errors.push({
+          path,
+          message: `${field.label} can only use lower-case letters, numbers and hyphens, like my-project.`,
+        });
+      }
       break;
 
     case "date":
@@ -73,7 +79,9 @@ function validateField(field: Field, value: Json | undefined, prefix: string): V
       break;
 
     case "select":
-      if (typeof value !== "string" || !field.options?.includes(value)) {
+      // With `optionsFrom` the list lives in another collection. A post left pointing at a deleted
+      // room still shows with the other posts, so that is not worth failing a build over.
+      if (typeof value !== "string" || (!field.optionsFrom && !field.options?.includes(value))) {
         errors.push({
           path,
           message: `${field.label} must be one of: ${field.options?.join(", ")}.`,
@@ -177,6 +185,7 @@ function validateFields(
   const errors: ValidationError[] = [];
 
   for (const field of fields) {
+    if (field.showIf && record[field.showIf.field] !== field.showIf.is) continue;
     errors.push(...validateField(field, record[field.name], prefix));
   }
 
@@ -227,6 +236,21 @@ export function validateCollection(collection: Collection, value: unknown): Vali
     if (!idField || !isRecord(record)) return;
     const id = record[idField];
     if (typeof id !== "string" || id.trim() === "") return;
+
+    if (collection.name === "sections") {
+      const builtIn = (SECTION_KINDS as readonly string[]).includes(id);
+      if (record.kind !== "custom" && id !== record.kind) {
+        errors.push({
+          path: `${index}.kind`,
+          message: "A built-in section keeps its own link name.",
+        });
+      } else if (record.kind === "custom" && (builtIn || RESERVED_SECTION_IDS.test(id))) {
+        errors.push({
+          path: `${index}.id`,
+          message: `“${id}” is already used by the site itself. Pick another link name.`,
+        });
+      }
+    }
 
     const first = seen.get(id);
     if (first !== undefined) {

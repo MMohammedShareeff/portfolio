@@ -82,16 +82,18 @@ export const certificateDocuments: ViewerDocument[] = moments
     };
   });
 
-export const momentPhotoDocuments: ViewerDocument[] = moments.map((moment) => ({
-  hash: `#photo-${moment.id}`,
-  kind: "image",
-  title: moment.title,
-  meta: [moment.type, moment.org, monthYear(moment.date)].filter(Boolean).join(" · "),
-  file: moment.photo,
-  thumb: moment.photo,
-  credentialUrl: moment.credentialUrl,
-  downloadName: fileNameFor(moment.title, moment.photo),
-}));
+export const momentPhotoDocuments: ViewerDocument[] = moments
+  .filter((moment) => moment.photo)
+  .map((moment) => ({
+    hash: `#photo-${moment.id}`,
+    kind: "image",
+    title: moment.title,
+    meta: [moment.type, moment.org, monthYear(moment.date)].filter(Boolean).join(" · "),
+    file: moment.photo!,
+    thumb: moment.photo,
+    credentialUrl: moment.credentialUrl,
+    downloadName: fileNameFor(moment.title, moment.photo!),
+  }));
 
 /**
  * A project's images, opened from its case study panel (T-061): the cover first, then the gallery.
@@ -106,7 +108,7 @@ export function projectGallery(slug: string): ViewerDocument[] {
   // The cover is often also the first gallery entry, so duplicates are dropped rather than shown
   // twice in the thumbnail strip.
   const files = [project.cover, ...project.gallery].filter(
-    (file, index, all) => all.indexOf(file) === index,
+    (file, index, all): file is string => Boolean(file) && all.indexOf(file) === index,
   );
 
   return files.map((file, index) => ({
@@ -135,17 +137,17 @@ export function designHashFor(file: string): string {
  * The Design room's gallery (T-064). CLAUDE.md's "where documents open from" table routes it to the
  * same viewer in image mode, so the room needs no lightbox of its own.
  */
-export const designDocuments: ViewerDocument[] = (
-  rooms.find((room) => room.id === "design")?.design?.pieces ?? []
-).map((piece) => ({
-  hash: designHashFor(piece.file),
-  kind: "image" as const,
-  title: piece.title,
-  meta: `${piece.kind} · Design and multimedia`,
-  file: piece.file,
-  thumb: piece.file,
-  downloadName: fileNameFor(piece.title, piece.file),
-}));
+export const designDocuments: ViewerDocument[] = rooms
+  .flatMap((room) => room.design?.pieces ?? [])
+  .map((piece) => ({
+    hash: designHashFor(piece.file),
+    kind: "image" as const,
+    title: piece.title,
+    meta: `${piece.kind} `,
+    file: piece.file,
+    thumb: piece.file,
+    downloadName: fileNameFor(piece.title, piece.file),
+  }));
 
 /**
  * Resolves a `#photo-…` id that belongs to a project, which is either `{slug}` or `{slug}-{n}`.

@@ -12,7 +12,7 @@ import { useLiveStats } from "@/lib/useLiveStats";
  *
  * **The ratings live in `content/platforms.ts`, not here**, which is the same place the competitive
  * programming chapter reads from, so a rating is only ever written down once. Those values are the
- * starting point; T-075 asks the cached proxy for the live ones as soon as the room opens, and each
+ * starting point; the page asks for the latest ones as soon as the room opens, and each
  * badge says which it is showing. D11 puts the chess ratings in this room rather than in chapter 4.
  *
  * The fetch runs on mount with no visibility check, unlike chapter 4: the panel is dynamically
@@ -122,26 +122,33 @@ export function ChessRoom({ room }: { room: Room }) {
           })}
         </ul>
 
-        <p className="relative mt-5 max-w-(--container-prose) text-body text-on-board/90">
-          <span className="font-semibold">Working on:</span> {chess.working}
-        </p>
+        {chess.working ? (
+          <p className="relative mt-5 max-w-(--container-prose) text-body text-on-board/90">
+            <span className="font-semibold">Working on:</span> {chess.working}
+          </p>
+        ) : null}
       </div>
 
-      <h4 className="mt-8 font-display text-h3 font-semibold md:text-h3-lg">Games I keep</h4>
-      <ul className="mt-3 flex flex-col gap-3">
-        {chess.games.map((game) => (
-          <li
-            key={game.title}
-            className="rounded-(--radius-card) border border-line bg-surface p-4"
-          >
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h5 className="font-display text-h3 font-semibold">{game.title}</h5>
-              <span className="font-chalk text-chalk text-muted">{game.line}</span>
-            </div>
-            <p className="mt-1.5 max-w-(--container-prose) text-body text-muted">{game.why}</p>
-          </li>
-        ))}
-      </ul>
+      {chess.games.length > 0 ? (
+        <>
+          {" "}
+          <h4 className="mt-8 font-display text-h3 font-semibold md:text-h3-lg">Games I keep</h4>
+          <ul className="mt-3 flex flex-col gap-3">
+            {chess.games.map((game) => (
+              <li
+                key={game.title}
+                className="rounded-(--radius-card) border border-line bg-surface p-4"
+              >
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h5 className="font-display text-h3 font-semibold">{game.title}</h5>
+                  <span className="font-chalk text-chalk text-muted">{game.line}</span>
+                </div>
+                <p className="mt-1.5 max-w-(--container-prose) text-body text-muted">{game.why}</p>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
     </section>
   );
 }

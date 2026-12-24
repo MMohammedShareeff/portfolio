@@ -1,10 +1,12 @@
 {
   "name": "Mohammed Shareef",
+  "title": "Software Engineer",
   "initials": "MS",
-  "tagline": "Software developer and competitive programmer with interests in football, chess, puzzles and design.",
+  "tagline": "Software engineer and competitive programmer with interests in football, chess, puzzles and design.",
   "about": [
-    "I build web applications and solve algorithmic problems for sport. Most of my time goes into writing software that people actually use, and into getting faster at turning a hard problem into working code.",
-    "Away from the keyboard I follow football closely, play chess, and take apart puzzles. Those habits feed the same instinct: read the position, find the plan, play it out."
+    "I'm a software engineer from Palestine, studying computer science at Palestine Polytechnic University. Most of my work is on the backend: services in Java, Kotlin and Spring Boot, the databases underneath them, and tuning both to hold up under load.",
+    "I also solve problems for sport. At Code Academy I coordinate the problem solving team, coach, and set problems for the contests we organise for students.",
+    "Away from the keyboard it is football, chess, puzzles and design."
   ],
   "photo": "/images/profile.png",
   "photoNote": "that's me!",
@@ -12,25 +14,25 @@
   "availability": "Open to internships, junior roles and freelance projects",
   "socials": [
     {
-      "id": "email",
+      "icon": "email",
       "label": "Email",
       "value": "mohammadshariffethi@gmail.com",
       "href": "mailto:mohammadshariffethi@gmail.com"
     },
     {
-      "id": "github",
+      "icon": "github",
       "label": "GitHub",
       "value": "github.com/MMohammedShareeff",
       "href": "https://github.com/MMohammedShareeff"
     },
     {
-      "id": "linkedin",
+      "icon": "linkedin",
       "label": "LinkedIn",
       "value": "linkedin.com/in/mmoshareef",
       "href": "https://www.linkedin.com/in/mmoshareef"
     },
     {
-      "id": "codeforces",
+      "icon": "codeforces",
       "label": "Codeforces",
       "value": "codeforces.com/profile/mohammad_shareef",
       "href": "https://codeforces.com/profile/mohammad_shareef"
@@ -38,7 +40,6 @@
   ],
   "cv": {
     "file": "/cv/Mohammed-Shareef-CV.pdf",
-    "thumb": "/cv/cv-thumb.png",
     "updated": "2026-10"
   }
 }

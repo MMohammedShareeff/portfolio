@@ -1,15 +1,12 @@
-import type { ComponentType } from "react";
 import { Download, Mail } from "lucide-react";
-import { BRAND_COLORS, CodeforcesMark, GitHubMark, LinkedInMark } from "@/components/icons/brand";
+import { socialIcon } from "@/components/icons/SocialIcon";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Button } from "@/components/ui/Button";
 import { CopyButton } from "@/components/ui/CopyButton";
 import { CvThumb } from "@/components/ui/CvThumb";
 import { ViewerButton } from "@/components/ui/ViewerLink";
-import { chapterById } from "@/content/chapters";
-import { profile, type Social } from "@/content/profile";
-
-const chapter = chapterById("contact");
+import type { Chapter } from "@/content/chapters";
+import { isExternal, profile } from "@/content/profile";
 
 const cvUpdated = new Date(`${profile.cv.updated}-01`).toLocaleDateString("en-GB", {
   month: "long",
@@ -21,28 +18,10 @@ const cvUpdated = new Date(`${profile.cv.updated}-01`).toLocaleDateString("en-GB
  * owner can see at a glance where the message came from. Built from the profile's own email entry,
  * so there is still exactly one place the address is written down.
  */
-const email = profile.socials.find((social) => social.id === "email");
+const email = profile.socials.find((social) => social.href.startsWith("mailto:"));
 const mailto = email
   ? `${email.href}?subject=${encodeURIComponent("Hello from your portfolio")}`
-  : "#contact";
-
-/**
- * TODO(T-138): keyed by the four ids the `Social` union allows today. When a link becomes a row the
- * owner can add, both the icon and its colour come from the record, chosen from a named list.
- *
- * `brand` is the mark's own colour (D34), used only on the white tile it sits on. Email is not a
- * brand, so it keeps the palette's tinted tile.
- */
-const SOCIAL_ICONS: Record<
-  Social["id"],
-  { Icon: ComponentType<{ className?: string }>; brand?: string }
-> = {
-  email: { Icon: Mail },
-  github: { Icon: GitHubMark, brand: BRAND_COLORS.github },
-  linkedin: { Icon: LinkedInMark, brand: BRAND_COLORS.linkedin },
-  // Codeforces paints its own three colours, so it takes no `brand` (T-150).
-  codeforces: { Icon: CodeforcesMark },
-};
+  : null;
 
 /**
  * T-048, rebuilt at T-082 for decision D26 (**no message form**) and reorganised at T-147.
@@ -60,10 +39,15 @@ const SOCIAL_ICONS: Record<
  * The address is deliberately visible as text as well as linked, and copyable, because a tap on
  * "Email me" does nothing useful on a machine with no mail client configured.
  */
-export default function Contact() {
+export default function Contact({ chapter }: { chapter: Chapter }) {
   return (
     <div className="stagger mx-auto max-w-(--container-content) px-4 py-16 md:py-24">
-      <SectionHeader id="contact-heading" label={chapter.label} title={chapter.title} />
+      <SectionHeader
+        id="contact-heading"
+        label={chapter.label}
+        title={chapter.title}
+        subtitle={chapter.subtitle}
+      />
 
       <div className="mt-8 overflow-hidden rounded-(--radius-card) border border-line bg-surface">
         {/* 1. The ask, and the one action that answers it.
@@ -76,19 +60,21 @@ export default function Contact() {
           <p className="max-w-(--container-prose) font-display text-h3 font-semibold md:text-h3-lg">
             {profile.availability}
           </p>
-          <Button href={mailto} className="w-fit shrink-0">
-            <Mail aria-hidden="true" className="h-4 w-4" />
-            Email me
-          </Button>
+          {mailto ? (
+            <Button href={mailto} className="w-fit shrink-0">
+              <Mail aria-hidden="true" className="h-4 w-4" />
+              Email me
+            </Button>
+          ) : null}
         </div>
 
         {/* 2. Every way to reach me, two across on a wide screen. */}
-        <ul className="grid gap-3 border-b border-line p-5 sm:grid-cols-2 md:p-8">
+        <ul className="grid grid-cols-1 gap-3 border-b border-line p-5 sm:grid-cols-2 md:p-8">
           {profile.socials.map((social) => {
-            const { Icon, brand } = SOCIAL_ICONS[social.id];
-            const external = social.id !== "email";
+            const { Icon, onWhite, color } = socialIcon(social.icon);
+            const external = isExternal(social.href);
             return (
-              <li key={social.id} className="flex items-center gap-2">
+              <li key={social.href} className="flex min-w-0 items-center gap-2">
                 <a
                   href={social.href}
                   target={external ? "_blank" : undefined}
@@ -99,11 +85,11 @@ export default function Contact() {
                       so the mark can never be readable in one and invisible in the other (D34). */}
                   <span
                     className={
-                      brand
+                      onWhite
                         ? "shrink-0 rounded-xl border border-line bg-white p-2"
                         : "shrink-0 rounded-xl bg-tint p-2 text-ink"
                     }
-                    style={brand ? { color: brand } : undefined}
+                    style={color ? { color } : undefined}
                   >
                     <Icon aria-hidden="true" className="h-5 w-5" />
                   </span>

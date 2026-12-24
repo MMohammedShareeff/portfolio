@@ -2,6 +2,8 @@ import Image from "next/image";
 import { Button } from "@/components/ui/Button";
 import { ChalkArrow } from "@/components/chalk/ChalkArrow";
 import { PitchLines } from "@/components/chalk/PitchLines";
+import { HeroPlay } from "@/components/chalk/HeroPlay";
+import { chapterByKind } from "@/content/chapters";
 import { profile } from "@/content/profile";
 
 /**
@@ -43,6 +45,8 @@ import { profile } from "@/content/profile";
  * **One background gesture, and it is the board itself** (T-154). The X and O that floated low on
  * the left were markers for a play nobody was drawing. The pitch markings stay because they are the
  * tactics board this whole site is themed on (D4), which is as representative as the opening gets.
+ *
+ * **The one moment** is `HeroPlay`: as the text lands, the ball runs a chalk route up to the photo.
  */
 export function Hero() {
   return (
@@ -55,6 +59,7 @@ export function Hero() {
         size={560}
         className="pointer-events-none absolute -top-16 -right-28 opacity-50"
       />
+      <HeroPlay className="pointer-events-none absolute inset-0 hidden h-full w-full lg:block" />
 
       <div className="relative mx-auto grid max-w-(--container-content) gap-10 px-4 py-16 md:grid-cols-[1fr_auto] md:items-center md:py-24">
         {/* Photo first in the markup on mobile, beside the text from md up (CLAUDE.md T-040). */}
@@ -104,10 +109,12 @@ export function Hero() {
             className="animate-rise mt-8 flex flex-wrap items-center gap-3"
             style={{ animationDelay: "0.4s" }}
           >
-            <Button href="#projects">View my projects</Button>
-            <Button href="#contact" variant="outline">
-              Let&apos;s talk
-            </Button>
+            {chapterByKind("projects") ? <Button href="#projects">View my projects</Button> : null}
+            {chapterByKind("contact") ? (
+              <Button href="#contact" variant="outline">
+                Let&apos;s talk
+              </Button>
+            ) : null}
           </div>
         </div>
       </div>

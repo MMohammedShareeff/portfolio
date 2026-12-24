@@ -23,7 +23,7 @@ import type { Room } from "@/content/rooms";
  */
 export function FootballRoom({ room }: { room: Room }) {
   const football = room.football;
-  if (!football) return null;
+  if (!football || football.players.length === 0) return null;
 
   return (
     <section className="mt-10">
@@ -33,11 +33,20 @@ export function FootballRoom({ room }: { room: Room }) {
       </h3>
 
       <p className="mt-1 max-w-(--container-prose) text-body text-muted">
-        {football.players.length} positions and {football.runs.length} runs:{" "}
-        {football.runs.map((run) => run.label.toLowerCase()).join(", ")}.
+        {football.players.length} positions
+        {football.runs.length > 0
+          ? ` and ${football.runs.length} ${football.runs.length === 1 ? "run" : "runs"}: ${football.runs
+              .map((run) => run.label.toLowerCase())
+              .join(", ")}`
+          : ""}
+        .
       </p>
 
-      <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
+      <div
+        className={`mt-4 grid gap-5 lg:items-start ${
+          football.bars.length > 0 ? "lg:grid-cols-[minmax(0,1fr)_18rem]" : ""
+        }`}
+      >
         {/* The pitch. A board band, so chalk white is the right stroke here. */}
         <div className="relative aspect-[3/4] overflow-hidden rounded-(--radius-card) bg-board sm:aspect-[4/3]">
           {/* **One pitch, drawn the way the formation is read** (T-158). This used to be two: a
@@ -90,39 +99,38 @@ export function FootballRoom({ room }: { room: Room }) {
           </ul>
         </div>
 
-        {/* The numbers, in a stats-app shape: a label, a bar, the value. */}
-        <div className="rounded-(--radius-card) border border-line bg-surface p-4">
-          <h4 className="font-display text-h3 font-semibold">My season, counted</h4>
-          {/* TODO(content): the owner's own tallies. These are notes from watching, not a feed, and
-              no card here claims to be live (CLAUDE.md section 11). */}
-          <p className="mt-1 text-ui text-muted">Counted by hand, not scraped from anywhere.</p>
+        {football.bars.length > 0 ? (
+          <div className="rounded-(--radius-card) border border-line bg-surface p-4">
+            <h4 className="font-display text-h3 font-semibold">My season, counted</h4>
+            <p className="mt-1 text-ui text-muted">Counted by hand, not scraped from anywhere.</p>
 
-          <ul className="mt-4 flex flex-col gap-3">
-            {football.bars.map((bar) => {
-              const percent = Math.max(0, Math.min(100, Math.round((bar.value / bar.max) * 100)));
-              return (
-                <li key={bar.label}>
-                  <div className="flex items-baseline justify-between gap-3">
-                    <span className="text-ui font-semibold">{bar.label}</span>
-                    <span className="font-display text-h3 font-semibold tabular-nums">
-                      {bar.value}
-                    </span>
-                  </div>
-                  <div
-                    role="img"
-                    aria-label={`${bar.label}: ${bar.value} of ${bar.max}`}
-                    className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-tint"
-                  >
-                    <span
-                      style={{ width: `${percent}%` }}
-                      className="block h-full rounded-full bg-gold"
-                    />
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+            <ul className="mt-4 flex flex-col gap-3">
+              {football.bars.map((bar) => {
+                const percent = Math.max(0, Math.min(100, Math.round((bar.value / bar.max) * 100)));
+                return (
+                  <li key={bar.label}>
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="text-ui font-semibold">{bar.label}</span>
+                      <span className="font-display text-h3 font-semibold tabular-nums">
+                        {bar.value}
+                      </span>
+                    </div>
+                    <div
+                      role="img"
+                      aria-label={`${bar.label}: ${bar.value} of ${bar.max}`}
+                      className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-tint"
+                    >
+                      <span
+                        style={{ width: `${percent}%` }}
+                        className="block h-full rounded-full bg-gold"
+                      />
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ) : null}
       </div>
     </section>
   );

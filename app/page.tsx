@@ -14,19 +14,15 @@ import Journey from "@/components/sections/Journey";
 import Moments from "@/components/sections/Moments";
 import TrainingGround from "@/components/sections/TrainingGround";
 import Contact from "@/components/sections/Contact";
-import { chapters } from "@/content/chapters";
-
-/**
- * T-014: the page shell. Every chapter from CLAUDE.md section 6 is here in order with its id, so
- * the nav and progress bar anchors work before the sections exist. The chapter bodies are
- * placeholders with a fixed minimum height; phase 4 replaces them one ticket at a time.
- */
+import CustomSection from "@/components/sections/CustomSection";
+import { JsonLd } from "@/components/layout/JsonLd";
+import { chapters, type Chapter, type ChapterKind } from "@/content/chapters";
 
 // Chapters are server components, so they are imported directly. They ship no client
 // JavaScript, which means next/dynamic would split nothing and deferring them would only hide
 // their markup from crawlers (decision D20). LazySection still owns the anchor and the
 // near-viewport signal that the live stats chapter will use.
-const sections: Record<string, ComponentType> = {
+const sections: Record<ChapterKind, ComponentType<{ chapter: Chapter }>> = {
   about: About,
   toolkit: Toolkit,
   projects: Projects,
@@ -35,11 +31,12 @@ const sections: Record<string, ComponentType> = {
   moments: Moments,
   training: TrainingGround,
   contact: Contact,
+  custom: CustomSection,
 };
 
-function sectionFor(id: string): ReactNode {
-  const Section = sections[id];
-  return Section ? <Section /> : null;
+function sectionFor(chapter: Chapter): ReactNode {
+  const Section = sections[chapter.kind];
+  return <Section chapter={chapter} />;
 }
 
 /**
@@ -51,14 +48,16 @@ function sectionFor(id: string): ReactNode {
  * (the certificate polaroids), and the contact chapter opens the viewer for the CV. Nothing else
  * has an overlay, so nothing else downloads one.
  */
-const prefetches: Record<string, readonly ("project" | "room" | "moments" | "viewer")[]> = {
+const prefetches: Partial<
+  Record<ChapterKind, readonly ("project" | "room" | "moments" | "viewer")[]>
+> = {
   projects: ["project"],
   moments: ["moments", "viewer"],
   training: ["room"],
   contact: ["viewer"],
 };
 
-const minHeights: Record<string, string> = {
+const minHeights: Record<ChapterKind, string> = {
   about: "min-h-[26rem]",
   toolkit: "min-h-[26rem]",
   projects: "min-h-[32rem]",
@@ -67,11 +66,13 @@ const minHeights: Record<string, string> = {
   moments: "min-h-[32rem]",
   training: "min-h-[30rem]",
   contact: "min-h-[30rem]",
+  custom: "min-h-[20rem]",
 };
 
 export default function Home() {
   return (
     <>
+      <JsonLd />
       <Nav />
       <OverlayRouter />
       {/* Plays each block's entrance once as it arrives (T-157). Renders nothing, and hides
@@ -93,14 +94,14 @@ export default function Home() {
             <LazySection
               id={chapter.id}
               labelledBy={`${chapter.id}-heading`}
-              minHeight={minHeights[chapter.id]}
-              prefetch={prefetches[chapter.id]}
+              minHeight={minHeights[chapter.kind]}
+              prefetch={prefetches[chapter.kind]}
               className={chapter.board ? "bg-board text-on-board" : undefined}
               // Each chapter's own drawing, in chalk on the board bands and in --line on the page
               // background, because white chalk is invisible there (section 7).
-              motif={<ChapterMotif id={chapter.id} tone={chapter.board ? "chalk" : "line"} />}
+              motif={<ChapterMotif id={chapter.kind} tone={chapter.board ? "chalk" : "line"} />}
             >
-              {sectionFor(chapter.id)}
+              {sectionFor(chapter)}
             </LazySection>
           </Fragment>
         ))}

@@ -16,6 +16,8 @@ const loaders = {
   project: () => import("@/components/panels/ProjectPanel"),
   room: () => import("@/components/panels/RoomPanel"),
   moments: () => import("@/components/panels/MomentsPanel"),
+  post: () => import("@/components/panels/PostPanel"),
+  posts: () => import("@/components/panels/PostsPanel"),
 } as const;
 
 export type PanelKind = keyof typeof loaders;
@@ -32,7 +34,7 @@ export function PanelLink({
   "aria-label": ariaLabel,
 }: {
   panel: PanelKind;
-  /** `#project-{slug}`, `#room-{id}` or `#moments-all`. */
+  /** `#project-{slug}`, `#room-{id}`, `#post-{slug}`, `#moments-all` or `#posts-all`. */
   hash: string;
   className?: string;
   children: ReactNode;

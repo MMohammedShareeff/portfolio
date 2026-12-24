@@ -1,8 +1,4 @@
-// The timeline lives in content/data/journey.json and is edited through /studio (CLAUDE.md
-// section 19).
-//
-// TODO(content): the data is still placeholder. Replace it in the studio, not here.
-
+// The timeline lives in content/data/journey.json and is changed in the editor.
 import data from "./data/journey.json";
 
 export type JourneyEntry = {
@@ -11,7 +7,8 @@ export type JourneyEntry = {
   title: string;
   place: string;
   type: "Education" | "Experience" | "Activity" | "Volunteering";
-  description: string;
+  description?: string;
+  hidden?: boolean;
 };
 
-export const journey: JourneyEntry[] = data as JourneyEntry[];
+export const journey: JourneyEntry[] = (data as JourneyEntry[]).filter((entry) => !entry.hidden);

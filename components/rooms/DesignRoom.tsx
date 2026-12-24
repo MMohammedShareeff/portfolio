@@ -20,7 +20,7 @@ import type { Room } from "@/content/rooms";
  */
 export function DesignRoom({ room }: { room: Room }) {
   const design = room.design;
-  if (!design) return null;
+  if (!design || design.pieces.length === 0) return null;
 
   const kinds = [...new Set(design.pieces.map((piece) => piece.kind))];
 

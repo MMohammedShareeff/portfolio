@@ -7,6 +7,7 @@ import { Chip } from "@/components/ui/Chip";
 import { StatTile } from "@/components/ui/StatTile";
 import { ViewerLink } from "@/components/ui/ViewerLink";
 import { ChalkArrow } from "@/components/chalk/ChalkArrow";
+import { PlayDiagram } from "@/components/chalk/PlayDiagram";
 import { PitchLines } from "@/components/chalk/PitchLines";
 import { projects, type Project } from "@/content/projects";
 
@@ -68,16 +69,20 @@ export default function ProjectPanel({
       <DeviceMockup project={project} />
 
       {/* The scoreboard: the facts a recruiter scans before reading anything. */}
-      <dl className="mt-6 grid grid-cols-2 gap-x-4 gap-y-4 rounded-(--radius-card) border border-line bg-surface p-4 sm:grid-cols-4">
-        <Fact label="Role" value={project.role} />
-        <Fact label="When" value={project.timeline} />
-        <Fact label="Team" value={project.team} />
+      <dl className="mt-6 grid grid-cols-2 gap-x-4 gap-y-4 rounded-(--radius-card) border border-line bg-surface p-4 sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none">
+        {project.role ? <Fact label="Role" value={project.role} /> : null}
+        {project.timeline ? <Fact label="When" value={project.timeline} /> : null}
+        {project.team ? <Fact label="Team" value={project.team} /> : null}
         <Fact label="Type" value={project.type} />
       </dl>
 
-      <Section label="kick-off" title="The problem">
-        <Prose paragraphs={project.problem} />
-      </Section>
+      <p className="mt-6 max-w-(--container-prose) text-body md:text-body-lg">{project.summary}</p>
+
+      {project.problem.length > 0 ? (
+        <Section label="kick-off" title="The problem">
+          <Prose paragraphs={project.problem} />
+        </Section>
+      ) : null}
 
       {project.plan.length > 0 ? (
         <Section label="the approach" title="The game plan">
@@ -141,9 +146,11 @@ export default function ProjectPanel({
         </Section>
       ) : null}
 
-      <Section label="after the whistle" title="What I learned">
-        <Prose paragraphs={project.learned} />
-      </Section>
+      {project.learned.length > 0 ? (
+        <Section label="after the whistle" title="What I learned">
+          <Prose paragraphs={project.learned} />
+        </Section>
+      ) : null}
 
       <Section label="the squad" title="Built with">
         <ul className="mt-4 flex flex-wrap gap-2">
@@ -155,17 +162,19 @@ export default function ProjectPanel({
         </ul>
 
         <div className="mt-6 flex flex-wrap items-center gap-4">
-          <a
-            href={project.repoUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-ui font-semibold hover:underline"
-          >
-            {/* lucide-react v1 ships no brand icons (see T-024), so this is a neutral mark and the
+          {project.repoUrl ? (
+            <a
+              href={project.repoUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-ui font-semibold hover:underline"
+            >
+              {/* lucide-react v1 ships no brand icons (see T-024), so this is a neutral mark and the
                 service is named in words. */}
-            <GitBranch aria-hidden="true" className="h-4 w-4" />
-            Repository
-          </a>
+              <GitBranch aria-hidden="true" className="h-4 w-4" />
+              Repository
+            </a>
+          ) : null}
           {project.demoUrl ? (
             <a
               href={project.demoUrl}
@@ -188,7 +197,7 @@ export default function ProjectPanel({
                 {/* Opens in the document viewer, image mode, with prev/next through the whole
                     gallery. The viewer sits above the panel, so the panel stays open behind it. */}
                 <ViewerLink
-                  hash={`#photo-${project.slug}-${galleryIndex + 1}`}
+                  hash={photoHash(project, galleryIndex)}
                   className="block overflow-hidden rounded-(--radius-card) border border-line"
                   aria-label={`View screenshot ${galleryIndex + 1} of ${project.title} full size`}
                 >
@@ -230,20 +239,26 @@ function DeviceMockup({ project }: { project: Project }) {
             {project.title}
           </span>
         </div>
-        <ViewerLink
-          hash={`#photo-${project.slug}`}
-          className="block overflow-hidden rounded-b-xl border border-t-0 border-on-board/25"
-          aria-label={`View the cover of ${project.title} full size`}
-        >
-          <Image
-            src={project.cover}
-            alt={`${project.title} cover`}
-            width={1200}
-            height={800}
-            sizes="(max-width: 768px) 92vw, 560px"
-            className="aspect-[3/2] w-full bg-tint object-cover"
-          />
-        </ViewerLink>
+        {project.cover ? (
+          <ViewerLink
+            hash={`#photo-${project.slug}`}
+            className="block overflow-hidden rounded-b-xl border border-t-0 border-on-board/25"
+            aria-label={`View the cover of ${project.title} full size`}
+          >
+            <Image
+              src={project.cover}
+              alt={`${project.title} cover`}
+              width={1200}
+              height={800}
+              sizes="(max-width: 768px) 92vw, 560px"
+              className="aspect-[3/2] w-full bg-tint object-cover"
+            />
+          </ViewerLink>
+        ) : (
+          <div className="overflow-hidden rounded-b-xl border border-t-0 border-on-board/25">
+            <PlayDiagram seed={project.slug} className="play-on aspect-[5/2] w-full" />
+          </div>
+        )}
       </div>
     </div>
   );
@@ -286,4 +301,10 @@ function Prose({ paragraphs }: { paragraphs: string[] }) {
       ))}
     </div>
   );
+}
+
+/** The viewer counts the cover as the first image, when there is one. */
+function photoHash(project: Project, galleryIndex: number): string {
+  const position = project.cover ? galleryIndex + 1 : galleryIndex;
+  return position === 0 ? `#photo-${project.slug}` : `#photo-${project.slug}-${position}`;
 }
