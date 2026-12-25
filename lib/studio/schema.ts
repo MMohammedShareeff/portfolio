@@ -635,7 +635,7 @@ const sections: Collection = {
       name: "homeTitle",
       label: "Title on the home page",
       kind: "text",
-      showIf: { field: "kind", is: ["projects", "cp", "journey"] },
+      showIf: { field: "kind", is: ["projects", "cp", "journey", "toolkit", "training"] },
       help: "Optional. These sections also appear on the home page, where they can have their own title.",
     },
     {

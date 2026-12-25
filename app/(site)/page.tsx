@@ -1,4 +1,6 @@
 import Image from "next/image";
+import { Hobbies } from "@/components/about/Hobbies";
+import { Skills } from "@/components/about/Skills";
 import { Climb } from "@/components/brand/Climb";
 import { JsonLd } from "@/components/layout/JsonLd";
 import { OldLinks } from "@/components/layout/OldLinks";
@@ -34,6 +36,10 @@ function HomeSection({ section }: { section: Section }) {
       return <SolvedBand section={section} />;
     case "journey":
       return <ShortJourney section={section} />;
+    case "toolkit":
+      return <Skills section={section} title={section.homeTitle} />;
+    case "training":
+      return <Hobbies section={section} title={section.homeTitle} />;
     default:
       return <CustomBlock section={section} />;
   }

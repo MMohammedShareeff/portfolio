@@ -100,7 +100,7 @@ component; `lib/ogColors.ts` is the one exception, because generated images have
 
 | Address                 | What it holds                                                                 |
 | ----------------------- | ----------------------------------------------------------------------------- |
-| `/`                     | Hero with the climbing line, selected projects, solved count, journey, contact |
+| `/`                     | Hero with the climbing line, selected projects, solved count, journey, skills, hobbies, contact |
 | `/projects/`            | Every project; `/projects/{slug}/` is the case study                          |
 | `/problem-solving/`     | Codeforces numbers, latest contests, coaching, links to solutions             |
 | `/about/`               | Story, experience, skills, certificates, hobbies                              |

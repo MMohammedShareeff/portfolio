@@ -10,7 +10,7 @@ const TONES = [
   "bg-line text-ink",
 ];
 
-/** A hobby on the About page. The chess one shows the owner's rating instead of its line. */
+/** A hobby card. The chess one shows the owner's rating instead of its line. */
 export function RoomTile({ room, index, chess }: { room: Room; index: number; chess?: number }) {
   const line = room.chess && chess ? `${chess} rapid on chess.com` : room.oneLiner;
   return (

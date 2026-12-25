@@ -2,7 +2,8 @@
  * The parts of the site, from content/data/sections.json (D39).
  *
  * The built-in kinds have fixed homes: projects, cp and about are pages of their own, a short version
- * of the first two and of the journey is on the home page, and the rest live on the About page.
+ * of the first two and of the journey is on the home page, with the skills and the hobbies, and the
+ * About page has all the rest.
  * Their order in the file is their order wherever they appear. "custom" sections say where they go.
  */
 import data from "./data/sections.json";
@@ -74,7 +75,8 @@ export function sectionOf(kind: SectionKind): Section | undefined {
 }
 
 const onHome = (section: Section) =>
-  ["projects", "cp", "journey"].includes(section.kind) || section.place === "home";
+  ["projects", "cp", "journey", "toolkit", "training"].includes(section.kind) ||
+  section.place === "home";
 const onAbout = (section: Section) =>
   ["journey", "toolkit", "moments", "training"].includes(section.kind) || section.place === "about";
 

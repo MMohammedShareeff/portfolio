@@ -1,18 +1,16 @@
 import Image from "next/image";
+import { Hobbies } from "@/components/about/Hobbies";
 import { MomentCard } from "@/components/about/MomentCard";
+import { Skills } from "@/components/about/Skills";
 import { PageTop } from "@/components/layout/PageTop";
-import { RoomTile } from "@/components/rooms/RoomTile";
 import { CustomBlock } from "@/components/ui/CustomBlock";
 import { Split } from "@/components/ui/Split";
 import { TextLink } from "@/components/ui/TextLink";
 import { journey } from "@/content/journey";
 import { featuredFirst, moments } from "@/content/moments";
 import { profile } from "@/content/profile";
-import { rooms } from "@/content/rooms";
 import { aboutSections, sectionOf, type Section } from "@/content/sections";
-import { skillGroups } from "@/content/skills";
 import { pageMeta } from "@/lib/pageMeta";
-import { readStats } from "@/lib/stats/read";
 
 const section = sectionOf("about");
 const title = section?.title ?? "About me";
@@ -78,23 +76,7 @@ function AboutSection({ section }: { section: Section }) {
         </section>
       );
     case "toolkit":
-      return (
-        <section aria-labelledby="toolkit" className="bg-navy text-white">
-          <div className="stagger wrap py-22">
-            <h2 id="toolkit" className="font-display text-h2 font-bold">
-              {section.title}
-            </h2>
-            <ul className="stagger mt-9 grid gap-8 sm:grid-cols-[repeat(auto-fit,minmax(15rem,1fr))]">
-              {skillGroups.map((group) => (
-                <li key={group.id}>
-                  <h3 className="font-display text-[1.25rem] font-bold text-gold">{group.title}</h3>
-                  <p className="mt-2 text-[1.125rem] leading-[1.7]">{group.skills.join(", ")}</p>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-      );
+      return <Skills section={section} />;
     case "moments":
       return (
         <section aria-labelledby="certificates" className="stagger wrap py-22">
@@ -116,20 +98,7 @@ function AboutSection({ section }: { section: Section }) {
         </section>
       );
     case "training":
-      return (
-        <section aria-labelledby="hobbies" className="stagger wrap py-22">
-          <h2 id="hobbies" className="font-display text-h2 font-bold">
-            {section.title}
-          </h2>
-          <ul className="stagger mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {rooms.map((room, index) => (
-              <li key={room.id}>
-                <RoomTile room={room} index={index} chess={readStats("chesscom").rating} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      );
+      return <Hobbies section={section} />;
     default:
       return <CustomBlock section={section} />;
   }
