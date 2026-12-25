@@ -1,10 +1,40 @@
 [
   {
+    "slug": "the-last-slice",
+    "summary": "A story platformer where a pizzeria worker chases the last slice of pizza on Earth across 13 countries, playable in English and Arabic.",
+    "stack": [
+      "blender",
+      "GDscript",
+      "python",
+      "godot"
+    ],
+    "results": [
+      {
+        "label": "countries",
+        "value": "13"
+      }
+    ],
+    "problem": [],
+    "plan": [],
+    "plays": [],
+    "learned": [],
+    "gallery": [],
+    "title": "the-last-slice",
+    "type": "desktop game",
+    "cover": "/images/projects/66265d63-222f-48fe-be3e-c3e9551448c1-my2oy2f4sk.webp",
+    "role": "indie game",
+    "timeline": "2026",
+    "team": "Just me"
+  },
+  {
     "slug": "log-service",
     "title": "Log ingestion service",
     "type": "Backend service",
     "summary": "A service that takes in 18.5k logs a second on half a CPU core and 256 MB of memory.",
-    "stack": ["PostgreSQL", "Docker"],
+    "stack": [
+      "PostgreSQL",
+      "Docker"
+    ],
     "repoUrl": "https://github.com/MMohammedShareeff/log-service",
     "timeline": "August 2026",
     "results": [
@@ -47,7 +77,12 @@
     "title": "Naji Game",
     "type": "Game backend",
     "summary": "The backend of an online game: accounts, rooms, rounds and live updates.",
-    "stack": ["Java", "Spring Boot", "WebSockets", "JWT"],
+    "stack": [
+      "Java",
+      "Spring Boot",
+      "WebSockets",
+      "JWT"
+    ],
     "repoUrl": "https://github.com/MMohammedShareeff/NajiGameBackend",
     "role": "Backend developer",
     "timeline": "Sep to Nov 2024",
@@ -78,7 +113,12 @@
     "title": "This portfolio",
     "type": "Website",
     "summary": "The tactics board you are looking at, with its own private editor behind it.",
-    "stack": ["Next.js", "TypeScript", "React", "Tailwind CSS"],
+    "stack": [
+      "Next.js",
+      "TypeScript",
+      "React",
+      "Tailwind CSS"
+    ],
     "timeline": "2026",
     "results": [],
     "problem": [
