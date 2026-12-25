@@ -61,9 +61,9 @@ export function Hero() {
       />
       <HeroPlay className="pointer-events-none absolute inset-0 hidden h-full w-full lg:block" />
 
-      <div className="relative mx-auto grid max-w-(--container-content) gap-10 px-4 py-16 md:grid-cols-[1fr_auto] md:items-center md:py-24">
-        {/* Photo first in the markup on mobile, beside the text from md up (CLAUDE.md T-040). */}
-        <div className="order-first flex items-center justify-center gap-4 md:order-last">
+      <div className="relative mx-auto grid max-w-(--container-content) gap-10 px-4 py-16 md:py-24 lg:grid-cols-[1fr_auto] lg:items-center">
+        {/* Above the text until lg: at tablet widths the two do not fit side by side. */}
+        <div className="order-first flex items-center justify-center gap-4 lg:order-last">
           <div
             className="animate-rise flex max-w-[11rem] flex-col items-end text-right"
             style={{ animationDelay: "0.5s" }}
@@ -81,7 +81,7 @@ export function Hero() {
             height={400}
             priority
             sizes="(max-width: 768px) 70vw, 340px"
-            className="animate-ring-in h-48 w-48 shrink-0 rounded-full border-4 border-gold bg-white object-cover object-top md:h-[340px] md:w-[340px]"
+            className="animate-ring-in h-48 w-48 shrink-0 rounded-full border-4 border-gold bg-white object-cover object-top md:h-64 md:w-64 lg:h-[340px] lg:w-[340px]"
           />
         </div>
 
