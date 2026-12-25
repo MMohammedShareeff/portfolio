@@ -1862,3 +1862,17 @@ T-130 to T-132 are `dropped` for that reason; T-133's goal is met by commits ins
 
 Still open: T-136 (option lists), T-101 (performance on the live address), T-141 and T-142 (a list of
 prepared contests, and "see all" for the journey and toolkit), and T-114, going live.
+
+---
+
+## Phase 15: The redesign (2026-12-25)
+
+A new visual identity and separate pages, approved by the owner before the build (CLAUDE.md D39).
+
+| ID    | Title                                                          | Status |
+| ----- | -------------------------------------------------------------- | ------ |
+| T-180 | Tokens, two fonts, logo, climbing line, dark mode              | review |
+| T-181 | Home, projects, case studies, problem solving, about           | review |
+| T-182 | Posts, certificates, hobbies, own pages, 404                   | review |
+| T-183 | Editor restyled, with a live preview and a place per section   | review |
+| T-184 | Old hash links sent to their new pages                         | review |

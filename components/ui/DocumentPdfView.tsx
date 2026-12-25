@@ -160,7 +160,7 @@ export default function DocumentPdfView({ file, title, downloadName }: DocumentP
               aria-label="Reset zoom to fit the width"
               title="Fit to width"
               className={cn(
-                "w-14 rounded-full border border-line py-1 text-center text-ui font-semibold tabular-nums",
+                "w-14 rounded-(--radius-btn) border border-line py-1 text-center text-ui font-semibold tabular-nums",
                 "transition-colors hover:border-gold",
               )}
             >
@@ -236,7 +236,7 @@ function ZoomButton({
       aria-label={label}
       title={label}
       className={cn(
-        "inline-flex h-9 w-9 items-center justify-center rounded-full border border-line transition-colors",
+        "inline-flex h-10 w-10 items-center justify-center rounded-(--radius-btn) border border-line transition-colors",
         "hover:border-gold disabled:pointer-events-none disabled:opacity-40",
       )}
     >

@@ -1,9 +1,9 @@
 // The owner's real handles and the real numbers behind them, read from each platform on
-// 2026-10-28. CLAUDE.md section 11: the fallbacks exist to have something true to show when a
+// 2026-12-25. CLAUDE.md section 11: the fallbacks exist to have something true to show when a
 // fetch fails, so they are last-known values, never invented ones.
 //
-// The live values come from /api/stats/{platform}; these are only what the page shows before the
-// first response lands, or if a platform is unreachable, and the card says which it is showing.
+// The current values are fetched before every build (lib/stats/read.ts); these are what the page shows
+// when that has not happened, as on a developer's machine, or when a platform never answered.
 
 import type { PlatformStats } from "@/lib/stats/types";
 
@@ -27,7 +27,7 @@ function staticStats(
     platform,
     handle,
     // The day these numbers were read off each platform.
-    updatedAt: "2026-10-28T00:00:00.000Z",
+    updatedAt: "2026-12-25T00:00:00.000Z",
     ok: false,
     // Step 3 of the chain, and the card says so: a stand-in number never wears a timestamp as if
     // it had been fetched (T-075, CLAUDE.md section 11).
@@ -36,41 +36,26 @@ function staticStats(
   };
 }
 
-/**
- * The eight most recent rated contests, exactly as Codeforces reported them. The live call returns
- * all 90; this is what the chart and the table fall back to. `delta` is derived from the old and
- * new ratings the same way the adapter derives it, and each row carries the same `platform` and
- * `url` a live row would, so the offline table links to the real contest too (T-140).
- */
+/** Every rated contest up to 2026-11-06, first to latest. Used until a fetch brings a longer list. */
+export const climb = [
+  355, 568, 699, 747, 748, 695, 645, 555, 468, 554, 568, 542, 573, 619, 607, 652, 757, 715, 764,
+  677, 729, 632, 734, 777, 744, 688, 730, 751, 749, 658, 690, 694, 672, 695, 796, 740, 720, 783,
+  710, 717, 756, 768, 792, 779, 681, 750, 930, 950, 1041, 1090, 1115, 1104, 1204, 1191, 1321, 1355,
+  1420, 1446, 1477, 1507, 1508, 1508, 1417, 1349, 1467, 1376, 1345, 1344, 1411, 1481, 1606, 1595,
+  1543, 1541, 1527, 1505, 1504, 1435, 1424, 1408, 1342, 1496, 1436, 1385, 1426, 1372, 1402, 1346,
+  1284, 1369, 1343, 1462,
+];
+
+/** The latest rated contests, exactly as Codeforces reported them on 2026-12-25. */
 const contestHistory: NonNullable<PlatformStats["history"]> = [
-  {
-    date: "2026-04-21",
-    contest: "Educational Codeforces Round 189 (Rated for Div. 2)",
-    rank: 5253,
-    rating: 1436,
-    delta: -60,
-    platform: "codeforces",
-    solved: 3,
-    url: "https://codeforces.com/contest/2225",
-  },
-  {
-    date: "2026-05-30",
-    contest: "Codeforces Round 1101 (Div. 2)",
-    rank: 6839,
-    rating: 1385,
-    delta: -51,
-    platform: "codeforces",
-    solved: 2,
-    url: "https://codeforces.com/contest/2232",
-  },
   {
     date: "2026-06-12",
     contest: "Codeforces Round 1103 (Div. 3)",
     rank: 1908,
     rating: 1426,
     delta: 41,
-    platform: "codeforces",
     solved: 5,
+    platform: "codeforces",
     url: "https://codeforces.com/contest/2236",
   },
   {
@@ -79,8 +64,8 @@ const contestHistory: NonNullable<PlatformStats["history"]> = [
     rank: 6319,
     rating: 1372,
     delta: -54,
-    platform: "codeforces",
     solved: 2,
+    platform: "codeforces",
     url: "https://codeforces.com/contest/2242",
   },
   {
@@ -89,8 +74,8 @@ const contestHistory: NonNullable<PlatformStats["history"]> = [
     rank: 2256,
     rating: 1402,
     delta: 30,
-    platform: "codeforces",
     solved: 5,
+    platform: "codeforces",
     url: "https://codeforces.com/contest/2244",
   },
   {
@@ -99,8 +84,8 @@ const contestHistory: NonNullable<PlatformStats["history"]> = [
     rank: 5579,
     rating: 1346,
     delta: -56,
-    platform: "codeforces",
     solved: 2,
+    platform: "codeforces",
     url: "https://codeforces.com/contest/2245",
   },
   {
@@ -109,8 +94,8 @@ const contestHistory: NonNullable<PlatformStats["history"]> = [
     rank: 6499,
     rating: 1284,
     delta: -62,
-    platform: "codeforces",
     solved: 3,
+    platform: "codeforces",
     url: "https://codeforces.com/contest/2247",
   },
   {
@@ -119,9 +104,29 @@ const contestHistory: NonNullable<PlatformStats["history"]> = [
     rank: 1684,
     rating: 1369,
     delta: 85,
-    platform: "codeforces",
     solved: 4,
+    platform: "codeforces",
     url: "https://codeforces.com/contest/2276",
+  },
+  {
+    date: "2026-11-04",
+    contest: "Educational Codeforces Round 196 (Rated for Div. 2)",
+    rank: 3721,
+    rating: 1343,
+    delta: -26,
+    solved: 3,
+    platform: "codeforces",
+    url: "https://codeforces.com/contest/2283",
+  },
+  {
+    date: "2026-11-06",
+    contest: "Codeforces Round 1132 (Div. 2)",
+    rank: 766,
+    rating: 1462,
+    delta: 119,
+    solved: 5,
+    platform: "codeforces",
+    url: "https://codeforces.com/contest/2284",
   },
 ];
 
@@ -132,11 +137,11 @@ export const platforms: Record<PlatformId, PlatformConfig> = {
     handle: "mohammad_shareef",
     profileUrl: "https://codeforces.com/profile/mohammad_shareef",
     fallback: staticStats("codeforces", "mohammad_shareef", {
-      rating: 1369,
+      rating: 1462,
       maxRating: 1606,
-      rank: "pupil",
+      rank: "specialist",
       // Distinct problems with an accepted verdict, counted off the submission list (T-146).
-      solved: { total: 988 },
+      solved: { total: 999 },
       history: contestHistory,
     }),
   },
@@ -146,7 +151,7 @@ export const platforms: Record<PlatformId, PlatformConfig> = {
     handle: "moshareef",
     profileUrl: "https://leetcode.com/u/moshareef",
     fallback: staticStats("leetcode", "moshareef", {
-      solved: { total: 10, easy: 6, medium: 4, hard: 0 },
+      solved: { total: 11, easy: 7, medium: 4, hard: 0 },
     }),
   },
   /**
@@ -167,8 +172,8 @@ export const platforms: Record<PlatformId, PlatformConfig> = {
     handle: "MmoshareefM",
     profileUrl: "https://www.chess.com/member/MmoshareefM",
     fallback: staticStats("chesscom", "MmoshareefM", {
-      rating: 415,
-      ratings: { rapid: 415, blitz: 347 },
+      rating: 536,
+      ratings: { rapid: 536 },
     }),
   },
   github: {
@@ -176,7 +181,7 @@ export const platforms: Record<PlatformId, PlatformConfig> = {
     label: "GitHub",
     handle: "MMohammedShareeff",
     profileUrl: "https://github.com/MMohammedShareeff",
-    fallback: staticStats("github", "MMohammedShareeff", { repos: 14 }),
+    fallback: staticStats("github", "MMohammedShareeff", { repos: 15 }),
   },
 };
 

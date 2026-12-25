@@ -1,11 +1,11 @@
 [
   {
-    "id": "degree",
-    "year": "2022–now",
-    "title": "BSc Computer Science",
-    "place": "Palestine Polytechnic University",
-    "type": "Education",
-    "description": "Active in contests, hackathons and student activities, both taking part and organising."
+    "id": "code-academy",
+    "year": "2024–now",
+    "title": "Problem solving coordinator",
+    "place": "Code Academy, PPU",
+    "type": "Volunteering",
+    "description": "Coordinating and coaching the problem solving team, setting problems and organising contests for students."
   },
   {
     "id": "cotede",
@@ -16,11 +16,11 @@
     "description": "Started as an intern on a team project, then worked part-time on multi-tenant accounting systems with Spring Boot."
   },
   {
-    "id": "code-academy",
-    "year": "2024–now",
-    "title": "Problem solving coordinator",
-    "place": "Code Academy, PPU",
-    "type": "Volunteering",
-    "description": "Coordinating and coaching the problem solving team, setting problems and organising contests for students."
+    "id": "degree",
+    "year": "2022–now",
+    "title": "BSc Computer Science",
+    "place": "Palestine Polytechnic University",
+    "type": "Education",
+    "description": "Active in contests, hackathons and student activities, both taking part and organising."
   }
 ]

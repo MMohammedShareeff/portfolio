@@ -1,9 +1,22 @@
 import type { MetadataRoute } from "next";
+import { moments } from "@/content/moments";
+import { posts } from "@/content/posts";
+import { projects } from "@/content/projects";
+import { rooms } from "@/content/rooms";
+import { menu } from "@/content/sections";
 import { siteUrl } from "@/lib/siteUrl";
 
 export const dynamic = "force-static";
 
-/** One page, because everything is a section or a panel of it. The editor is deliberately absent. */
+/** Every page a visitor can reach. The editor is deliberately absent. */
 export default function sitemap(): MetadataRoute.Sitemap {
-  return [{ url: `${siteUrl}/`, lastModified: new Date() }];
+  const paths = [
+    "/",
+    ...menu.map((link) => link.href),
+    ...projects.map((project) => `/projects/${project.slug}/`),
+    ...posts.map((post) => `/posts/${post.slug}/`),
+    ...rooms.map((room) => `/hobbies/${room.id}/`),
+    ...(moments.length > 0 ? ["/certificates/"] : []),
+  ];
+  return paths.map((path) => ({ url: `${siteUrl}${path}`, lastModified: new Date() }));
 }

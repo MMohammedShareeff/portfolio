@@ -13,6 +13,7 @@ import {
   Undo2,
 } from "lucide-react";
 import { blankRecord } from "./Field";
+import { Preview } from "./Preview";
 import { RecordForm } from "./RecordForm";
 import { RESERVED_SECTION_IDS, type Collection } from "@/lib/studio/schema";
 import type { Json, ValidationError } from "@/lib/studio/validate";
@@ -133,7 +134,7 @@ export function CollectionEditor({
               onChange(saved);
               setSelected(0);
             }}
-            className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-2 text-ui font-semibold hover:border-gold"
+            className="inline-flex min-h-11 items-center gap-2 rounded-(--radius-btn) bg-tint px-4 text-ui font-bold hover:bg-line"
           >
             <Undo2 aria-hidden="true" className="h-4 w-4" />
             Undo my changes
@@ -144,7 +145,7 @@ export function CollectionEditor({
       <div
         className={cn(
           "flex flex-col gap-6",
-          !collection.single && "lg:grid lg:grid-cols-[320px_minmax(0,1fr)] lg:items-start",
+          !collection.single && "xl:grid xl:grid-cols-[23rem_minmax(0,1fr)] xl:items-start",
         )}
       >
         {!collection.single ? (
@@ -202,7 +203,7 @@ export function CollectionEditor({
               onClick={() =>
                 replaceAll([...records, blankRecord(collection.fields)], records.length)
               }
-              className="inline-flex w-fit items-center gap-1.5 rounded-full border border-ink px-4 py-2 text-ui font-semibold hover:border-gold"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-(--radius-btn) bg-navy px-5 text-[1rem] font-bold text-white hover:brightness-125 dark:bg-[#1b4f95]"
             >
               <Plus aria-hidden="true" className="h-4 w-4" />
               New {collection.singular}
@@ -211,16 +212,19 @@ export function CollectionEditor({
         ) : null}
 
         {record ? (
-          <RecordForm
-            key={selected}
-            collection={collection}
-            record={record}
-            records={records}
-            index={selected}
-            errors={errorsFor(selected)}
-            options={options}
-            onChange={(next) => update(selected, next)}
-          />
+          <div className="flex min-w-0 flex-col gap-7">
+            <Preview collection={collection.name} record={record} />
+            <RecordForm
+              key={selected}
+              collection={collection}
+              record={record}
+              records={records}
+              index={selected}
+              errors={errorsFor(selected)}
+              options={options}
+              onChange={(next) => update(selected, next)}
+            />
+          </div>
         ) : (
           <p className="text-body text-muted">
             Nothing here yet. Add a {collection.singular} to start.
@@ -290,9 +294,9 @@ function RecordRow({
   return (
     <div
       className={cn(
-        "flex items-center gap-1 rounded-lg border px-2 py-1.5",
-        selected ? "border-gold bg-surface" : "border-line",
-        hidden && "border-dashed",
+        "flex items-center gap-0.5 rounded-xl py-2 pr-1 pl-3.5",
+        selected ? "bg-tint shadow-[inset_0_0_0_2px_var(--link)]" : "bg-surface",
+        hidden && "opacity-70",
       )}
     >
       <button
@@ -301,7 +305,7 @@ function RecordRow({
         aria-current={selected ? "true" : undefined}
         className="min-w-0 flex-1 text-left"
       >
-        <span className="flex items-center gap-1.5 truncate text-ui font-semibold">
+        <span className="flex items-center gap-1.5 truncate font-bold">
           {title}
           {problems > 0 ? (
             <AlertTriangle
@@ -310,7 +314,7 @@ function RecordRow({
             />
           ) : null}
         </span>
-        <span className="block truncate text-[11px] text-muted">
+        <span className="block truncate text-ui text-muted">
           {[hidden ? "Hidden" : "", meta].filter(Boolean).join(" · ") || "—"}
         </span>
       </button>
@@ -362,7 +366,7 @@ function RowButton({
       disabled={disabled}
       aria-label={label}
       title={label}
-      className="inline-flex h-8 w-7 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-tint hover:text-ink disabled:opacity-30 disabled:hover:bg-transparent"
+      className="inline-flex h-11 w-7 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-tint hover:text-ink disabled:opacity-30 disabled:hover:bg-transparent"
     >
       {children}
     </button>

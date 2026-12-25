@@ -3,13 +3,13 @@
     "slug": "log-service",
     "title": "Log ingestion service",
     "type": "Backend service",
-    "summary": "A service that takes in 18.5k logs a second on half a CPU core and 256 MB of memory.",
+    "summary": "Takes in a heavy stream of logs on half a CPU core, while the system already holds more than a million rows.",
     "stack": ["PostgreSQL", "Docker"],
     "repoUrl": "https://github.com/MMohammedShareeff/log-service",
     "timeline": "August 2026",
     "results": [
       {
-        "label": "Logs per second",
+        "label": "logs every second",
         "value": "18.5k"
       },
       {
@@ -17,8 +17,12 @@
         "value": "0.5 core"
       },
       {
-        "label": "Memory limit",
+        "label": "memory limit",
         "value": "256 MB"
+      },
+      {
+        "label": "rows already stored",
+        "value": "1M+"
       }
     ],
     "problem": [
@@ -27,20 +31,21 @@
     "plan": [
       {
         "title": "Partition by day",
-        "detail": "The table is split into daily ranges, so each day of logs lives in its own partition."
+        "detail": "Each day of logs lives in its own part of the table."
       },
       {
         "title": "Drop, do not delete",
-        "detail": "Old logs leave by dropping a whole partition, which is instant however many rows it holds."
+        "detail": "Old logs leave with their whole day in one step, however many rows it holds."
       },
       {
         "title": "Tune for load",
-        "detail": "Database and connection pool changes stop reads from starving and cut sort overhead under heavy load."
+        "detail": "Database and connection pool changes keep reads from starving and cut sort overhead under heavy load."
       }
     ],
     "plays": [],
     "learned": [],
-    "gallery": []
+    "gallery": [],
+    "drawing": "daily-tables"
   },
   {
     "slug": "naji-game",
@@ -51,7 +56,12 @@
     "repoUrl": "https://github.com/MMohammedShareeff/NajiGameBackend",
     "role": "Backend developer",
     "timeline": "Sep to Nov 2024",
-    "results": [],
+    "results": [
+      {
+        "label": "rooms and rounds over WebSockets",
+        "value": "Real time"
+      }
+    ],
     "problem": [
       "Players need to sign in, gather in a room and move through the rounds of a game together, in real time."
     ],
@@ -77,10 +87,15 @@
     "slug": "this-portfolio",
     "title": "This portfolio",
     "type": "Website",
-    "summary": "The tactics board you are looking at, with its own private editor behind it.",
+    "summary": "A fast static site, with its own private editor behind it.",
     "stack": ["Next.js", "TypeScript", "React", "Tailwind CSS"],
     "timeline": "2026",
-    "results": [],
+    "results": [
+      {
+        "label": "every page is a plain file",
+        "value": "No server"
+      }
+    ],
     "problem": [
       "A portfolio is only useful while it is up to date, and having to edit code to add a project gets in the way of that."
     ],

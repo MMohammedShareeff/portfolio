@@ -50,7 +50,6 @@ export type DesignPiece = {
 export type Room = {
   id: string;
   title: string;
-  /** Icon name, resolved to a component in the "Off the pitch" section and the room panel. */
   icon: "goal" | "crown" | "puzzle" | "palette" | "book" | "music" | "game" | "star";
   oneLiner: string;
   keyStat?: { label: string; value: string };

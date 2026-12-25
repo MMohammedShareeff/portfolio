@@ -177,6 +177,11 @@ function validateField(field: Field, value: Json | undefined, prefix: string): V
   return errors;
 }
 
+/** Whether a sibling's value is the one, or one of the ones, a field is waiting for. */
+export function matches(wanted: string | readonly string[], value: Json | undefined): boolean {
+  return typeof wanted === "string" ? value === wanted : wanted.some((entry) => entry === value);
+}
+
 function validateFields(
   fields: readonly Field[],
   record: Record<string, Json>,
@@ -185,7 +190,7 @@ function validateFields(
   const errors: ValidationError[] = [];
 
   for (const field of fields) {
-    if (field.showIf && record[field.showIf.field] !== field.showIf.is) continue;
+    if (field.showIf && !matches(field.showIf.is, record[field.showIf.field])) continue;
     errors.push(...validateField(field, record[field.name], prefix));
   }
 

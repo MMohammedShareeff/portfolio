@@ -37,8 +37,6 @@ export type Profile = {
   tagline: string;
   about: string[];
   photo: string;
-  photoNote: string;
-  interests?: string[];
   availability: string;
   socials: Social[];
   cv: Cv;

@@ -4,7 +4,7 @@
 import data from "./data/projects.json";
 import { asset } from "@/lib/asset";
 
-/** One step of "The game plan", or one of the three "Key plays". */
+/** One step of "The approach", or one of the three "What it does". */
 export type ProjectStep = {
   title: string;
   detail: string;
@@ -19,16 +19,18 @@ export type Project = {
   repoUrl?: string;
   demoUrl?: string;
   cover?: string;
-  /** The scoreboard facts row in the panel header. */
+  /** The facts beside the title. */
   role?: string;
   timeline?: string;
   team?: string;
   results: { label: string; value: string }[];
   /** "The problem" (kick-off), one entry per paragraph. */
   problem: string[];
-  /** "The game plan", drawn as the chalk-arrow flowchart. */
+  /** "The approach", one card per step. */
   plan: ProjectStep[];
-  /** "Key plays": three features. */
+  /** An animated picture above the steps. */
+  drawing?: "none" | "daily-tables";
+  /** "What it does": the features. */
   plays: ProjectStep[];
   /** "What I learned", one entry per paragraph. */
   learned: string[];

@@ -160,10 +160,7 @@ export default function DocumentViewer({ gallery, onNavigate, onClose }: Documen
       >
         <header className="flex shrink-0 flex-wrap items-center gap-3 border-b border-line px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 md:px-5">
           <div className="min-w-0 flex-1">
-            <h2
-              id="document-viewer-title"
-              className="truncate font-display text-h3 font-semibold md:text-h3-lg"
-            >
+            <h2 id="document-viewer-title" className="truncate font-display text-h3 font-semibold">
               {doc.title}
             </h2>
             {doc.meta ? <p className="mt-0.5 truncate text-ui text-muted">{doc.meta}</p> : null}
@@ -209,7 +206,7 @@ export default function DocumentViewer({ gallery, onNavigate, onClose }: Documen
                 aria-pressed={isFullscreen}
                 aria-label={isFullscreen ? "Exit full screen" : "Full screen"}
                 title={isFullscreen ? "Exit full screen" : "Full screen"}
-                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line transition-colors hover:border-gold"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-(--radius-btn) border border-line transition-colors hover:border-gold"
               >
                 {isFullscreen ? (
                   <Minimize2 aria-hidden="true" className="h-5 w-5" />
@@ -223,7 +220,7 @@ export default function DocumentViewer({ gallery, onNavigate, onClose }: Documen
               type="button"
               onClick={onClose}
               aria-label="Close"
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line transition-colors hover:border-gold"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-(--radius-btn) border border-line transition-colors hover:border-gold"
             >
               <X aria-hidden="true" className="h-5 w-5" />
             </button>
@@ -309,7 +306,7 @@ function GalleryArrow({ side, onClick }: { side: "left" | "right"; onClick: () =
       onClick={onClick}
       aria-label={side === "left" ? "Previous document" : "Next document"}
       className={cn(
-        "absolute top-1/2 z-10 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full",
+        "absolute top-1/2 z-10 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-(--radius-btn)",
         "border border-line bg-surface/90 text-ink transition-colors hover:border-gold",
         side === "left" ? "left-2 md:left-3" : "right-2 md:right-3",
       )}

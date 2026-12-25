@@ -5,6 +5,8 @@ import { ExternalLink, Loader2, LogOut, Rocket } from "lucide-react";
 import { CollectionEditor } from "./CollectionEditor";
 import { Connect } from "./Connect";
 import { UploadsContext, type UploadResult } from "./uploads";
+import { Mark } from "@/components/brand/Mark";
+import { Button } from "@/components/ui/Button";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { asset } from "@/lib/asset";
 import { cn } from "@/lib/cn";
@@ -184,116 +186,125 @@ function Editor({
   const active = status.find((entry) => entry.collection.name === current) ?? status[0];
   const rooms = Array.isArray(draft.rooms) ? (draft.rooms as { id?: string }[]) : [];
 
+  const tool =
+    "inline-flex h-11 w-11 items-center justify-center rounded-(--radius-btn) hover:bg-current/10";
+  const tools = (
+    <>
+      <a
+        href={asset("/")}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="View the site"
+        title="View the site"
+        className={tool}
+      >
+        <ExternalLink aria-hidden="true" className="h-5 w-5" />
+      </a>
+      <ThemeToggle />
+      <button
+        type="button"
+        aria-label="Lock the editor"
+        title="Lock the editor"
+        onClick={() => {
+          if (changed.length && !window.confirm("Lock the editor and lose your changes?")) return;
+          onLock();
+        }}
+        className={tool}
+      >
+        <LogOut aria-hidden="true" className="h-5 w-5" />
+      </button>
+    </>
+  );
+
   return (
     <UploadsContext value={uploads}>
-      <div className="min-h-dvh bg-page text-ink">
-        <header className="sticky top-0 z-20 border-b border-line bg-surface">
-          <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
-            <h1 className="mr-auto font-display text-h3 font-semibold md:text-h3-lg">
-              Portfolio editor
-            </h1>
-            <a
-              href={asset("/")}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="View the site"
-              title="View the site"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line hover:border-gold"
-            >
-              <ExternalLink aria-hidden="true" className="h-4 w-4" />
-            </a>
-            <ThemeToggle />
-            <button
-              type="button"
-              aria-label="Lock the editor"
-              title="Lock the editor"
-              onClick={() => {
-                if (changed.length && !window.confirm("Lock the editor and lose your changes?"))
-                  return;
-                onLock();
-              }}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line hover:border-gold"
-            >
-              <LogOut aria-hidden="true" className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={publishAll}
-              disabled={changed.length === 0 || problems > 0 || publishing}
-              className="inline-flex h-10 items-center gap-2 rounded-full bg-gold px-5 text-ui font-semibold text-on-gold hover:brightness-95 disabled:opacity-50"
-            >
-              {publishing ? (
-                <Loader2 aria-hidden="true" className="h-4 w-4 motion-safe:animate-spin" />
-              ) : (
-                <Rocket aria-hidden="true" className="h-4 w-4" />
-              )}
-              {publishing ? "Publishing…" : "Publish"}
-            </button>
-
-            <p role="status" className="w-full text-ui text-muted">
-              {state.kind === "failed" ? (
-                <span className="font-semibold text-danger">{state.message}</span>
-              ) : publishing ? (
-                "Sending your changes to GitHub…"
-              ) : problems > 0 ? (
-                <span className="font-semibold text-danger">
-                  {problems === 1 ? "1 thing" : `${problems} things`} to fix before you can publish,
-                  in{" "}
-                  {status
-                    .filter((entry) => entry.errors.length)
-                    .map((entry) => entry.collection.title)
-                    .join(", ")}
-                  .
-                </span>
-              ) : changed.length > 0 ? (
-                `Not published yet: ${changed.map((entry) => entry.collection.title).join(", ")}.`
-              ) : state.kind === "published" ? (
-                <span
-                  className={cn(
-                    "font-semibold",
-                    state.build === "failed" ? "text-danger" : "text-success",
-                  )}
-                >
-                  {BUILD_MESSAGE[state.build]}
-                </span>
-              ) : (
-                "Everything here is published."
-              )}
-            </p>
+      <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
+        <aside className="bg-foot text-white lg:sticky lg:top-0 lg:h-dvh lg:overflow-y-auto">
+          <div className="flex items-center gap-3 px-6 pt-5 pb-3 lg:pt-6 lg:pb-5">
+            <Mark className="h-8 w-10" />
+            <h1 className="mr-auto font-display text-[1.125rem] font-bold">Editor</h1>
+            <span className="flex lg:hidden">{tools}</span>
           </div>
-        </header>
-
-        <div className="mx-auto flex max-w-[1400px] flex-col gap-6 px-4 py-6 lg:flex-row lg:items-start">
-          <nav
-            aria-label="What to edit"
-            className="flex flex-wrap gap-2 lg:sticky lg:top-28 lg:w-48 lg:shrink-0 lg:flex-col"
-          >
-            {status.map(({ collection, changed: isChanged, errors }) => (
-              <button
-                key={collection.name}
-                type="button"
-                onClick={() => setCurrent(collection.name)}
-                aria-current={collection.name === current ? "page" : undefined}
-                className={cn(
-                  "flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-ui font-semibold transition-colors hover:bg-tint hover:text-ink",
-                  collection.name === current ? "bg-tint text-ink" : "text-muted",
-                )}
-              >
-                {collection.title}
-                {errors.length || isChanged ? (
-                  <span
-                    className={cn("h-2 w-2 rounded-full", errors.length ? "bg-danger" : "bg-gold")}
+          <nav aria-label="What to edit">
+            <ul className="no-scrollbar flex gap-1 overflow-x-auto px-3.5 pb-4 lg:flex-col">
+              {status.map(({ collection, changed: isChanged, errors }) => (
+                <li key={collection.name} className="shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setCurrent(collection.name)}
+                    aria-current={collection.name === current ? "page" : undefined}
+                    className={cn(
+                      "flex min-h-11 w-full items-center justify-between gap-3 rounded-(--radius-btn) px-3.5 text-left text-[1rem] font-semibold whitespace-nowrap",
+                      collection.name === current
+                        ? "bg-[#1b4f95]"
+                        : "text-on-board hover:bg-white/10",
+                    )}
                   >
-                    <span className="sr-only">
-                      {errors.length ? ", has something to fix" : ", changed"}
-                    </span>
-                  </span>
-                ) : null}
-              </button>
-            ))}
+                    {collection.title}
+                    {errors.length || isChanged ? (
+                      <span
+                        className={cn(
+                          "h-2.5 w-2.5 rounded-full",
+                          errors.length ? "bg-[#ff8a8a]" : "bg-gold",
+                        )}
+                      >
+                        <span className="sr-only">
+                          {errors.length ? ", has something to fix" : ", changed"}
+                        </span>
+                      </span>
+                    ) : null}
+                  </button>
+                </li>
+              ))}
+            </ul>
           </nav>
+        </aside>
 
-          <fieldset disabled={publishing} className="min-w-0 flex-1">
+        <div className="min-w-0">
+          <header className="sticky top-0 z-20 border-b border-line bg-surface">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2.5 px-5 py-3.5 md:px-8">
+              <p role="status" className="min-w-0 flex-[1_1_16rem] text-[1rem] font-semibold">
+                {state.kind === "failed" ? (
+                  <span className="text-danger">{state.message}</span>
+                ) : publishing ? (
+                  "Sending your changes to GitHub…"
+                ) : problems > 0 ? (
+                  <span className="text-danger">
+                    {problems === 1 ? "1 thing" : `${problems} things`} to fix before you can
+                    publish, in{" "}
+                    {status
+                      .filter((entry) => entry.errors.length)
+                      .map((entry) => entry.collection.title)
+                      .join(", ")}
+                    .
+                  </span>
+                ) : changed.length > 0 ? (
+                  `Not published yet: ${changed.map((entry) => entry.collection.title).join(", ")}.`
+                ) : state.kind === "published" ? (
+                  <span className={state.build === "failed" ? "text-danger" : "text-success"}>
+                    {BUILD_MESSAGE[state.build]}
+                  </span>
+                ) : (
+                  <span className="text-muted">Everything here is published.</span>
+                )}
+              </p>
+              <span className="hidden lg:flex">{tools}</span>
+              <Button
+                onClick={publishAll}
+                disabled={changed.length === 0 || problems > 0 || publishing}
+                size="sm"
+              >
+                {publishing ? (
+                  <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Rocket aria-hidden="true" className="h-4 w-4" />
+                )}
+                {publishing ? "Publishing…" : "Publish"}
+              </Button>
+            </div>
+          </header>
+
+          <fieldset disabled={publishing} className="min-w-0 px-5 py-7 md:px-8">
             <CollectionEditor
               key={active.collection.name}
               collection={active.collection}

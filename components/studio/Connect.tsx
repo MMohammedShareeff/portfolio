@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { ArrowUpRight, KeyRound, Loader2 } from "lucide-react";
+import { ArrowUpRight, Loader2 } from "lucide-react";
+import { Mark } from "@/components/brand/Mark";
 import { Button } from "@/components/ui/Button";
 import { loadContent, type Connection, type Content } from "@/lib/studio/github";
 import { rememberConnection } from "@/lib/studio/session";
@@ -14,7 +15,7 @@ const NEW_KEY =
   "?name=Portfolio+editor&description=Publishes+content+to+my+portfolio&contents=write&actions=read";
 
 const input =
-  "w-full rounded-lg border border-muted/70 bg-surface px-3 py-2 text-body text-ink focus-visible:border-gold";
+  "w-full min-h-12 rounded-(--radius-btn) border-[1.5px] border-field bg-surface px-3.5 text-body text-ink";
 
 /** The locked door: nothing in the editor loads until GitHub accepts a key. */
 export function Connect({
@@ -49,10 +50,10 @@ export function Connect({
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-lg flex-col justify-center gap-6 px-4 py-10">
       <div>
-        <span className="inline-flex rounded-xl bg-board p-2.5 text-gold">
-          <KeyRound aria-hidden="true" className="h-5 w-5" />
+        <span className="inline-flex rounded-2xl bg-board p-3.5 text-white">
+          <Mark className="h-9 w-11" />
         </span>
-        <h1 className="mt-4 font-display text-h2 font-bold md:text-h2-lg">Portfolio editor</h1>
+        <h1 className="mt-5 font-display text-h2 font-bold">Portfolio editor</h1>
         <p className="mt-2 text-body text-muted">
           Only the owner can edit this site. Enter your GitHub key to unlock it.
         </p>
@@ -60,10 +61,10 @@ export function Connect({
 
       <form
         onSubmit={submit}
-        className="flex flex-col gap-4 rounded-(--radius-card) border border-line bg-surface p-5"
+        className="flex flex-col gap-4 rounded-(--radius-card) bg-surface p-6 md:p-7"
       >
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="token" className="text-ui font-semibold">
+          <label htmlFor="token" className="font-bold">
             GitHub key
           </label>
           <input

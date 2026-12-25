@@ -5,658 +5,289 @@
 @source "../content";
 @source "../lib";
 
-/* next-themes puts a class on <html> (CLAUDE.md section 10), so the dark variant has to follow
-   that class rather than the operating system media query. */
+/* next-themes puts a class on <html>, so the dark variant follows that class. */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Design tokens: CLAUDE.md section 5. Never hard-code a hex value in a component. */
-
-/* **The light page is deeper than it was, and that is a measurement** (T-161).
-   The owner's words were that the site has "a lot of white" that makes it look like it has no CSS.
-   It did, and the numbers said exactly where: `--page` was #F4F8FD against a #FFFFFF `--surface`,
-   a contrast of **1.066** — a card on the page was not quite a different colour, so nothing read as
-   a card and only the 1px border kept the page from being one flat sheet. Dark mode measured
-   **1.204** for the same pair, which is why that half was never the complaint.
-   `--page` moved to #E8EFF8, which put the light pair at 1.158, in the same register as dark.
-   `--tint` and `--line` had to move with it or they would have been swallowed: at the new page
-   colour the old tint measured 1.054 against it, so a chip would have vanished into the page.
-
-   **T-162 then took the white out of `--surface`.** The owner asked for "a blue that looks like
-   white", which is the right instinct: #FFFFFF was the one colour on a blue-themed site that came
-   from nowhere in the palette. A tinted surface spends separation, though, so `--page` went one
-   step deeper to pay for it, and the pair now measures **1.190** — better than before, and level
-   with dark's 1.204. `--surface` against pure #FFFFFF is 1.020, which matters because D34's brand
-   tiles are literally `bg-white`: at that distance they read as the same white rather than as a
-   mistake.
-
-   Measured, light mode, after both changes:
-
-     page vs surface  1.190      ink on page     12.68   ink on surface     15.09
-     tint vs page     1.073      muted on page    4.99   muted on surface    5.83
-     line on page     1.174      success on page  4.71   success on surface  5.50
-     line on surface  1.371      danger on page   4.70   danger on surface   5.49
-
-   **`--tint` carries `--ink` and `--muted` only.** Success and danger measure 4.39 and 4.38 on it,
-   under section 13's 4.5, and no tint that also separates from a tinted page can fix that — lighten
-   it enough for dark green to clear 4.5 and it stops being visible on the page at all (1.043). So
-   the constraint is written down rather than designed around, and the one component that broke it,
-   a studio delete button with `hover:bg-tint`, now uses the underline section 13 already prescribes. */
+/* The palette (CLAUDE.md section 5). Blue leads, gold points at one thing at a time.
+   Never write a hex value in a component. */
 :root {
-  --page: #e4ecf7;
-  --surface: #fbfdff;
+  --page: #f4f8fd;
+  --surface: #ffffff;
+  --tint: #e4ecf7;
   --line: #cbdcef;
   --board: #1b4f95;
+  --deep: #0f3466;
   --navy: #0b2545;
   --ink: #0b2545;
-  --muted: #4d6588;
-  --tint: #d8e5f4;
+  --muted: #3d5578;
+  --link: #1b4f95;
   --gold: #ffc93c;
   --on-gold: #3a2a00;
-  --chalk: rgba(255, 255, 255, 0.28);
-  /* Darker than CLAUDE.md section 5's original #1F9D6B and #D64545, which measured 3.23:1 and
-     4.11:1 against --page as *text* (T-100). Same hue and saturation, lower lightness.
-     Re-measured against the current palette (T-162): 4.71 and 4.70 on the page, 5.50 and 5.49 on a
-     card. **Not on `--tint`**, where they are 4.39 and 4.38 — see the note above the tokens. */
+  --on-board: #e4ecf7;
+  --foot: #0b2545;
+  /* The one loud band on a page, such as "999 problems solved". */
+  --band: #ffc93c;
+  --band-ink: #3a2a00;
+  --band-strong: #0b2545;
+  --field: #6f88ab;
   --success: #177650;
-  --danger: #c52b2b;
-  /* Text on the board bands is always white or this (CLAUDE.md section 5). */
-  --on-board: #dcebff;
+  --danger: #b02525;
   color-scheme: light;
 }
 
 .dark {
   --page: #06142a;
   --surface: #0e2547;
-  --line: #1d3c68;
+  --tint: #0b1e3b;
+  --line: #21406d;
   --board: #0f3466;
+  --deep: #0a2750;
   --navy: #081d38;
-  --ink: #e9f2ff;
-  --muted: #9bb5d8;
-  --tint: #12305a;
-  --gold: #ffc93c;
-  --on-gold: #3a2a00;
-  --chalk: rgba(220, 235, 255, 0.18);
+  --ink: #eef4ff;
+  --muted: #b0c4e0;
+  --link: #9cc2f7;
+  --foot: #030d1d;
+  /* Gold across the whole screen is a lamp at night, so the band turns blue and its number gold. */
+  --band: #12305a;
+  --band-ink: #dcebff;
+  --band-strong: #ffc93c;
+  --field: #6285b8;
   --success: #3fd09a;
-  --danger: #ff7a7a;
-  --on-board: #dcebff;
+  --danger: #ff8a8a;
   color-scheme: dark;
 }
 
 @theme inline {
   --color-page: var(--page);
   --color-surface: var(--surface);
+  --color-tint: var(--tint);
   --color-line: var(--line);
   --color-board: var(--board);
+  --color-deep: var(--deep);
   --color-navy: var(--navy);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
-  --color-tint: var(--tint);
+  --color-link: var(--link);
   --color-gold: var(--gold);
   --color-on-gold: var(--on-gold);
-  --color-chalk: var(--chalk);
+  --color-on-board: var(--on-board);
+  --color-foot: var(--foot);
+  --color-band: var(--band);
+  --color-band-ink: var(--band-ink);
+  --color-band-strong: var(--band-strong);
+  --color-field: var(--field);
   --color-success: var(--success);
   --color-danger: var(--danger);
-  --color-on-board: var(--on-board);
 
   --font-display: var(--font-sora), ui-sans-serif, system-ui, sans-serif;
   --font-body: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
-  --font-chalk: var(--font-caveat), ui-sans-serif, cursive;
 
-  /* Type scale: CLAUDE.md section 5. The plain token is the mobile size, -lg the desktop one. */
-  --text-display: 2.375rem;
-  --text-display--line-height: 1.05;
-  --text-display--letter-spacing: -0.02em;
-  --text-display-lg: 4rem;
-  --text-display-lg--line-height: 1.02;
-  --text-display-lg--letter-spacing: -0.02em;
-
-  --text-h2: 1.75rem;
-  --text-h2--line-height: 1.15;
-  --text-h2-lg: 2.25rem;
-  --text-h2-lg--line-height: 1.12;
-
-  --text-h3: 1.0625rem;
-  --text-h3--line-height: 1.3;
-  --text-h3-lg: 1.125rem;
-  --text-h3-lg--line-height: 1.3;
-
-  --text-body: 1rem;
+  --text-display: clamp(2.625rem, 6.2vw, 5rem);
+  --text-display--line-height: 1.02;
+  --text-display--letter-spacing: -0.03em;
+  --text-title: clamp(2.375rem, 5.6vw, 4.25rem);
+  --text-title--line-height: 1.04;
+  --text-title--letter-spacing: -0.03em;
+  --text-h2: clamp(1.875rem, 3.6vw, 2.625rem);
+  --text-h2--line-height: 1.1;
+  --text-h2--letter-spacing: -0.02em;
+  --text-h3: 1.5rem;
+  --text-h3--line-height: 1.2;
+  --text-h3--letter-spacing: -0.01em;
+  --text-h4: 1.1875rem;
+  --text-h4--line-height: 1.35;
+  --text-lead: 1.25rem;
+  --text-lead--line-height: 1.55;
+  --text-body: 1.0625rem;
   --text-body--line-height: 1.6;
-  --text-body-lg: 1.0625rem;
-  --text-body-lg--line-height: 1.6;
+  --text-ui: 0.9375rem;
+  --text-ui--line-height: 1.5;
 
-  --text-ui: 0.8125rem;
-  --text-ui--line-height: 1.4;
-  --text-ui-lg: 0.875rem;
-  --text-ui-lg--line-height: 1.4;
-
-  --text-chalk: 1.375rem;
-  --text-chalk--line-height: 1.2;
-  --text-chalk-lg: 1.5rem;
-  --text-chalk-lg--line-height: 1.2;
-
-  --radius-card: 15px;
-  --container-content: 1200px;
-  /* Running text stays at roughly 65 characters (CLAUDE.md section 5). */
-  --container-prose: 65ch;
+  --radius-card: 20px;
+  --radius-btn: 10px;
+  --container-content: 1120px;
+  --container-prose: 40rem;
+  /* The top bar shows its links from here; below it they fold into a menu. */
+  --breakpoint-nav: 56rem;
 }
 
 @layer base {
-  /* Nav and progress bar links smooth-scroll to their chapter (CLAUDE.md decision D5).
-     The reduced-motion block at the end of this file turns this back to auto. */
   html {
     scroll-behavior: smooth;
+    scroll-padding-top: 1.5rem;
   }
 
   body {
     background-color: var(--page);
     color: var(--ink);
-    font-family: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+    font-family: var(--font-body);
     font-size: var(--text-body);
     line-height: 1.6;
   }
 
-  @media (width >= 48rem) {
-    body {
-      font-size: var(--text-body-lg);
-    }
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
   }
 
-  /* Gold focus ring, 2px offset: CLAUDE.md section 13, plus the halo that makes it work (T-100).
-     Gold on the light page background is 1.44:1 and on a white card 1.54:1, so in light mode the
-     ring was all but invisible: a 3:1 failure on the one indicator a keyboard user cannot do
-     without. The two layers cover each other everywhere, and at least one of them is always well
-     over 3:1 against what is behind it:
+  button:not(:disabled) {
+    cursor: pointer;
+  }
 
-       light page    gold 1.44  /  navy halo 14.4
-       light card    gold 1.54  /  navy halo 15.4
-       light board   gold 5.26
-       dark page     gold 11.98
-       dark card     gold 9.95
-       dark board    gold 8.03
-
-     Gold against the halo is 9:1 or better in both themes, so the ring reads as one object. */
+  /* Two rings, so one of them always shows, whatever colour is behind. */
   :focus-visible {
-    outline: 2px solid var(--gold);
+    outline: 3px solid var(--gold);
     outline-offset: 2px;
-    box-shadow: 0 0 0 5px var(--navy);
+    box-shadow: 0 0 0 6px var(--navy);
   }
 }
 
-/* The hero load sequence (CLAUDE.md section 9). Done in CSS rather than JavaScript so the hero
-   is still readable if the JavaScript fails: without CSS there is no animation and no opacity,
-   and the reduced-motion block at the end of this file collapses the duration to nothing. */
+/* ---- The four moves: draw, pass, arrive, lift. Each plays once. ---- */
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
 @keyframes rise {
   from {
     opacity: 0;
     transform: translateY(16px);
   }
-  to {
-    opacity: 1;
-    transform: none;
-  }
 }
 
-@keyframes ring-in {
+@keyframes run {
   from {
-    opacity: 0;
-    transform: scale(0.94) rotate(-6deg);
-  }
-  to {
-    opacity: 1;
-    transform: none;
+    offset-distance: 0%;
   }
 }
 
-/* The overlay panels (T-060): a sheet up from the bottom on mobile, a drawer in from the right on
-   desktop, with the backdrop fading. CSS rather than Framer Motion, because it is a one-shot
-   entrance with no state, and the reduced-motion block below collapses it to nothing. */
 @keyframes fade-in {
   from {
     opacity: 0;
   }
-  to {
-    opacity: 1;
-  }
 }
 
-@keyframes sheet-in {
+/* The oldest day of logs leaving, in the partitions drawing. */
+@keyframes day-out {
   from {
+    background: var(--board);
+    color: #fff;
+  }
+  60% {
+    background: var(--board);
+    color: #fff;
     opacity: 0;
-    transform: translateY(12%);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes drawer-in {
-  from {
-    opacity: 0;
-    transform: translateX(3%);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-/* The chapter motif's arrival (T-094): it draws itself as the chapter comes in, reaches full
-   strength, then settles back to a quiet resting level so it never competes with the reading. */
-@keyframes motif-arrive {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  55% {
-    opacity: 1;
-    transform: none;
-  }
-  to {
-    opacity: 0.45;
-    transform: none;
-  }
-}
-
-/* Every stroke carries pathLength="1", so one rule draws any shape: the dash is the whole path and
-   the offset walks it to zero. */
-@keyframes motif-draw {
-  from {
-    stroke-dashoffset: 1;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-/* The reading-progress line in the nav (T-150). Scroll-driven, so it needs no JavaScript: the
-   scaleX is a pure function of how far down the document you are. */
-@keyframes scroll-progress {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
-@keyframes shimmer {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(100%);
+    transform: translateY(30px);
   }
 }
 
 @layer components {
-  .animate-rise {
-    animation: rise 0.5s both ease-out;
+  .wrap {
+    width: 100%;
+    max-width: var(--container-content);
+    margin-inline: auto;
+    padding-inline: 24px;
   }
 
-  /* The one card hover (CLAUDE.md sections 5 and 9): lifts 3px and the border turns gold.
-     It lives here rather than in Tailwind strings because three components need it and only one of
-     them can use <Card>: the training ground's room cards and the moment cards sit on backgrounds
-     where Card's own surface and border tokens disappear. One definition, so they cannot drift. */
-  .card-lift {
+  .draw {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+    animation: draw 2.2s cubic-bezier(0.35, 0, 0.2, 1);
+  }
+
+  .pop {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: pop 0.35s ease-out backwards;
+  }
+
+  .rise {
+    animation: rise 0.5s ease-out backwards;
+  }
+
+  .run {
+    offset-distance: 100%;
+    animation: run 1s cubic-bezier(0.35, 0, 0.2, 1);
+  }
+
+  .day-out {
+    animation: day-out 1s ease-in-out 0.8s backwards;
+  }
+
+  /* Anything that opens something lifts. */
+  .lift {
     transition:
       transform 200ms ease,
-      border-color 200ms ease;
+      box-shadow 200ms ease;
   }
 
-  .card-lift:hover {
-    transform: translateY(-3px);
-    border-color: var(--gold);
+  .lift:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 14px 30px rgb(6 20 42 / 0.16);
   }
 
-  /* A chalk shape drawing itself on mount, for the shapes that ask for it with `draw` (T-148).
-
-     The same trick as the motif: `pathLength="1"` normalises every stroke, so one rule draws any
-     shape. This one is time-based rather than scroll-linked, because it runs as part of the hero's
-     load sequence. It replaced Framer Motion in all five decorative shapes, which were shipping an
-     animation library to render static SVG. */
-  .chalk-draw [data-draw] {
-    stroke-dasharray: 1;
-    animation: motif-draw 0.5s ease-out both;
+  .lift:active {
+    transform: translateY(-1px);
   }
 
-  /* A **dashed** shape cannot be drawn this way: the draw works by owning `stroke-dasharray`, and
-     a dashed chalk line is already using it for the dashes. Those shapes fade in instead, which is
-     the only honest option and is barely distinguishable at this size. */
-  .chalk-fade [data-draw] {
-    animation: fade-in 0.6s ease-out both;
+  .arrow {
+    display: inline-block;
+    transition: transform 200ms ease;
   }
 
-  /* **The reading-progress line** (T-150), 2px along the bottom edge of the nav.
- 
-     This replaces the seven half-viewport connectors between chapters. It carries the same
-     information — how far through you are — in 2px instead of three and a half screens of empty
-     page, which is the UI/UX reading of the problem: whitespace should separate content, not
-     replace it. It is not a second navbar (D14's objection), because it has no height of its own
-     and no links in it.
- 
-     Scroll-driven CSS, so there is no JavaScript and no scroll listener. Without support for scroll
-     timelines it stays at scaleX(0), which is invisible: an indicator that cannot indicate should
-     not draw a line. It is kept under reduced motion deliberately, because it only moves when the
-     visitor moves, and it tells them where they are. */
-  .scroll-progress {
-    transform: scaleX(0);
-    transform-origin: left center;
+  a:hover .arrow,
+  button:hover .arrow {
+    transform: translateX(5px);
   }
 
-  @supports (animation-timeline: scroll()) {
-    .scroll-progress {
-      animation-name: scroll-progress;
-      animation-duration: auto;
-      animation-timing-function: linear;
-      animation-fill-mode: both;
-      animation-timeline: scroll(root block);
+  /* The rating line keeps its weight when the drawing shrinks to a phone. */
+  .climb-line {
+    stroke-width: 4;
+  }
+
+  .climb-dot {
+    r: 9px;
+    stroke-width: 4;
+  }
+
+  @media (width < 44rem) {
+    .climb-line {
+      stroke-width: 8;
+    }
+
+    .climb-dot {
+      r: 16px;
+      stroke-width: 7;
     }
   }
 
-  /* **The content's own entrance** (T-150, retuned in T-152, made granular in T-153).
-
-     The owner's complaint was that content "felt like it was already there", and the first version
-     earned it: the window was `entry 5% cover 18%`, which **finished while the block was still near
-     the bottom edge**. By the time it had been scrolled up to where anyone reads, the animation was
-     long over, so the page animated things nobody was looking at yet.
-
-     It now starts a quarter of the way into the block appearing and finishes around the time the
-     block reaches the middle of the screen, which is where the eye actually is. Each later child
-     starts further in, so a chapter assembles top to bottom; the end stays put, so a later block
-     moves a little faster rather than lagging behind the reading position.
-
-     A view timeline has no duration, so the stagger lives in the ranges rather than in
-     `animation-delay`, which it would ignore.
-
-     **The end is `contain`, not `cover`, and that is a correctness point rather than a taste one.**
-     `contain` is the phase where the block is fully inside the scrollport, and the spec puts it
-     after `entry` ends **whatever the block's height**. An end expressed in `cover` would have
-     landed *before* a late child's `entry 60%` start for any block taller than the viewport — the
-     project grid and the contest table both are — and an inverted range is not an animation.
-
-     **`.stagger` nests, and that is the point** (T-153). The owner asked for the content to arrive
-     "something after another only when I go through it", not a chapter at a time. A grid of four
-     cards is a single child of its chapter, so one class on the chapter animated the whole grid as
-     one object the moment it appeared. Putting `.stagger` on the grid as well makes each card its
-     own subject with its own view timeline, so a card rises when *it* reaches the reading position,
-     however far down the grid it sits. Nothing below the fold has moved yet when you get there.
-
-     Which is why a container that staggers its children does **not** animate itself. Two
-     animations on nested elements is precisely the mistake T-152 removed with `.reveal`: the
-     outer block arrives finished and its contents then shuffle inside it. One subject, one
-     movement. `:has()` covers the case where the staggering container sits a level or two further
-     in — a `tbody` inside a scroll wrapper, say — and it is safe to rely on here because every
-     browser with scroll-driven animations has had `:has()` for longer.
-
-     **T-157 replaces the mechanism, and the reason is perception, not taste.** A view timeline has
-     no duration: progress is a pure function of scroll position, so an entrance only advances while
-     the wheel is turning and is *finished the instant you stop*. Scroll in one flick and every
-     block below has already completed; scroll slowly and blocks sit half-faded, which reads as dim
-     content rather than as arriving content. Neither is "I saw that appear", which is what the
-     owner asked for twice. A one-shot has a duration of its own and therefore always plays out in
-     front of the eye, whatever the scroll does.
-
-     **It is progressive enhancement, so the no-JavaScript promise survives intact.** Nothing is
-     hidden by the stylesheet. `RevealOnScroll` adds `data-reveal="on"` to `<html>` only once it is
-     running, and marks `reveal-pending` **only on elements that are below the fold at that moment**
-     — so nothing already on screen can flash, and a failure to reach the observer can only ever
-     leave visible content visible. With JavaScript off, `html:not([data-reveal])` keeps the old
-     scroll-linked version below, which is why it is still here rather than deleted.
-
-     The stagger is 70ms per item, capped at six, and applied **per batch**: items arriving in the
-     same observer callback are delayed one after another, so a row of cards cascades while a lone
-     block arriving by itself never waits. A delay baked into `nth-child` would make a single late
-     card hang for a third of a second before moving. */
-  @keyframes reveal-in {
-    from {
-      opacity: 0;
-      transform: translateY(28px);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
-  }
-
+  /* Arrive: see RevealOnScroll. Nothing is hidden unless that script is running. */
   html[data-reveal="on"] .reveal-pending {
     opacity: 0;
-    transform: translateY(28px);
   }
 
   html[data-reveal="on"] .reveal-pending.reveal-in {
-    /* Decelerating, no overshoot: section 9 keeps it calm, and nothing bounces. */
-    animation: reveal-in 0.55s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+    opacity: 1;
+    animation: rise 0.5s ease-out backwards;
   }
 
-  /* The preference can be switched on after the page has loaded, and the script has already run by
-     then. Content wins over the animation, always. */
-  @media (prefers-reduced-motion: reduce) {
-    html[data-reveal="on"] .reveal-pending {
-      opacity: 1;
-      transform: none;
-      animation: none;
-    }
-  }
-
-  /* **The no-JavaScript fallback**: the scroll-linked version this replaced. It applies only until
-     `RevealOnScroll` marks the document, so the two can never run at once. */
-  html:not([data-reveal]) {
-    @supports (animation-timeline: view()) {
-      @media (prefers-reduced-motion: no-preference) {
-        .stagger > * {
-          animation-name: rise;
-          animation-duration: auto;
-          animation-timing-function: ease-out;
-          animation-fill-mode: both;
-          animation-timeline: view();
-          animation-range: entry 25% contain 40%;
-        }
-
-        .stagger > *:nth-child(2) {
-          animation-range-start: entry 32%;
-        }
-
-        .stagger > *:nth-child(3) {
-          animation-range-start: entry 39%;
-        }
-
-        .stagger > *:nth-child(4) {
-          animation-range-start: entry 46%;
-        }
-
-        .stagger > *:nth-child(5) {
-          animation-range-start: entry 53%;
-        }
-
-        .stagger > *:nth-child(n + 6) {
-          animation-range-start: entry 60%;
-        }
-
-        /* Hold a stagger inside you and you stay still: your children do the moving. */
-        .stagger .stagger,
-        .stagger > *:has(.stagger) {
-          animation-name: none;
-        }
-      }
-    }
-  }
-
-  /* The chapter motif (T-093, T-094).
-
-     At rest it is simply there, faint, finished: no JavaScript, and a browser without scroll-driven
-     animations or a visitor who asked for less motion sees a quiet background drawing rather than
-     nothing. Where both are available it draws itself as the chapter arrives and then settles, which
-     is the "animation related to the chapter" the owner asked for, done the same way as the section
-     reveal (D31) so it cannot get stuck part-way.
-
-     `-z-10` with `isolate` on the section keeps it behind the content without escaping the chapter,
-     and the opacity is low enough that the strokes read as board markings. */
-  .chapter-motif {
-    z-index: -10;
-    opacity: 0.45;
-  }
-
-  @supports (animation-timeline: view()) {
-    @media (prefers-reduced-motion: no-preference) {
-      .chapter-motif {
-        animation-name: motif-arrive;
-        animation-duration: auto;
-        animation-timing-function: linear;
-        animation-fill-mode: both;
-        animation-timeline: view();
-        animation-range: entry 0% cover 32%;
-      }
-
-      .chapter-motif [data-draw] {
-        stroke-dasharray: 1;
-        animation-name: motif-draw;
-        animation-duration: auto;
-        animation-timing-function: ease-out;
-        animation-fill-mode: both;
-        animation-timeline: view();
-        animation-range: entry 0% cover 26%;
-      }
-    }
-  }
-
-  /* **`.reveal` is gone** (T-152). A chapter used to fade in as one block *and* its children
-     staggered inside it: two animations on nested elements, so the chapter arrived finished and then
-     its contents moved within it, which is part of why the page read as already-there. The stagger
-     above is the single mechanism now, and a chapter is simply present — which is also the safer
-     half of D31, since nothing holds a whole chapter at `opacity: 0`. */
-
-  /* The hero's opening move, and the play on each project card. `offset-path` is set on the element
-     in the drawing's own units, so both scale with the SVG. */
-  @keyframes run-route {
-    from {
-      offset-distance: 0%;
-    }
-    to {
-      offset-distance: 100%;
-    }
-  }
-
-  .hero-route {
-    animation: fade-in 0.8s ease-out both;
-  }
-
-  .hero-ball {
-    offset-distance: 100%;
-    animation: run-route 1.5s cubic-bezier(0.35, 0, 0.2, 1) 0.3s both;
-  }
-
-  .play-route {
-    stroke-dasharray: 1;
-    stroke-dashoffset: 1;
-    transition: stroke-dashoffset 0.9s cubic-bezier(0.35, 0, 0.2, 1);
-  }
-
-  .play-ball {
-    offset-distance: 0%;
-    transition: offset-distance 0.9s cubic-bezier(0.35, 0, 0.2, 1);
-  }
-
-  .group:hover .play-route,
-  .group:focus-within .play-route,
-  .play-on .play-route {
-    stroke-dashoffset: 0;
-  }
-
-  .group:hover .play-ball,
-  .group:focus-within .play-ball,
-  .play-on .play-ball {
-    offset-distance: 100%;
-  }
-
-  /* A phone has no hover, so there the play runs when its card arrives. */
-  @media (hover: none) {
-    .reveal-in .play-route {
-      stroke-dashoffset: 0;
-      transition-delay: 0.4s;
-    }
-
-    .reveal-in .play-ball {
-      offset-distance: 100%;
-      transition-delay: 0.4s;
-    }
-  }
-
-  /* The gold line filling the journey's dashed route as it is scrolled through. Without support for
-     view timelines there is only the dashed line, which is the same information. */
-  .route-progress {
-    display: none;
-    transform-origin: top left;
-  }
-
-  @keyframes route-down {
-    from {
-      transform: scaleY(0);
-    }
-  }
-
-  @keyframes route-across {
-    from {
-      transform: scaleX(0);
-    }
-  }
-
-  @supports (animation-timeline: view()) {
-    @media (prefers-reduced-motion: no-preference) {
-      .route-progress {
-        display: block;
-        animation: route-down linear both;
-        animation-timeline: view();
-        animation-range: cover 25% cover 65%;
-      }
-
-      @media (width >= 48rem) {
-        .route-progress {
-          animation-name: route-across;
-          animation-range: entry 100% cover 55%;
-        }
-      }
-    }
-  }
-
-  /* The chapter you are in, underlined in chalk rather than only recoloured. */
-  .nav-link {
-    background: linear-gradient(var(--gold), var(--gold)) 0 100% / 0 2px no-repeat;
-    padding-block: 4px;
-    transition:
-      background-size 250ms ease,
-      color 150ms ease;
-  }
-
-  .nav-link[aria-current] {
-    background-size: 100% 2px;
-  }
-
-  .animate-ring-in {
-    animation: ring-in 0.6s both ease-out;
-  }
-
-  /* The chapter progress bar scrolls sideways when it does not fit, but the scrollbar itself
-     would add a second grey line right under the nav, so it is hidden. */
   .no-scrollbar {
     scrollbar-width: none;
-    -ms-overflow-style: none;
   }
 
   .no-scrollbar::-webkit-scrollbar {
     display: none;
-  }
-
-  /* The theme toggle's short "floodlight" fade: CLAUDE.md section 9. */
-  .theme-fade,
-  .theme-fade * {
-    transition:
-      background-color 200ms ease,
-      border-color 200ms ease,
-      color 200ms ease,
-      fill 200ms ease,
-      stroke 200ms ease;
   }
 }
 
@@ -665,33 +296,30 @@
   transition: none !important;
 }
 
-/* The floodlight: the new theme opens in a circle from the switch (see ThemeToggle). */
+/* The new theme opens in a circle from the switch (see ThemeToggle). */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
 }
 
-/* CLAUDE.md section 9: show final states, drop scroll-linked drawing and reveals. */
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-    /* The delays matter as much as the durations (T-092). Without this the hero still played out
-       over 1.2s, each piece snapping into place at its own delay: no movement, but still a
-       sequence, and section 9 asks for the final state. */
-    animation-delay: 0s !important;
-    transition-delay: 0s !important;
+    animation: none !important;
+    transition: none !important;
   }
 
-  /* Collapsing the duration is not enough for anything that *moves*: a 0.01ms transition still
-     ends 3px higher up. Section 9 keeps "simple opacity hovers" and nothing else, so the lift is
-     dropped and only the border colour still answers the pointer. */
-  .card-lift:hover {
+  .lift:hover {
     transform: none;
+  }
+
+  html[data-reveal="on"] .reveal-pending {
+    opacity: 1;
   }
 }

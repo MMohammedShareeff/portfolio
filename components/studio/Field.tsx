@@ -4,7 +4,7 @@ import { useId, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Plus, Trash2, Upload, X } from "lucide-react";
 import { useUploads, type UploadResult } from "./uploads";
 import { uploadExtensions, type Field as FieldSchema } from "@/lib/studio/schema";
-import type { Json } from "@/lib/studio/validate";
+import { matches, type Json } from "@/lib/studio/validate";
 import { cn } from "@/lib/cn";
 
 /**
@@ -31,12 +31,12 @@ export type FieldProps = {
 
 /** Whether a field applies to this record, e.g. "items" only on a custom section. */
 export function isShown(field: FieldSchema, record: Record<string, Json>): boolean {
-  return !field.showIf || record[field.showIf.field] === field.showIf.is;
+  return !field.showIf || matches(field.showIf.is, record[field.showIf.field]);
 }
 
 const inputClasses =
-  "w-full rounded-lg border border-muted/70 bg-surface px-3 py-2 text-body text-ink " +
-  "placeholder:text-muted focus-visible:border-gold";
+  "w-full min-h-12 rounded-(--radius-btn) border-[1.5px] border-field bg-surface px-3.5 py-2.5 text-body text-ink " +
+  "placeholder:text-muted";
 
 function errorsFor(errors: Map<string, string[]>, path = ""): string[] {
   return errors.get(path) ?? [];
@@ -64,7 +64,7 @@ export function Field({ field, value, onChange, errors, suggestions, onUpload }:
       <div className="flex items-baseline gap-2">
         <label
           htmlFor={field.kind === "group" || field.kind === "list" ? undefined : id}
-          className="text-ui font-semibold text-ink"
+          className="font-bold text-ink"
         >
           {field.label}
           {field.required ? <span className="text-danger"> *</span> : null}
@@ -358,7 +358,7 @@ function ChipsInput({
         <ul className="flex flex-wrap gap-1.5">
           {values.map((entry, index) => (
             <li key={`${entry}-${index}`}>
-              <span className="inline-flex items-center gap-1 rounded-full bg-tint px-2.5 py-1 text-ui text-ink">
+              <span className="inline-flex items-center gap-1 rounded-lg bg-tint px-2.5 py-1.5 text-ui font-semibold text-ink">
                 {entry}
                 <button
                   type="button"
@@ -474,7 +474,7 @@ function UploadField({
             <button
               type="button"
               onClick={() => inputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-ui font-semibold transition-colors hover:border-gold"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-(--radius-btn) bg-tint px-4 text-ui font-bold hover:bg-line"
             >
               <Upload aria-hidden="true" className="h-3.5 w-3.5" />
               {status === "uploading" ? "Preparing…" : value ? "Replace file" : "Upload file"}
@@ -615,8 +615,8 @@ function ImagesField({
         type="button"
         onClick={() => inputRef.current?.click()}
         className={cn(
-          "inline-flex w-fit items-center gap-1.5 rounded-full border px-3 py-1.5 text-ui font-semibold transition-colors hover:border-gold",
-          invalid ? "border-danger" : "border-line",
+          "inline-flex min-h-11 w-fit items-center gap-1.5 rounded-(--radius-btn) bg-tint px-4 text-ui font-bold hover:bg-line",
+          invalid && "shadow-[inset_0_0_0_2px_var(--danger)]",
         )}
       >
         <Upload aria-hidden="true" className="h-3.5 w-3.5" />
@@ -668,7 +668,7 @@ function GroupField({
       <button
         type="button"
         onClick={() => onChange(blankRecord(field.fields ?? []))}
-        className="inline-flex w-fit items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-ui font-semibold transition-colors hover:border-gold"
+        className="inline-flex min-h-11 w-fit items-center gap-1.5 rounded-(--radius-btn) bg-tint px-4 text-ui font-bold hover:bg-line"
       >
         <Plus aria-hidden="true" className="h-3.5 w-3.5" />
         Add {field.label.toLowerCase()}
@@ -797,7 +797,7 @@ function ListField({
       <button
         type="button"
         onClick={() => onChange([...entries, blankRecord(field.fields ?? [])])}
-        className="inline-flex w-fit items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-ui font-semibold transition-colors hover:border-gold"
+        className="inline-flex min-h-11 w-fit items-center gap-1.5 rounded-(--radius-btn) bg-tint px-4 text-ui font-bold hover:bg-line"
       >
         <Plus aria-hidden="true" className="h-3.5 w-3.5" />
         Add {field.label.toLowerCase().replace(/s$/, "")}

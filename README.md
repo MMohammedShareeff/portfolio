@@ -1,16 +1,14 @@
-# The Strategist
+# Mohammed Shareef, portfolio
 
-A one-page portfolio for a software developer and competitive programmer, themed as a coach's
-tactics board.
+The portfolio of a software engineer and competitive programmer: projects, contest results, posts and
+a private editor to change all of it.
 
 ## Read these first
 
 - **[CLAUDE.md](./CLAUDE.MD)** is the rulebook: design tokens, the decisions, tech stack,
-  accessibility and performance targets. It wins over anything else, including the mockups.
+  accessibility and performance targets. It wins over anything else.
 - **[TICKETS.md](./TICKETS.MD)** is the build plan: the ticket list, the workflow for picking up a
   ticket, and the definition of done.
-- **[mockups/](./mockups)** holds the Google Stitch designs, the visual reference for each section.
-  See [mockups/notes.md](./mockups/notes.md) for what is and is not exported yet.
 
 ## Getting started
 
@@ -20,8 +18,8 @@ cp .env.example .env.local   # then fill in the values you need
 pnpm dev
 ```
 
-The site runs at http://localhost:3000. Everything lives on `/`; detail views open as overlay
-panels with their own hash, such as `#project-matchday-stats`, `#moments-all` or `#cv`.
+The site runs at http://localhost:3000. Projects, posts and hobbies each have their own
+page; section 6 of CLAUDE.md lists them.
 
 ## Changing content: the editor
 
@@ -86,7 +84,7 @@ result at 390px and 1440px in both light and dark.
 
 ## Stack
 
-Next.js App Router with TypeScript, Tailwind CSS v4 with CSS-variable design tokens, Framer Motion,
+Next.js App Router with TypeScript, Tailwind CSS v4 with CSS-variable design tokens,
 next-themes, lucide-react and react-pdf for the document viewer. Package manager is pnpm.
 
 Exported as static files and served by GitHub Pages (decision D36). There is no server and no database.

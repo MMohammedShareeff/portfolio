@@ -74,7 +74,7 @@ export type Field = {
   /** `text` only: has to be lower-case words joined by hyphens, because it ends up in a link. */
   slug?: boolean;
   /** Only ask for (and only check) this field when a sibling field has this value. */
-  showIf?: { field: string; is: string };
+  showIf?: { field: string; is: string | readonly string[] };
   /** `chips` only: suggestions offered while typing, gathered from the other records. */
   suggestFrom?: "self";
 };
@@ -133,7 +133,7 @@ export const SECTION_KINDS = [
 
 /** Hashes that already mean something else on the page, so a custom section cannot take them. */
 export const RESERVED_SECTION_IDS =
-  /^(top|main|cv|moments-all|posts-all|custom|(project|room|post|cert|photo)-.*)$/;
+  /^(top|main|cv|custom|_.*|problem-solving|posts|hobbies|certificates|studio|images|data|pdfjs|404|(project|room|post|cert|photo)-.*)$/;
 
 const ROOM_ICONS = ["goal", "crown", "puzzle", "palette", "book", "music", "game", "star"] as const;
 
@@ -149,34 +149,12 @@ const LINK_ICONS = [
   "link",
 ] as const;
 
-/** Mirrors `SkillGroup["icon"]`, which the Toolkit section resolves to a lucide icon. */
-const SKILL_ICONS = [
-  "code",
-  "layers",
-  "database",
-  "palette",
-  "server",
-  "wrench",
-  "cloud",
-  "trophy",
-] as const;
-
-/**
- * The accent a toolkit card can wear (T-139).
- *
- * **Names, never hex values.** The owner asked to colour a card; the choice is from the palette
- * rather than a colour picker, so a card cannot arrive in a colour that fails contrast or fights
- * the rest of the page (CLAUDE.md sections 5 and 17). Each one is paired with a readable foreground
- * in `Toolkit.tsx`, measured in both themes.
- */
-const SKILL_ACCENTS = ["none", "gold", "board", "navy", "green", "red"] as const;
-
 const moments: Collection = {
   name: "moments",
   title: "Moments",
   singular: "moment",
   description:
-    "Certificates, awards, competitions and volunteering. The page shows three, featured ones first; the rest open from “See all moments”.",
+    "Certificates, awards, competitions and volunteering. The About page shows three, featured ones first, and the Certificates page shows all of them.",
   file: "content/data/moments.json",
   idField: "id",
   titleField: "title",
@@ -249,7 +227,7 @@ const moments: Collection = {
       name: "memory",
       label: "The memory",
       kind: "text",
-      help: "One personal line. Shown in the handwritten font.",
+      help: "One personal line, shown as a quote.",
     },
     {
       name: "skills",
@@ -261,7 +239,7 @@ const moments: Collection = {
       name: "featured",
       label: "Featured",
       kind: "checkbox",
-      help: "The large moment at the top of the moments panel.",
+      help: "Shown before the others.",
     },
     HIDDEN,
   ],
@@ -293,7 +271,7 @@ const projects: Collection = {
       label: "Type",
       kind: "text",
       required: true,
-      help: "The small handwritten label on the card, e.g. “Web app”.",
+      help: "A few words, e.g. “Web app”.",
     },
     { name: "summary", label: "One-line description", kind: "textarea", required: true },
     { name: "stack", label: "Tech", kind: "chips", required: true, suggestFrom: "self" },
@@ -309,7 +287,7 @@ const projects: Collection = {
       name: "role",
       label: "Role",
       kind: "text",
-      help: "Shown in the scoreboard row, e.g. “Solo developer”.",
+      help: "E.g. “Solo developer”.",
     },
     { name: "timeline", label: "When", kind: "text", placeholder: "2026" },
     {
@@ -322,7 +300,7 @@ const projects: Collection = {
       name: "results",
       label: "Results",
       kind: "list",
-      help: "The scoreboard numbers on the card and in the case study.",
+      help: "Numbers or short facts. The first one is shown very large on the card, so put the best one on top.",
       fields: [
         { name: "label", label: "Label", kind: "text", required: true },
         { name: "value", label: "Value", kind: "text", required: true },
@@ -336,19 +314,27 @@ const projects: Collection = {
     },
     {
       name: "plan",
-      label: "The game plan",
+      label: "The approach",
       kind: "list",
-      help: "The steps of the approach, drawn as the play-arrow flowchart. Two to four work best.",
+      help: "The steps you took. Two to four work best.",
       fields: [
         { name: "title", label: "Step", kind: "text", required: true },
         { name: "detail", label: "What it means", kind: "textarea", required: true },
       ],
     },
     {
+      name: "drawing",
+      label: "Drawing in the approach",
+      kind: "select",
+      options: ["none", "daily-tables"],
+      optionLabels: { none: "None", "daily-tables": "One table per day, oldest dropped" },
+      help: "An animated picture above the steps.",
+    },
+    {
       name: "plays",
-      label: "Key plays",
+      label: "What it does",
       kind: "list",
-      help: "The three features worth showing off.",
+      help: "The features worth showing off.",
       fields: [
         { name: "title", label: "Feature", kind: "text", required: true },
         { name: "detail", label: "What it does", kind: "textarea", required: true },
@@ -412,7 +398,7 @@ const posts: Collection = {
       label: "Cover image",
       kind: "image",
       upload: "post-cover",
-      help: "Optional. Without one the card shows a chalk board instead.",
+      help: "Optional.",
     },
     {
       name: "body",
@@ -441,7 +427,7 @@ const journey: Collection = {
       label: "Year",
       kind: "text",
       required: true,
-      help: "Shown in the handwritten font. A range like “2023–24” is fine.",
+      help: "A range like “2023–24” is fine.",
     },
     { name: "title", label: "Title", kind: "text", required: true },
     { name: "place", label: "Place", kind: "text", required: true },
@@ -459,18 +445,10 @@ const skills: Collection = {
   file: "content/data/skills.json",
   idField: "id",
   titleField: "title",
-  metaFields: ["icon"],
+  metaFields: [],
   fields: [
     { name: "id", label: "Link name", kind: "text", required: true, slug: true },
     { name: "title", label: "Card title", kind: "text", required: true },
-    { name: "icon", label: "Icon", kind: "select", required: true, options: SKILL_ICONS },
-    {
-      name: "accent",
-      label: "Accent",
-      kind: "select",
-      options: SKILL_ACCENTS,
-      help: "The colour of this card's icon tile. From the palette, so it reads correctly in both light and dark.",
-    },
     { name: "skills", label: "Skills", kind: "chips", required: true, suggestFrom: "self" },
     HIDDEN,
   ],
@@ -549,7 +527,7 @@ const profile: Collection = {
       label: "Monogram",
       kind: "text",
       required: true,
-      help: "Two letters, shown in the nav circle and the favicon.",
+      help: "Two letters, shown on the share card.",
     },
     { name: "tagline", label: "Tagline", kind: "textarea", required: true },
     {
@@ -560,22 +538,6 @@ const profile: Collection = {
       help: "One paragraph per block, separated by a blank line.",
     },
     { name: "photo", label: "Photo", kind: "image", required: true, upload: "profile-photo" },
-    {
-      name: "photoNote",
-      label: "Photo note",
-      kind: "text",
-      required: true,
-      help: "The handwritten note beside the photo.",
-    },
-    {
-      name: "interests",
-      label: "Interests",
-      kind: "chips",
-      // Not required since T-154: the hero's dashed pills were removed, so nothing renders this
-      // today. The field and the data are kept rather than deleted, because they are the owner's
-      // content and the four rooms in chapter 7 are the same four interests.
-      help: "Not shown on the page at the moment. The tagline already names them.",
-    },
     { name: "availability", label: "Availability line", kind: "text", required: true },
     {
       name: "socials",
@@ -627,7 +589,7 @@ const sections: Collection = {
   title: "Page sections",
   singular: "section",
   description:
-    "Every section of the page, in order. Move them, rename them, hide them, or add your own with the kind “Custom”.",
+    "The parts of the site. Their order here is their order on the home page, the About page and in the menu. Hide them, rename them, or add your own with the kind “Custom”.",
   file: "content/data/sections.json",
   idField: "id",
   titleField: "title",
@@ -660,7 +622,7 @@ const sections: Collection = {
       required: true,
       slug: true,
       showIf: { field: "kind", is: "custom" },
-      help: "Filled in from the title. The section's address, such as #talks.",
+      help: "Filled in from the title. The section's address, such as /talks.",
     },
     {
       name: "nav",
@@ -670,13 +632,31 @@ const sections: Collection = {
       help: "One or two words.",
     },
     {
-      name: "label",
-      label: "Handwritten line",
+      name: "homeTitle",
+      label: "Title on the home page",
       kind: "text",
-      placeholder: "set pieces",
-      help: "The small chalk note above the title. The chapter number is added for you.",
+      showIf: { field: "kind", is: ["projects", "cp", "journey"] },
+      help: "Optional. These sections also appear on the home page, where they can have their own title.",
     },
-    { name: "subtitle", label: "Subtitle", kind: "textarea" },
+    {
+      name: "subtitle",
+      label: "Introduction",
+      kind: "textarea",
+      help: "Optional. One or two sentences under the title.",
+    },
+    {
+      name: "place",
+      label: "Where it goes",
+      kind: "select",
+      required: true,
+      options: ["home", "about", "own"],
+      optionLabels: {
+        home: "On the home page",
+        about: "On the About page",
+        own: "Its own page, with a link in the menu",
+      },
+      showIf: { field: "kind", is: "custom" },
+    },
     {
       name: "body",
       label: "Text",
@@ -707,7 +687,7 @@ const sections: Collection = {
     },
     {
       name: "board",
-      label: "Blue board background",
+      label: "Dark blue background",
       kind: "checkbox",
       showIf: { field: "kind", is: "custom" },
     },

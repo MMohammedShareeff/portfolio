@@ -2,29 +2,22 @@
   {
     "id": "languages",
     "title": "Languages",
-    "icon": "code",
-    "accent": "board",
     "skills": ["Java", "C++", "Kotlin", "TypeScript", "SQL"]
   },
   {
     "id": "backend",
     "title": "Backend",
-    "icon": "server",
-    "accent": "gold",
     "skills": ["Spring Boot", "REST APIs", "WebSockets", "JWT"]
   },
   {
     "id": "data",
     "title": "Data and tools",
-    "icon": "database",
-    "accent": "green",
     "skills": ["PostgreSQL", "Docker", "Git", "GitHub", "Bitbucket", "Jira"]
   },
   {
     "id": "problem-solving",
     "title": "Problem solving",
-    "icon": "trophy",
-    "accent": "navy",
-    "skills": ["Competitive programming", "Problem setting", "Coaching"]
+    "skills": ["Competitive programming", "Problem setting", "Coaching"],
+    "hidden": true
   }
 ]

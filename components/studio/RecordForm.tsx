@@ -36,7 +36,7 @@ export function RecordForm({
   return (
     <section
       aria-label={`Edit ${collection.singular}`}
-      className="flex min-w-0 flex-col gap-5 rounded-(--radius-card) border border-line bg-surface p-4 md:p-6"
+      className="flex min-w-0 flex-col gap-6 rounded-(--radius-card) bg-surface p-5 md:p-7"
     >
       {collection.fields
         .filter((field) => isShown(field, record))

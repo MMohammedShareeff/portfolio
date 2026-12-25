@@ -7,7 +7,7 @@ import { siteUrl, siteUrlObject } from "@/lib/siteUrl";
 import { profile } from "@/content/profile";
 
 // Bundled rather than fetched from Google, so a build needs no network and a visitor's browser never
-// talks to a third party. All three are under the Open Font License (see app/fonts).
+// talks to a third party. Both are under the Open Font License (see app/fonts).
 const sora = localFont({
   variable: "--font-sora",
   src: "./fonts/sora-latin-wght-normal.woff2",
@@ -22,14 +22,6 @@ const manrope = localFont({
   weight: "200 800",
   display: "swap",
   fallback: ["ui-sans-serif", "system-ui", "sans-serif"],
-});
-
-const caveat = localFont({
-  variable: "--font-caveat",
-  src: "./fonts/caveat-latin-wght-normal.woff2",
-  weight: "400 700",
-  display: "swap",
-  fallback: ["ui-sans-serif", "cursive"],
 });
 
 /**
@@ -82,13 +74,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="en"
-      className={`${sora.variable} ${manrope.variable} ${caveat.variable} h-full antialiased`}
+      className={`${sora.variable} ${manrope.variable} h-full antialiased`}
       suppressHydrationWarning
     >
-      <body
-        className="theme-fade flex min-h-full flex-col bg-page text-ink"
-        suppressHydrationWarning
-      >
+      <body className="flex min-h-full flex-col bg-page text-ink" suppressHydrationWarning>
         <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>

@@ -32,10 +32,10 @@ export function CopyButton({ value, label }: { value: string; label: string }) {
         onClick={copy}
         aria-label={`Copy ${label}`}
         title={`Copy ${label}`}
-        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line text-muted transition-colors hover:border-gold hover:text-ink"
+        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-(--radius-btn) text-current hover:bg-current/10"
       >
         {state === "copied" ? (
-          <Check aria-hidden="true" className="h-4 w-4 text-success" />
+          <Check aria-hidden="true" className="h-4 w-4 text-gold" />
         ) : (
           <Copy aria-hidden="true" className="h-4 w-4" />
         )}

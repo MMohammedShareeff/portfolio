@@ -1,59 +1,58 @@
 [
   {
-    "id": "about",
-    "kind": "about",
-    "title": "Who I am",
-    "nav": "Who I am",
-    "label": "kick-off"
-  },
-  {
-    "id": "projects",
     "kind": "projects",
-    "title": "Featured projects",
+    "id": "projects",
+    "title": "Projects",
     "nav": "Projects",
-    "label": "set pieces"
+    "homeTitle": "Selected projects",
+    "subtitle": "Services I designed, built and tuned. Open one to see the problem, the approach and the result."
   },
   {
-    "id": "toolkit",
-    "kind": "toolkit",
-    "title": "My toolkit",
-    "nav": "Toolkit",
-    "label": "the squad"
-  },
-  {
-    "id": "journey",
-    "kind": "journey",
-    "title": "Journey",
-    "nav": "Journey",
-    "label": "the route"
-  },
-  {
-    "id": "cp",
     "kind": "cp",
-    "title": "Problem solving and competitive programming",
+    "id": "cp",
+    "title": "Problem solving",
     "nav": "Problem solving",
-    "label": "match fitness"
+    "homeTitle": "problems solved on Codeforces",
+    "subtitle": "Four years of contests on Codeforces, and helping other students get into it."
   },
   {
-    "id": "moments",
+    "kind": "about",
+    "id": "about",
+    "title": "About me",
+    "nav": "About",
+    "subtitle": "A backend engineer and competitive programmer from Palestine."
+  },
+  {
+    "kind": "journey",
+    "id": "journey",
+    "title": "Experience and study",
+    "nav": "Journey",
+    "homeTitle": "Where I've been",
+    "subtitle": "Computer science student in Palestine, with backend work alongside."
+  },
+  {
+    "kind": "toolkit",
+    "id": "toolkit",
+    "title": "What I work with",
+    "nav": "Toolkit"
+  },
+  {
     "kind": "moments",
-    "title": "Certificates, achievements and awards",
-    "nav": "Moments",
-    "label": "silverware",
+    "id": "moments",
+    "title": "Certificates and awards",
+    "nav": "Certificates",
     "subtitle": "It's not about the certificates themselves. It's about the moments, the memories, and the skills I gained along the way."
   },
   {
-    "id": "training",
     "kind": "training",
+    "id": "training",
     "title": "Off the pitch",
-    "nav": "Off the pitch",
-    "label": "beyond the code"
+    "nav": "Hobbies"
   },
   {
-    "id": "contact",
     "kind": "contact",
+    "id": "contact",
     "title": "Let's work together",
-    "nav": "Contact",
-    "label": "final whistle"
+    "nav": "Contact"
   }
 ]

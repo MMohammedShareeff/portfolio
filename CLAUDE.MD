@@ -10,7 +10,7 @@ This file is the source of truth for building this portfolio. Read it fully befo
 
 ## 1. Project overview
 
-- **Owner:** Your Name (placeholder, replace in `content/profile.ts`).
+- **Owner:** Mohammed Shareef.
 - **Title:** Software Engineer, editable in the editor (2026-12-24).
 - **Tagline:** "Software developer and competitive programmer with interests in football, chess, puzzles and design."
 - **Who it's for:** recruiters, internship and job applications, freelance clients, and anyone the owner sends it to. The goal is for visitors to **get in touch** or **download the CV**.
@@ -18,6 +18,9 @@ This file is the source of truth for building this portfolio. Read it fully befo
 - **Language:** English only. Left-to-right layout.
 
 ## 2. Core decisions (do not change without updating the decision log)
+
+**D39 replaces D1, D2, D4, D5, D30, D31, D33 and D35.** D36 replaced D24, D25, D27 and D28. Those rows
+stay for the reasoning, not as rules.
 
 | #   | Decision                | Choice                                                                                                                                                                                                                                                                                                            |
 | --- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -50,237 +53,76 @@ This file is the source of truth for building this portfolio. Read it fully befo
 | D36 | Hosting (replaces D24, D25, D27, D28) | **GitHub Pages, exported as static files.** The owner's choice, 2026-12-24. No server, database, API route or image optimizer. The editor commits to the repository from the owner's browser through the GitHub API, `.github/workflows/deploy.yml` rebuilds, and stats are fetched before each build and every six hours. |
 | D37 | Sections are data | **The page's sections live in `content/data/sections.json`**: order, titles, menu names, hiding, and the owner's own sections (kind `custom`). A section whose list is empty leaves the page by itself. Hobby rooms and links are data too, and posts have their own address, `#post-{slug}`. |
 | D38 | Only true content | **Nothing invented about the owner ships.** The starter content comes from his CV; anything unknown is left out until he writes it in the editor. |
+| D39 | Visual identity (replaces D1, D2, D4, D5, D30, D31, D33, D35) | **Separate pages, two fonts, one idea: the climbing line.** The owner approved this design on 2026-12-25. Each project, post and hobby has a real address; the chalk drawings and handwritten font are gone; football appears only where it belongs; stats are part of the built page. |
 
 ## 3. Tech stack
 
-| Area      | Choice                                                                                     | Why                                                                                                   |
-| --------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
-| Framework | **Next.js (App Router) + TypeScript**                                                      | Image optimization, code splitting with `next/dynamic`, and server route handlers for the stats proxy |
-| Styling   | **Tailwind CSS**, with CSS variables for design tokens                                     | Tokens switch between light and dark with one class                                                   |
-| Animation | **Framer Motion** (`motion`, `useScroll`, `useInView`)                                     | Scroll-linked chalk lines and section reveals                                                         |
-| Theme     | `next-themes` (class strategy on `<html>`)                                                 | No flash of the wrong theme on load                                                                   |
-| Icons     | `lucide-react` + `components/icons/brand.tsx` for the marks it lacks                       | lucide v1 dropped every brand icon, so GitHub and LinkedIn are hand-drawn there, with the knight and the football this row always planned |
-| Charts    | Lightweight custom SVG, or `recharts` loaded only inside the stats chapter                 | Keeps the main bundle small                                                                           |
-| Forms     | **None.** Contact is an email address and copyable links (D26)                             | Nothing to validate, rate-limit or store, and mail lands in a real inbox                              |
-| Hosting   | **Vercel Hobby**, `*.vercel.app` subdomain (D24)                                           | Free serverless functions, edge cache, TLS and a preview deployment per branch                        |
-| Database  | **Neon Postgres** (free) + **Drizzle** (D25)                                               | The deployed studio has to write somewhere, and Vercel's filesystem is read-only at runtime           |
-| Uploads   | **Vercel Blob** (free tier), URLs kept in the database                                     | Postgres is for rows, not files; blob storage is what a certificate PDF belongs in                    |
-| Auth      | **Auth.js** with Google sign-in, restricted to `ADMIN_EMAIL` (D27)                         | One owner, one address; no user table and no password to lose                                         |
-| Email     | **Resend** when something needs to send (D28)                                              | Free tier, one API call. Unused until the admin sign-in code needs it                                 |
-| Content   | Typed TS/JSON files in `/content` (D29: no per-project MDX)                                | Owner can add a project, a case study or a post in the studio, with no commit                          |
-
-Package manager: **pnpm**. Node version: LTS.
+Next.js App Router with TypeScript, exported as static files; Tailwind CSS v4 with CSS-variable
+tokens; next-themes; lucide-react plus `components/icons/brand.tsx` for the brand marks; react-pdf for
+the document viewer. Animation is CSS only, with no animation library. Package manager: pnpm.
 
 ## 4. Folder structure
 
 ```
 /app
-  layout.tsx            # fonts, ThemeProvider, metadata
-  page.tsx              # the one long page: composes all sections in order
-  studio/page.tsx       # the content studio (section 19). Signed-in owner only, 404 otherwise.
-  api/stats/[platform]/route.ts   # cached stats proxy
-  api/studio/collection/[name]/route.ts   # read and write a content collection
-  api/studio/upload/route.ts              # store an uploaded file
-  api/auth/[...nextauth]/route.ts         # Auth.js: Google sign-in for the studio (D27)
+  (site)/               # every public page, inside the shared top bar and footer
+    page.tsx  projects/  projects/[slug]/  problem-solving/  about/  certificates/
+    posts/  posts/[slug]/  hobbies/[id]/  [page]/   # [page] = the owner's own pages
+  studio/page.tsx       # the private editor (section 19)
+  og.png/  icon-64.png/ # generated images
+  not-found.tsx  error.tsx  sitemap.ts  robots.ts  fonts/
 /components
-  layout/   Nav.tsx, Footer.tsx, ThemeToggle.tsx
-  chalk/    ChalkArrow.tsx, ChalkCircle.tsx, ChalkX.tsx, PitchLines.tsx, ChapterConnector.tsx
-  ui/       Card.tsx, Chip.tsx, Button.tsx, SectionHeader.tsx, Skeleton.tsx, Drawer.tsx, StatTile.tsx
-  sections/ Hero.tsx, About.tsx, Toolkit.tsx, Projects.tsx, CompetitiveProgramming.tsx,
-            Journey.tsx, Moments.tsx, TrainingGround.tsx, Contact.tsx
-  panels/   ProjectPanel.tsx, RoomPanel.tsx, MomentsPanel.tsx
-  rooms/    FootballRoom.tsx, ChessRoom.tsx, PuzzlesRoom.tsx, DesignRoom.tsx
-  studio/   Studio.tsx, CollectionEditor.tsx, RecordForm.tsx, Field.tsx
-/content
-  profile.ts  skills.ts  projects.ts  journey.ts  moments.ts  rooms/*.ts  posts.ts  platforms.ts
-  data/*.json           # what the studio writes; the files above import it and own its type
-/lib
-  stats/index.ts      # the fallback chain: live -> last good -> static
-  stats/codeforces.ts  leetcode.ts  chess.ts  github.ts  usable.ts  types.ts
-  studio/schema.ts  studio/validate.ts  studio/files.ts
-  db/schema.ts        # Drizzle tables, one per studio collection (D25)
-  db/client.ts        # the Neon connection, server only
-  content/read.ts     # what the page reads: database first, JSON seed as the fallback
-  auth.ts             # Auth.js config: Google, one allowed address
-  documents.ts  useLazySection.ts  useActiveChapter.ts  useDialog.ts
-/drizzle              # generated migrations, committed
-/scripts
-  copy-pdfjs-assets.mjs # copies the pdf.js worker and fonts into /public/pdfjs
-/public
-  images/ (photo, project screenshots, moment photos, certificates)
-  cv/Mohammed-Shareef-CV.pdf
-/styles
-  globals.css           # tokens (section 5)
-/mockups                # Google Stitch mockups: visual reference for every section (see section 15). Not shipped.
-CLAUDE.md  TICKETS.md
+  brand/  layout/  projects/  problems/  about/  posts/  rooms/  ui/  icons/  studio/
+/content                # typed modules over data/*.json, which the editor writes
+/lib                    # stats/, studio/, asset, pageMeta, documents, hooks
+/scripts                # stats fetch, content check, pdf.js assets, tests
+/styles/globals.css     # tokens and motion
+/mockups                # the first design, history only
 ```
 
 ## 5. Design tokens
 
-Define these as CSS variables in `globals.css`, with light values on `:root` and dark values on `.dark`. Map them into Tailwind (`colors.page`, `colors.board`, etc.). **Never hard-code hex values in components.**
+All of them live in `styles/globals.css`, each with a light and a dark value. Never write a hex in a
+component; `lib/ogColors.ts` is the one exception, because generated images have no stylesheet.
 
-### Colors
+- **Blue leads:** `--board` (page tops), `--deep` (under the climbing line), `--navy` and `--foot`
+  (dark bands), `--tint`, `--line`, `--page`, `--surface`.
+- **Gold points at one thing at a time:** the main button, the current page, the latest point on the
+  line, the largest number. Never gold text on a light background: it fails contrast.
+- **`--band`** is the one loud band on a page. Gold in light mode, blue with a gold number in dark.
+- **Two fonts:** Sora for headings and numbers, Manrope for text. No handwritten font.
+- **Text sizes:** `display`, `title`, `h2`, `h3`, `h4`, `lead`, `body`, `ui`. Nothing under 15px except
+  labels inside drawings.
+- **Shape:** cards 20px, buttons 10px, no shadows, no borders around cards. Content is 1120px wide
+  through `.wrap`; reading text 40rem.
 
-| Token       | Light                   | Dark                    | Use                                                             |
-| ----------- | ----------------------- | ----------------------- | --------------------------------------------------------------- |
-| `--page`    | `#E4ECF7`               | `#06142A`               | Page background                                                 |
-| `--surface` | `#FBFDFF`               | `#0E2547`               | Cards, panels                                                   |
-| `--border`  | `#CBDCEF`               | `#1D3C68`               | Card borders, dividers                                          |
-| `--board`   | `#1B4F95`               | `#0F3466`               | Tactics-board bands: hero, nav, training ground                 |
-| `--navy`    | `#0B2545`               | `#081D38`               | Deepest blue, used for contrast blocks                          |
-| `--ink`     | `#0B2545`               | `#E9F2FF`               | Primary text                                                    |
-| `--muted`   | `#4D6588`               | `#9BB5D8`               | Secondary text                                                  |
-| `--tint`    | `#D8E5F4`               | `#12305A`               | Chips, icon tiles, skeletons                                    |
-| `--gold`    | `#FFC93C`               | `#FFC93C`               | Primary buttons, highlights, active state, photo ring, trophies |
-| `--on-gold` | `#3A2A00`               | `#3A2A00`               | Text on gold                                                    |
-| `--chalk`   | `rgba(255,255,255,.28)` | `rgba(220,235,255,.18)` | Chalk lines on board areas                                      |
-| `--success` | `#177650`               | `#3FD09A`               | Rating gains, "Accepted"                                        |
-| `--danger`  | `#C52B2B`               | `#FF7A7A`               | Rating losses                                                   |
+## 6. Pages
 
-Rules:
+| Address                 | What it holds                                                                 |
+| ----------------------- | ----------------------------------------------------------------------------- |
+| `/`                     | Hero with the climbing line, selected projects, solved count, journey, contact |
+| `/projects/`            | Every project; `/projects/{slug}/` is the case study                          |
+| `/problem-solving/`     | Codeforces numbers, latest contests, coaching, links to solutions             |
+| `/about/`               | Story, experience, skills, certificates, hobbies                              |
+| `/certificates/`        | Every certificate, award and moment                                           |
+| `/posts/`               | Every post; `/posts/{slug}/` is one                                           |
+| `/hobbies/{id}/`        | One hobby                                                                     |
+| `/{id}/`                | A section the owner made and gave its own page                                |
+| `/studio/`              | The private editor                                                            |
 
-- **A card has to be a different colour from the page, and that is measured** (T-161, retuned in
-  T-162). The light page began at `#F4F8FD` against a `#FFFFFF` surface — a contrast of **1.066**,
-  which is not a colour difference anyone can see, so nothing read as a card and the whole page
-  looked like one flat sheet with hairlines drawn on it. Dark mode measured **1.204** for the same
-  pair, which is why only the light half was ever complained about.
-- **There is no pure white in the light palette** (T-162). `#FFFFFF` was the one colour on a
-  blue-themed site that came from nowhere in it, so `--surface` is `#FBFDFF`, a blue that reads as
-  white. A tinted surface spends separation, so `--page` went a step deeper to `#E4ECF7` to pay for
-  it: the pair measures **1.190**, better than before and level with dark. `--surface` against pure
-  `#FFFFFF` is **1.020**, which matters because D34's brand tiles are literally `bg-white` — at that
-  distance they read as the same white rather than as a mistake.
-
-  | measured, light | | text on page | | text on surface | |
-  | --- | --- | --- | --- | --- | --- |
-  | page vs surface | 1.190 | ink | 12.68 | ink | 15.09 |
-  | tint vs page | 1.073 | muted | 4.99 | muted | 5.83 |
-  | line on page | 1.174 | success | 4.71 | success | 5.50 |
-  | line on surface | 1.371 | danger | 4.70 | danger | 5.49 |
-
-- **`--tint` carries `--ink` and `--muted` only.** Success and danger measure **4.39** and **4.38**
-  on it, under section 13's 4.5, and no tint can fix that while still separating from a tinted page:
-  lighten it until dark green clears 4.5 and it stops being visible on the page at all (1.043). The
-  constraint is recorded rather than designed around. The one component that broke it — a studio
-  delete button with `hover:bg-tint` — now uses the underline section 13 already prescribes.
-- **If `--page` or `--surface` changes again, re-measure every row of that table.**
-- Gold covers about **5–10%** of any screen. It's a highlight, not a background, except on small accent cards.
-- Text on `--board` is always white or `#DCEBFF`.
-- Dark mode is "a night match under floodlights": same layout, deeper blues, softer chalk.
-- No purple gradients, neon or glow effects.
-
-### Typography
-
-| Role                        | Font    | Weight | Size (desktop / mobile)    |
-| --------------------------- | ------- | ------ | -------------------------- |
-| Display (hero name)         | Sora    | 700    | 64 / 38px                  |
-| H2 (chapter title)          | Sora    | 700    | 36 / 28px                  |
-| H3 (card title)             | Sora    | 600    | 18 / 17px                  |
-| Body                        | Manrope | 400    | 17 / 16px, line-height 1.6 |
-| UI and labels               | Manrope | 600    | 13–14px                    |
-| Chalk notes, chapter labels | Caveat  | 600    | 22–24px                    |
-
-**`text-*` is two utilities with one prefix**, a size and a colour, so `lib/cn.ts` has to tell
-tailwind-merge which of this project's names are which (`extendTailwindMerge`). Without that it put
-`text-ui` and `text-on-gold` in the same group and **deleted one of them**, which is how every gold
-button lost its dark text and every chalk note lost its 22px. A new name in `@theme` goes into the
-matching list in `lib/cn.ts` in the same change.
-
-Load the fonts with `next/font/google` and include fallbacks. Use Caveat **sparingly**: chapter labels, the photo note, "The memory" quotes and year markers only. Keep running text at most about 65 characters wide.
-
-### Shape and spacing
-
-- Card radius 14–16px, chip radius full, button radius full.
-- Cards have a 1px `--border` border and no heavy shadows. On hover they lift 3px and the border turns gold.
-- Section vertical padding: 96px desktop, 64px mobile. Side gutter at least 16px on mobile.
-- Max content width: 1200px.
-
-## 6. Page structure (in order)
-
-Each chapter has a `SectionHeader`: a Caveat label (e.g. "Chapter 3 · set pieces") above a Sora title, with an optional "View all →" on the right. Each section has an `id` used by the nav and the progress bar.
-
-| #   | id         | Label / title                                                      | Content                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| --- | ---------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 0   | `top`      | **Hero** (board band)                                              | Large photo in a **circle with a gold ring** (D7), cropped `object-top` so a portrait keeps its headroom, and a chalk "that's me!" note whose arrow points **at** the photo. Then the name, the title in gold, the tagline, a gold "View my projects" button and an outlined "Let's talk" button. **No "THE GAME PLAN" eyebrow and no interest pills** (T-154): the pills named the four rooms chapter 7 is made of and the tagline already lists the same four in a sentence. Background: the pitch markings only. **Loaded eagerly. This is the only section that isn't lazy.** |
-| 1   | `about`    | Chapter 1 · kick-off / **Who I am**                                | **The about paragraphs, and nothing else** (T-154). The four headline numbers are gone: they summarised what the page proves properly further down — the project count is chapter 3, the solved count and the rating are chapter 4's live cards with their own freshness lines, the awards count is chapter 6 — so here they were only a second, staler copy. `content/stats.ts` and `HeadlineStats.tsx` went with them, which leaves this chapter server-rendered prose with no client JavaScript. |
-| 2   | `toolkit`  | Chapter 2 · the squad / **My toolkit**                             | 4 cards (Languages, Frameworks, Data and tools, Design), each with an icon tile and skill chips.                                                                                                                                                                                                                                                                                                                                                                   |
-| 3   | `projects` | Chapter 3 · set pieces / **Featured projects** | 3–4 cards, each with a board-blue thumbnail with chalk lines, a Caveat type label, title, one-line description, tech chips, and "Case study →" (opens `ProjectPanel`) and "GitHub" links. Below them, **GitHub activity**: the account, the public repository count and the contribution heatmap when a real calendar exists (T-140). |
-| 4   | `cp`       | Chapter 4 · match fitness / **Problem solving and competitive programming** | Live stat cards: Codeforces (rating, rank, rating line chart), LeetCode (easy/medium/hard ring) and the Problem-Solving repository. Chess is **not** here, and the GitHub heatmap moved to chapter 3 (T-140). Each card carries its own freshness line. Below: the profile links as pills, then a contest results table styled like a judge (Contest, Rank, Solved, Rating, Δ rating), merging both judges and showing the last 8 contests. **No "favourite topics" chips** (T-153): they were six words of placeholder nobody can verify, in the one chapter where every other figure is fetched. Beside the fetched cards sit any **hand-entered stats** (D32, T-077), in the same shape but saying "entered by hand" where the others carry a freshness line.                                                                                                                                         |
-| 5   | `journey`  | Chapter 5 · the route / **Journey**                                | A horizontal timeline (vertical on mobile) joined by a dashed chalk line. Education, experience, activities and volunteering cards, each with a year in Caveat, title, place and type tag.                                                                                                                                                                                                                                                                         |
-| 6   | `moments`  | Chapter 6 · silverware / **Certificates, achievements and awards** | Subtitle (exact wording): _"It's not about the certificates themselves. It's about the moments, the memories, and the skills I gained along the way."_ 3–4 moment cards joined by a chalk line (see section 7). "See all moments →" opens `MomentsPanel`.                                                                                                                                                                                                          |
-| 7   | `training` | Chapter 7 · beyond the code / **Off the pitch** (board band) | 4 room cards (Football, Chess, Puzzles, Design and multimedia), each with an icon that is the thing itself — a ball, a knight — a one-liner, a key stat and "Enter room →" (opens `RoomPanel`). Below: 3 latest-post mini cards. Renamed from "Training ground" (T-145): a training ground is still the workplace, and this chapter is about what happens away from it. |
-| 8   | `contact`  | Chapter 8 · final whistle / **Let's work together** | A split card, **no message form** (D26). Left: "Open to internships, junior roles and freelance projects", then **the one list of links** — email, GitHub, LinkedIn and Codeforces, each with its own icon and a copy button — and below them the **CV preview card** (first-page thumbnail, "View CV" and "Download"). Right: only what the left cannot do, which is write the mail: a gold "Email me" button opening a `mailto:` with the subject filled in, and a chalk note. **The links are not repeated there** (T-140): the same four links twice on one screen is one way of reaching someone, said twice. |
-| —   | —          | **Footer**                                                         | "© 2026 Your Name · Built with strategy" and social icons.                                                                                                                                                                                                                                                                                                                                                                                                         |
+Order, titles, menu names and hiding come from `content/data/sections.json` (D37). An empty list
+leaves the page and the menu. A route with nothing to show builds one `_none` page, because a static
+export refuses an empty dynamic route (`lib/pageMeta.ts`). `OldLinks` sends the first design's hash
+links (`#project-x`, `#room-x`, `#post-x`) to their pages.
 
 ## 7. Key components
 
-### Nav
-
-- Sticky and board-blue. On the left, a circular "YN" monogram with a dashed gold ring, plus the name.
-- **Chapter links at `xl` and wider** (D21), using the short wording: Who I am · Toolkit · Projects · Competitive ·
-  Journey · Moments · Off the pitch · Contact. The chapter you are in is marked gold with `aria-current`. Eight links plus
-  the brand and the controls need about 1200px, which is why they appear at `xl` rather than `lg`. They jump through
-  `scrollToChapter`, not a plain anchor, so a deferred section mounts before the page scrolls.
-- On the right: the theme toggle (a sun/moon "floodlight switch") and a gold **"View CV"** pill that opens the CV in the Document viewer, which has its own Download button. A small download icon button sits next to the pill for a direct download.
-- **The menu button is shown below `xl`**, where the link row does not fit. It opens a full-screen board-blue menu
-  with chalk decorations, listing all eight chapters with the fuller wording and marking the one you are currently
-  in with `aria-current`. Focus is trapped while it's open, and Esc closes it.
-
-### Moment card (achievements)
-
-Fields come from `content/moments.ts`:
-
-```ts
-type Moment = {
-  id: string;
-  type: "Award" | "Achievement" | "Certificate" | "Competition" | "Activity" | "Volunteering";
-  title: string;
-  org: string;
-  date: string; // ISO date
-  photo: string; // photo of the moment itself
-  certificate?: {
-    // the full document, opened in the Document viewer
-    file: string; // /certificates/xyz.pdf or .jpg/.png (full resolution)
-    kind: "pdf" | "image";
-    thumb: string; // small preview, shown as the tilted polaroid
-  };
-  credentialUrl?: string; // external verification link, if one exists
-  moment: string; // short story
-  memory: string; // one personal line, rendered in Caveat
-  skills: string[]; // "Skills gained" chips
-  featured?: boolean;
-};
-```
-
-Layout: the moment photo comes first, with the certificate pinned in a corner as a polaroid rotated -6°. Below it come the type badge, title, org and date, then "The memory" in Caveat, then the skills chips.
-**The polaroid is clickable.** Clicking it, or the "View certificate" button on the card, opens the full certificate in the Document viewer. The moment photo is clickable too and opens full size in the same viewer (image mode). On hover, the polaroid straightens to 0°, scales up slightly and shows a "View" label with a magnifier icon.
-`MomentsPanel` adds filter chips by type, a "Filter by skill" dropdown, one large featured moment, the full timeline, and a "Skills I collected along the way" chip cloud sized by frequency.
-
-### Project panel ("match report")
-
-Built from the **`projects` collection** (D29), whose fields are: `slug, title, type, summary,
-stack[], role, timeline, team, demoUrl, repoUrl, cover, gallery[], results[{label,value}]`, plus the
-case study itself: `problem[]`, `plan[{title,detail}]`, `plays[{title,detail}]` and `learned[]`.
-There is no MDX file per project; the whole write-up is editable in the studio.
-
-Sections, in order: a header with a device mockup (the cover in a board-blue browser frame, opening
-in the viewer), a scoreboard facts row (role, when, team, type), then **The problem** (kick-off),
-**The game plan** (the `plan` steps joined by play arrows, down the column on mobile and along the
-row on desktop), **Key plays** (the three `plays`), **Result** (`results` as stat tiles), **What I
-learned**, **Built with** (stack chips and the repository and demo links), a gallery that opens the
-viewer in image mode, and finally "Next project →" pinned in the footer.
-
-Each section carries a Caveat eyebrow in the same voice as the chapters: kick-off, the approach, the
-features, the scoreline, after the whistle, the squad, the highlights.
-
-### Room panel (hobbies)
-
-All rooms share one layout: a hero, key stats, a featured block, a posts grid and "Other rooms". Each room has its own twist:
-
-- **Football:** chalk pitch hero, a "formation board" with player dots and arrows, and a stats-app look (match ratings, xG bars). Posts are tagged Match analysis, Stats or Opinion.
-- **Chess:** a blue/white checkered corner pattern, knight icon, rating badges (lichess/chess.com live stats go **here**), and favourite games.
-- **Puzzles:** a sudoku-grid pattern, puzzle-piece shapes, and best solve times.
-- **Design and multimedia:** a masonry gallery of posters, UI shots, edits and motion pieces, with a lightbox.
+- **Mark** (`brand/Mark`): an M drawn as a climbing line that ends on a gold point.
+- **Climb** (`brand/Climb`): the owner's real Codeforces history. It is data, never decoration:
+  the figures beside it come from the same numbers.
+- **PageTop**: the blue band with the page's name. **Foot**: contact and links, on every page.
+- **ProjectFact**: a project's cover, or its first result set very large.
+- **Football stays small:** the board on the football page, and the "Offside" 404. Nowhere else.
 
 ### Document viewer (`/components/ui/DocumentViewer.tsx`)
 
@@ -303,213 +145,36 @@ One viewer for the CV, certificates, moment photos and gallery images.
 - **Loading state:** a document-shaped skeleton in `--tint` with a spinner. **Error state:** "This file couldn't load. Download it instead." with the Download button.
 - **Accessibility:** a proper dialog that traps focus, returns focus to whatever opened it, and labels every button. Images use the document title as alt text.
 
-**Where documents open from:**
+It opens from "Read my CV" in the hero, from a certificate or photo card, and from project and design
+pictures. Files stay in `/public`; the full file loads only when the viewer opens.
 
-| Trigger                                                                      | Opens                                                        |
-| ---------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Nav "View CV" pill, Contact "View CV" button, Moments panel header           | CV (PDF mode)                                                |
-| Small download icon next to "View CV", and the Download button in the viewer | Direct download of the CV PDF                                |
-| Moment card polaroid or "View certificate"                                   | That certificate, with prev/next through all certificates    |
-| Moment photo                                                                 | Full-size photo, with prev/next through that moment's photos |
-| Project gallery and Design room gallery                                      | Image mode, with prev/next                                   |
+## 8. Loading
 
-**CV section addition:** the Contact chapter and the Moments panel header show a **CV preview card**: the first page of the CV as a thumbnail, labelled "Curriculum vitae · updated {month year}", with "View CV" (opens the viewer) and "Download" buttons. Its data lives in `content/profile.ts`: `cv: { file: "/cv/Mohammed-Shareef-CV.pdf", thumb?: "/cv/cv-thumb.png", updated: "2026-10" }`. **The thumbnail is optional** (T-153): producing one is a separate job from exporting the PDF, and a stale thumbnail beside a new CV previews a document that no longer exists, so with no `thumb` the card shows a document tile (`components/ui/CvThumb.tsx`).
-
-**Files:** keep originals in `/public/cv/` and `/public/certificates/`. For every document, add a small WebP thumbnail (at most 400px wide) for the polaroid or preview card. The full file loads **only when the viewer opens**.
-
-### Chalk system (`/components/chalk`)
-
-- All chalk shapes are inline SVG with `stroke="var(--chalk)"`, `stroke-linecap="round"` and a dashed `stroke-dasharray`.
-- `ChapterConnector`: the **big play between chapters** (D16). It fills the gap between two sections, roughly half a
-  viewport tall, and is driven entirely by scroll position through that gap: it fades in, the dashed route draws
-  itself toward the next chapter with a gold ball running along the head of the line, the arrowhead and the numbered
-  destination station land at the end, labelled "up next" as a small Caveat note above the chapter name set at H2,
-  positioned beside the station itself, then the whole thing fades out as the next
-  chapter takes the screen. It animates `pathLength` from 0 to 1 using `useScroll` on its own container.
-- **The legs are one road, not seven animations** (D17). Every leg carries the station it comes **from** as well as
-  the one it goes **to**, so the numbers read 1 to 2, 2 to 3, 3 to 4 down the page. Consecutive legs alternate
-  direction, so a leg ending on the right is followed by one starting on the right at the same horizontal position,
-  and dashed stubs run off the top and bottom edges on exactly those positions, so the road looks like it passes
-  behind the section rather than stopping and restarting. The station you came from is already filled gold, because
-  you have been there.
-- **Chalk colour depends on the background.** `--chalk` is white at low opacity and only reads on the dark board
-  bands. Anything drawn on the page background must use `--line` for the route and `--gold` for the travelled part,
-  or it will be invisible in light mode.
-- **One background gesture per section, and it has to mean something** (T-154, the owner's standing
-  instruction: *either representative of the section it is in, or removed altogether*). That gesture
-  is the chapter's own `ChapterMotif`, which is drawn from what the chapter is about. Loose chalk
-  shapes scattered behind content are not decoration, they are noise: the hero's floating X and O
-  were markers for a play nobody was drawing, and the pitch markings behind **"Off the pitch"** were
-  arguing with the heading above them. Both are gone. The hero keeps the pitch markings because the
-  tactics board is the site's whole concept (D4), which is as representative as an opening gets.
-  Chalk used *as content* — a project card's thumbnail, the football room's pitch — is not a
-  background gesture and this rule does not touch it.
-- **The rule was applied again in T-158**, to two motifs that failed it. Chapter 1's was a centre
-  circle inside a boundary box — a **pitch**, behind the paragraph where the owner introduces
-  himself — and chapter 2's was a formation of dots behind a chapter about languages and
-  frameworks. They are now a **person with a signature** and a **toolbox**. The chapter's eyebrow
-  may be a football pun ("kick-off", "the squad"); the drawing follows the **chapter**, not the pun.
-- **The motif vocabulary is a line with a dot at each end** (T-159, the owner: *"the lines with
-  dots at their ends are great — maybe use such a thing in the whole project if organised well"*).
-  Four of the eight chapters now speak it where it means something: the **journey**'s road with its
-  stations, the **problem solving** graph of five nodes and their edges, the **knight's move** in
-  "Off the pitch", and the three dots in the **projects** window bar. The other four — the person,
-  the toolbox, the trophy, the whistle — are outline shapes, because a toolbox made of nodes would
-  be a puzzle rather than a toolbox. **"Organised well" is the condition, not the decoration**: the
-  vocabulary goes where the chapter's own subject is made of connections, and nowhere else.
-- **`PitchLines` has two variants** (T-158). `markings` is the faint halfway line and centre circle
-  used as a gesture on the board bands; `pitch` is a whole pitch drawn **vertically**, for the one
-  place where football is the subject. The orientation is not taste: the football room plots its
-  formation with the keeper at the bottom, so a pitch with a vertical halfway line was a second
-  pitch lying across the first at ninety degrees, which is exactly what it looked like. The
-  stretched pitch is **straight lines and spots only** — `preserveAspectRatio="none"` squashes the
-  drawing to its container, and a straight line survives that while a circle becomes a visibly
-  wrong ellipse, so the centre circle is drawn only at the shape's own proportions.
-- Keep the decoration light: at most 3–4 chalk elements per viewport. Remove some if a section feels busy.
-
-## 8. Lazy loading strategy
-
-1. **Hero and Nav** load eagerly. The hero photo uses `next/image` with `priority`.
-2. **Every section below the hero** is wrapped in `<LazySection id=... minHeight=...>`. That component:
-   - always renders the section's `id` wrapper immediately, so anchors work whatever the content is doing;
-   - uses an `IntersectionObserver` with `rootMargin: "400px 0px"` and calls `onVisible` once, shortly before the
-     section enters view. That is the signal for expensive work such as fetching live stats;
-   - holds the content behind a **skeleton** of the same `minHeight` only when `defer` is set.
-   **Deferring is opt-in, not the default (D20).** A chapter built from server components already has its markup in
-   the payload and ships no client JavaScript, so gating it saves nothing and only takes the content out of the
-   crawlable DOM and the no-JavaScript experience, which fights section 14. Measured on the production build: with
-   the gate on, none of the eight chapters' text appeared in the rendered markup, only inside the inlined payload
-   script. Use `defer` for sections that genuinely cost client JavaScript, such as the charts in chapter 4.
-   `next/dynamic` belongs on **client** components, where it actually splits a chunk.
-3. **Anchor jumps:** when the user clicks a nav link to a section that hasn't loaded yet, preload it, then scroll to its anchor after mount.
-4. **Panels** (project, room, moments) **and the Document viewer** (including `react-pdf` and its
-   worker) are dynamically imported **on first open**. Prefetch them on hover or focus of their
-   trigger. Thumbnails load lazily, and full PDFs and full-resolution images are fetched only when
-   the viewer opens.
-   **A chapter also warms the overlay it can open** (T-156): `LazySection` takes a `prefetch` list
-   of overlay *names* — names rather than loaders, so `app/page.tsx` can stay a server component —
-   and when the chapter comes within the same 400px and the browser is idle, that chunk starts
-   downloading. Only the four chapters holding a trigger name one, so nothing downloads a panel it
-   could not open, and `lib/idle.ts` declines outright on a metered or `2g` connection. Verified on
-   the production build: no panel and no pdf.js code appears in the initial chunks.
-5. **A long list loads in pages, not all at once** (T-156). `lib/useIncrementalList.ts` shows six
-   and adds six, with an `IntersectionObserver` sentinel that loads the next page as the end of the
-   current one approaches. **The "Load more" button is always rendered when there is more**, and the
-   observer only presses it early: a sentinel alone would strand a keyboard or screen-reader user at
-   item six. In use in the room panel's posts grid. The reset is keyed on the filter rather than on
-   the array, because a filtered list is a new array every render and depending on it would reset
-   the page count forever.
-6. **Images:** use `next/image` everywhere with `loading="lazy"` (the default), explicit `sizes`,
-   and **a `bg-tint` box behind every image** so the space is filled while it loads. Not
-   `placeholder="blur"`: that needs a `blurDataURL`, and these sources are runtime paths from the
-   content (and Blob URLs after D25), not static imports Next can analyse at build time, so there is
-   no blur to generate without inventing one. Moment photos and gallery images must be AVIF/WebP and
-   at most 1600px wide.
-7. **Live stats:** fetch only when a section that shows them becomes visible — `#about`, `#cp` or
-   a room panel — and **refresh the numbers in place** (D30). The card is server-rendered with the
-   last known value, so the loading state is the freshness line reading "Checking…", not a skeleton
-   over a number somebody can already read. A skeleton is still right where there is genuinely
-   nothing yet. The answers live in one small store (`lib/useLiveStats.ts`), so a platform is
-   **asked at most once per page load** however many sections want it, and two chapters showing the
-   same figure can never show two different values.
-8. **Heavy libraries** (charts, lightbox) are imported only inside the components that use them.
+Pages are plain HTML and read without JavaScript. The document viewer and pdf.js load when first
+opened. Images are lazy except the hero photo.
 
 ## 9. Motion
 
-- **The content arrives, not the chapter** (T-152, revising D31). Each chapter's blocks rise and
-  fade in one after another, marked by `.stagger` in the markup. **Since T-157 the entrance is a
-  one-shot of 0.55s over 28px, played once as the block reaches the screen**, driven by
-  `components/layout/RevealOnScroll.tsx`. The
-  chapter itself does **not** fade: it used to do both, which meant a chapter arrived finished and
-  then its contents moved inside it — two animations on nested elements, and part of why the page
-  read as "already there". Content must already be readable at rest, and nothing may sit at
-  `opacity: 0` if JavaScript fails; with no JavaScript involved at all here, nothing can.
-  - **`.stagger` nests, and the leaf is the subject** (T-153). One class on a chapter animates its
-    direct children, so a grid of four cards was one subject and the whole grid arrived together
-    the moment it appeared. The grid now carries `.stagger` too, which makes each **card** the
-    subject of its own view timeline, so it rises when it reaches the reading position rather than
-    when its container did. Applied to the toolkit, project, moment, room, post and journey grids,
-    the two about columns and their paragraphs, and chapter 4's stat cards.
-    **A container that staggers its children does not animate itself**
-    (`.stagger .stagger, .stagger > *:has(.stagger)`), because that is exactly the nested pair the
-    bullet above removed. One subject, one movement. The contest table is deliberately one
-    subject: eight rows fading in separately is noise, and a table is read as a unit.
-  - **The window matters more than the easing.** The first version finished while a block was still
-    near the bottom edge, so by the time anyone looked at it the animation was over. It now starts a
-    quarter of the way into the block appearing and ends in `contain` — the phase where the block is
-    fully inside the viewport — which is where the eye is. `contain` is also the only safe end: the
-    spec puts it after `entry` whatever the block's height, so a late child's start can never land
-    after its own end, which a `cover` end did for anything taller than the viewport.
-  - **T-157 supersedes D31's mechanism, not its rule.** D31 chose a view timeline because "once"
-    needs an `IntersectionObserver`, and an observer means a client component setting `opacity: 0`
-    on real content. That objection is answered rather than ignored: **the stylesheet hides nothing
-    on its own**. `reveal-pending` sits behind `html[data-reveal="on"]`, an attribute set only once
-    the script is running, and it is applied **only to elements below the fold at that moment** — so
-    JavaScript failing to load, parse or run leaves readable content readable, nothing already on
-    screen can blink at hydration, and the worst case strands only blocks nobody has scrolled to.
-    With no JavaScript, `html:not([data-reveal])` keeps the old scroll-linked version, which is why
-    it is still in `globals.css`.
-  - **Why the mechanism had to change at all**, after the owner asked twice to *see* content arrive:
-    a view timeline has no duration. Progress is a pure function of scroll position, so the entrance
-    advances only while the wheel turns and is finished the instant it stops — one flick and every
-    block below has already played, a slow scroll leaves blocks sitting half-faded. Neither reads as
-    arrival. A one-shot owns its 0.55s and always completes in front of the eye.
-  - **The stagger is 70ms per item, capped at six, and applied per batch.** Items arriving in the
-    same observer callback cascade; a block arriving alone waits for nothing. A delay baked into
-    `nth-child` would make one late card hang a third of a second before moving.
-  - The one exception is the scroll-driven `ChapterConnector`, whose whole point is to appear and disappear. It is
-    `aria-hidden`, carries no information that is not in the heading right after it, and renders at `opacity: 0`
-    before its gap is reached. Without JavaScript it simply never appears, and no content is lost.
-- **A live figure counts up to itself, once, when you first scroll to it** (T-156,
-  `lib/useCountUp.ts` and `components/ui/CountUp.tsx`). Four numbers do this: the Codeforces rating
-  and problems solved, the LeetCode solved total, and the public repository count.
-  - **It starts at the real value and the zero exists only in the browser.** The number is
-    server-rendered content, so the markup must contain it; a figure reading 0 without JavaScript
-    would not be a missing animation but a **wrong number**. The count is set to zero after
-    hydration, while the element is still off screen, so the zero is never seen.
-  - **A number already on screen at load does not animate at all.** Going final → 0 → final in
-    front of somebody already reading it is a flicker, not an entrance; the first observer callback
-    says which case it is, so the choice is free.
-  - **A live update always wins.** These figures refresh in place (D30), so a response landing
-    mid-count retargets it and one landing afterwards simply replaces the number. The animation is
-    decoration on top of the value and never delays or overrides it.
-  - **It reserves its final width in `ch`.** Counting 0 → 1369 is one digit wide, then four, and a
-    number growing sideways drags its own label across the screen. With `tabular-nums` every digit
-    is exactly one `ch`, so the final string's length is an exact reservation rather than a guess
-    and the CLS contribution is zero.
-- **Hero load sequence (one orchestrated moment):** the photo ring draws in, then the name, title and tagline appear in a stagger, then the chalk arrows draw. Total length 1.2s or less.
-- **Chalk connectors** are scroll-linked (see section 7), and **loaded after hydration**
-  (`ChapterConnectorLazy`): the road is decoration, so it has no business blocking the first paint,
-  and it is the only thing left that uses Framer Motion.
-- **Each chapter has its own motif** (`ChapterMotif`), a large, sparse chalk drawing of what the
-  chapter is about, sitting behind the content at low opacity. **It draws itself as the chapter
-  arrives and then settles.** Every stroke carries `pathLength="1"`, so one CSS rule animates
-  `stroke-dashoffset` from 1 to 0 whatever the shape; the timeline is the chapter's own view
-  timeline, so it needs no JavaScript and cannot stick. A dashed shape fades instead of drawing,
-  because the draw works by owning `stroke-dasharray` and the dashes are already using it.
-- **The decorative chalk shapes are server components.** They animate only when `draw` is set, and
-  that is CSS now: they used to be client components importing Framer Motion to render static SVG,
-  which cost 49 KB gzipped on the first load for nothing (T-148).
-- **Cards:** on hover they lift 3px, the border turns gold and a small chalk arrow (`ChalkDart`)
-  appears beside "Case study →" and "Enter room →". The hover is **one CSS class**, `.card-lift`,
-  because four cards need it and only one of them can use `<Card>`: the room cards and the moment
-  cards sit on backgrounds where Card's surface and border tokens disappear. Never hand-copy it into
-  a Tailwind string again.
-- **Chapter menu:** the chapter you are currently in is marked gold, from `useActiveChapter`.
-- **Theme toggle:** a short "floodlight" fade between themes, 200ms.
-- **`prefers-reduced-motion`:** turn off scroll-linked drawing and reveals, show the final states,
-  and keep only simple opacity hovers. **Collapsing a duration is not the same as removing a
-  movement:** the global block in `globals.css` shortens every animation and transition to 0.01ms,
-  which stops a slide from being seen but still leaves the element 3px higher at the end, so
-  anything that *moves* needs its own `transform: none` under the reduce query, as `.card-lift` has.
+CSS only, and each one says something:
+
+- **Climb:** the line draws once and the figures follow.
+- **Arrive:** blocks below the fold rise 14px, once, as they reach the screen (`RevealOnScroll`).
+  Nothing is hidden unless the script runs, and a block that was jumped over counts as arrived.
+- **Hover:** cards lift 3px and arrows move 4px.
+- **Theme:** the new theme spreads out from the switch.
+
+Every one is off under `prefers-reduced-motion`, with everything visible.
 
 ## 10. Theme (light and dark)
 
-- Use `next-themes` with `attribute="class"`, `defaultTheme="system"` and `enableSystem`. The user's choice is saved to localStorage by the library.
-- All colors come from the tokens in section 5. Check every component in **both** modes before calling it done.
-- Images with transparency must be readable on both backgrounds.
+`next-themes` with a class on `<html>`. It follows the system until the visitor chooses.
 
 ## 11. Live stats
+
+**Since D36 and D39:** `scripts/fetch-stats.mjs` saves the numbers to `public/data/stats` before each
+build, the workflow rebuilds every six hours, and `lib/stats/read.ts` reads them into the page. The
+browser never fetches them, and a missing file falls back to `content/platforms.ts`. Below, anything
+about an API route, cache windows or refreshing in place is history; the adapters still apply.
 
 All stats go through `GET /api/stats/[platform]`, with server-side fetch, normalized output and caching (`revalidate: 86400`, `Cache-Control: s-maxage=86400, stale-while-revalidate=604800`, both from `lib/stats/cache.ts`). Usernames live in `content/platforms.ts`.
 
@@ -608,11 +273,8 @@ account has **no** max rating rather than a max rating of zero.
   `/content/data/*.json` and are added through the studio (section 19). The matching `/content/*.ts`
   file owns the type and re-exports the JSON, so a component and the studio can never disagree about a
   shape. Hand-editing the JSON is still allowed; both paths validate against the same schema.
-- **Once the content moves to Neon (D25), the database is the source of truth** and the JSON files
-  are its seed and its offline fallback (section 19). Content is then edited in the studio, not by
-  hand, and the page reads it only through `lib/content/read.ts`.
 - Use sentence case for buttons and labels. Copy is short, warm and first-person ("I build…").
-- Use placeholder content until the owner supplies the real thing, and mark it with a `// TODO(content)` comment.
+- Never invent content about the owner (D38).
 - This text is the owner's own. It is editable in the editor; do not reword it in code:
   - Moments subtitle: "It's not about the certificates themselves. It's about the moments, the memories, and the skills I gained along the way."
 
@@ -620,7 +282,7 @@ account has **no** max rating rather than a max rating of zero.
 
 - Semantic landmarks (`header`, `nav`, `main`, `section` with `aria-labelledby`, `footer`), and a
   **"Skip to content"** link as the first focusable thing on the page, so a keyboard user gets past
-  the sticky bar's eight chapter links in one key (WCAG 2.4.1).
+  the menu in one key (WCAG 2.4.1).
 - Visible focus rings: **2px gold at 2px offset, inside a `--navy` halo**. The gold alone is 1.44:1
   on the light page and 1.54:1 on a white card, which is invisible; the halo carries the contrast in
   light mode and the gold carries it in dark mode and on the board bands, so the indicator clears
@@ -673,27 +335,10 @@ account has **no** max rating rather than a max rating of zero.
   `robots.txt` disallows `/studio` and `/dev`, which are also `noindex`: the admin must never be in a
   search result.
 
-## 15. Design references (Google Stitch mockups)
+## 15. Design references
 
-The Stitch mockups are the **visual reference**. This file is the **rulebook**.
-
-```
-/mockups                         # ← THE MOCKUPS FOLDER (Google Stitch designs)
-  01-home-desktop-light.png      01-home-desktop-dark.png
-  01-home-mobile-light.png       01-home-mobile-dark.png
-  02-project-panel-*.png         03-training-ground-*.png
-  04-hobby-room-*.png            05-moments-*.png
-  /code                          # HTML/CSS exported from Stitch (reference only)
-  notes.md                         # owner's notes on what to keep or change from each mockup
-```
-
-Rules:
-
-- Before building a section, **look at its mockup** in `/mockups` (desktop and mobile, light and dark), then build it with this project's components and tokens.
-- Match the layout, spacing and hierarchy of the mockups. **When a mockup and this file disagree, this file wins** (colors, fonts, wording, decisions D1–D13). Mention the difference in your reply.
-- Code in `/mockups/code` is for reference only. **Never copy it into the app as-is.** Rebuild it with Tailwind tokens and the shared components.
-- Mockups show separate pages, but the build is **one long page with panels** (D1, D2). Treat each Stitch "screen" as a section or panel.
-- Exclude `/mockups` from the build (it's outside `/app` and `/public`, so it won't ship).
+The design the owner approved on 2026-12-25 is what the site shows now (D39). `/mockups` holds the
+first, one-page design and is history: do not build from it.
 
 ## 16. Commands
 
@@ -741,55 +386,21 @@ imports, because Node cannot resolve the `@/` alias.
 
 **Do**
 
-- Reuse `SectionHeader`, `Card`, `Chip`, `Button`, `StatTile` and the chalk components.
-- Keep every section independent and lazy, with its own skeleton.
-- Keep the chalk decorations subtle, and keep programming the hero of the story.
-- Add a certificate, project, post or timeline entry through `/studio` (section 19), then commit the
-  JSON and the uploaded files it wrote.
-
-**Every new piece of UI follows the page, not the other way round** (the owner's standing
-instruction, 2026-10-28). Before adding anything visual, three questions, in order:
-
-1. **Does it fit what is already there?** The same tokens, the same chalk vocabulary, the same
-   spacing. A new pattern needs a reason that a reused one could not satisfy.
-2. **Is this the simplest version of it?** Section 17 prefers simple over clever every time. The
-   progress line replaced seven animated connectors because 2px said the same thing (D35); the
-   motif is three strokes rather than an illustration; the toolkit accent is a palette name rather
-   than a colour picker (D33).
-3. **Does it follow the conventions a visitor already knows?** Progress at the top, a mark beside a
-   link, numbers right-aligned, a dash where there is no value, the primary action first. Novelty in
-   a portfolio's furniture costs the reader and buys nothing.
-
-Decoration never costs legibility, layout stability or the keyboard. If a choice is between looking
-interesting and being easy to read, it is not a choice.
+- Reuse what is there: `PageTop`, `Split`, `Button`, `TextLink`, `ProjectFact`, `CustomBlock`.
+- Prefer the simplest version, and the conventions a visitor already knows.
+- Check light and dark, at 390px and 1280px, before calling anything done.
 
 **Don't**
 
-- Add new routes for main content (D1).
-- Hard-code colors, or use colors outside the palette.
-- Use real club logos, crests, player photos or game-branded card designs (D12).
+- Hard-code colours, or use any outside the palette.
+- Add decoration that says nothing, or eyebrow labels above headings.
+- Use real club logos, player photos or game-branded card designs (D12).
 - Fetch third-party APIs from the browser.
-- Add heavy 3D libraries or autoplaying video.
-- Expose the studio or its API routes in production, or give them any way to write outside
-  `/content/data` and the `/public` upload folders (section 19).
 
 ## 18. Open questions (ask the owner)
 
-Answered: hosting is Vercel Hobby on the `*.vercel.app` subdomain (D24), the address is
-**`mohammedshareef.vercel.app`** (D24, settled 2026-10-28), content moves to Neon Postgres for the
-deployed studio (D25), there is no contact form (D26), Resend is the email service for whenever
-something needs to send (D28), chess ratings come from **chess.com**, and **CSES is a hand-entered
-number plus a link** (D32).
-
-- Real name, handles and photo, plus the CV PDF.
-- **The handles for the live stats**: Codeforces, LeetCode and GitHub. Chapter 4 stays on static
-  sample data until these exist. **Chess is chess.com** (settled), and the chess room shows that one
-  badge; the lichess adapter stays for if an account is ever added.
-- Is there an AtCoder or CodeChef account to add to the competitive programming chapter?
-- **Admin sign-in: Google, or a code emailed to `ADMIN_EMAIL`?** Google is fewer moving parts and no
-  email sending. A code works even if the Google account changes. Google is the default (D27).
-- The Google account to sign in to the studio with, which does not have to be the address shown on
-  the page.
+- Whether his company work may be shown, and how it should be described.
+- His certificates, photos and first posts, which he adds in the editor.
 
 ## 19. Content editor (`/studio`)
 
@@ -874,3 +485,4 @@ GitHub Pages through `.github/workflows/deploy.yml` (D36). Rules that follow fro
 | 2026-10-29 | T-162, the owner: *"what about changing the white to something like a very very light blue — a blue that looks like white?"* The right instinct, and worth doing: `#FFFFFF` was the one colour on a blue-themed site that came from nowhere in the palette. `--surface` is now **`#FBFDFF`**. A tinted surface spends the separation T-161 had just bought, so `--page` went a step deeper to **`#E4ECF7`** to pay for it, and the pair measures **1.190** — better than T-161's 1.158 and level with dark's 1.204. `--surface` against pure `#FFFFFF` is **1.020**, which had to be checked because D34's brand tiles are literally `bg-white`: at that distance they read as the same white rather than as a mistake. **The re-measure found a live defect T-161 had introduced**: deepening `--tint` dropped success and danger on it to 4.39 and 4.38, under section 13's 4.5, and the studio's delete button put danger text on exactly that with `hover:bg-tint`. **No tint can satisfy both constraints** — lighten it until dark green clears 4.5 and it stops separating from a tinted page at all (1.043) — so the limit is now written into §5 as a rule (`--tint` carries ink and muted only) and the button uses the underline §13 already prescribes for a hover on a light background. Also corrected a stale comment in `globals.css` still quoting the *original* palette's success and danger ratios. |
 | 2026-10-29 | T-102: **the share card and the favicon are generated, not committed.** Both are built from `content/data/profile.json` through `next/og`, so renaming yourself in the studio renames the card in a chat, the tab in a browser and the result in a search together; a PNG in `/public` would have gone stale the first time the title changed, silently, in the one place nobody looks at deliberately. The stock `favicon.ico` is **deleted** — 15 KB of Next.js logo claiming the site was a framework demo, and an `.ico` outranks a generated `icon`. Two documented exceptions came with it. `lib/ogColors.ts` **repeats five palette hexes**, which section 5 forbids everywhere else, because Satori has no stylesheet and `var(--board)` resolves to nothing there; one file means one copy to keep in step rather than two. And **no custom font is loaded**: Satori cannot read `next/font`'s output, so Sora would mean fetching a font over the network during every build, which is a build that can fail for a reason unrelated to the code, to set the typeface on an image nobody opens on purpose. **`lib/siteUrl.ts` is now the only place the host is decided**, resolving the configured value, then `VERCEL_PROJECT_PRODUCTION_URL`, then localhost — deliberately **not** `VERCEL_URL`, which is the single immutable deployment and would point every canonical link at a build hash. Also corrected a one-word drift: `content/profile.ts` said "Software **Engineer** & Competitive Programmer" directly under a comment claiming section 12 fixed it, and section 12 says **Developer**. **T-101 is `blocked`, not done**: its measurable half is in section 14 already (207.8 KB gz initial JavaScript, of which ~170 KB is the framework floor, which is why the original "120 KB total" target was replaced with the floor plus 40 KB of our own), and Lighthouse, LCP and CLS need a browser against the deployed site, so they wait for T-114. |
 | 2026-12-24 | **D36, D37, D38: GitHub Pages, sections as data, and only true content.** The owner chose GitHub Pages over Vercel and asked for a private page to add projects and sections. Sections 1, 12, 19 and 20 were rewritten to match; section 11's route and cache windows, and any older mention of Vercel, Neon or a development-only studio, are history. Also: posts open at their own address, project cards without a cover draw their own play, the hero has one opening move, the theme spreads from its switch, and there is a 404 page, sitemap and JSON-LD. Fixed on the way: the editor's paragraph box ate spaces and new lines, contact links were cut off on phones, and journey cards overlapped there. |
+| 2026-12-25 | **D39: the redesign.** The owner asked for a visual identity in the current colours, simpler and more professional, and approved the designs before any code. One long page with side panels became separate pages, so every project can be linked, shared and found by search. Sections 3 to 10, 15, 17 and 18 were rewritten. framer-motion and the MDX packages left the project because nothing used them. |

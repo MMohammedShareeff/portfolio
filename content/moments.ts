@@ -44,3 +44,9 @@ export const moments: Moment[] = (data as (Omit<Moment, "skills"> & { skills?: s
         }
       : undefined,
   }));
+
+/** The featured ones, then the newest. */
+export const featuredFirst: Moment[] = [...moments].sort(
+  (a, b) =>
+    Number(b.featured ?? false) - Number(a.featured ?? false) || b.date.localeCompare(a.date),
+);

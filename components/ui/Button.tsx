@@ -1,54 +1,64 @@
+import Link from "next/link";
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
-export type ButtonVariant = "primary" | "outline" | "ghost";
+/**
+ * `primary` is the gold one: at most one of them per screen. `solid` is the main action on a light or
+ * gold ground, and `outline` is the second choice anywhere, taking the colour of the text around it.
+ */
+export type ButtonVariant = "primary" | "solid" | "outline";
 export type ButtonSize = "sm" | "md";
 
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-colors " +
-  "disabled:pointer-events-none disabled:opacity-50";
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-(--radius-btn) font-bold no-underline " +
+  "transition-[filter,background-color] disabled:pointer-events-none disabled:opacity-50";
 
 const variants: Record<ButtonVariant, string> = {
-  // Gold is a highlight, not a background (CLAUDE.md section 5).
   primary: "bg-gold text-on-gold hover:brightness-95",
-  outline: "border border-current bg-transparent hover:border-gold",
-  ghost: "bg-transparent hover:underline",
+  solid: "bg-navy text-white hover:brightness-125 dark:bg-gold dark:text-on-gold",
+  outline: "shadow-[inset_0_0_0_1.5px_currentColor] hover:bg-current/10",
 };
 
 const sizes: Record<ButtonSize, string> = {
-  sm: "text-ui px-4 py-2",
-  md: "text-ui md:text-ui-lg px-5 py-2.5",
+  sm: "min-h-11 px-4 text-ui",
+  md: "min-h-13 px-6 text-[1rem]",
 };
 
-type CommonProps = {
+type Common = {
   variant?: ButtonVariant;
   size?: ButtonSize;
   children: ReactNode;
   className?: string;
 };
+type AsButton = Common &
+  Omit<ButtonHTMLAttributes<HTMLButtonElement>, keyof Common> & { href?: never };
+type AsLink = Common &
+  Omit<AnchorHTMLAttributes<HTMLAnchorElement>, keyof Common> & {
+    href: string;
+    /** A page of this site, by its path without the base path. Files and hashes are plain links. */
+    page?: boolean;
+  };
 
-type ButtonAsButton = CommonProps &
-  Omit<ButtonHTMLAttributes<HTMLButtonElement>, keyof CommonProps> & { href?: never };
-
-type ButtonAsLink = CommonProps &
-  Omit<AnchorHTMLAttributes<HTMLAnchorElement>, keyof CommonProps> & { href: string };
-
-export function Button(props: ButtonAsButton | ButtonAsLink) {
+export function Button(props: AsButton | AsLink) {
   const { variant = "primary", size = "md", className, children, ...rest } = props;
   const classes = cn(base, variants[variant], sizes[size], className);
 
-  if ("href" in rest && typeof rest.href === "string") {
-    const anchorProps = rest as AnchorHTMLAttributes<HTMLAnchorElement>;
-    return (
-      <a {...anchorProps} className={classes}>
+  if (typeof rest.href === "string") {
+    const { page, href, ...anchor } = rest as Omit<AsLink, keyof Common>;
+    return page ? (
+      <Link href={href} {...anchor} className={classes}>
+        {children}
+      </Link>
+    ) : (
+      <a href={href} {...anchor} className={classes}>
         {children}
       </a>
     );
   }
 
-  const buttonProps = rest as ButtonHTMLAttributes<HTMLButtonElement>;
+  const button = rest as ButtonHTMLAttributes<HTMLButtonElement>;
   return (
-    <button {...buttonProps} type={buttonProps.type ?? "button"} className={classes}>
+    <button {...button} type={button.type ?? "button"} className={classes}>
       {children}
     </button>
   );

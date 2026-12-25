@@ -204,7 +204,7 @@ export function DocumentImageView({
             aria-label="Reset zoom"
             title="Reset zoom"
             className={cn(
-              "rounded-full border border-line px-3 py-1 text-ui font-semibold tabular-nums",
+              "rounded-(--radius-btn) border border-line px-3 py-1 text-ui font-semibold tabular-nums",
               "transition-colors hover:border-gold",
             )}
           >

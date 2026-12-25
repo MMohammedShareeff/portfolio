@@ -1,41 +1,23 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 
 /**
- * Plays each block's entrance **once**, as it reaches the screen (T-157).
+ * "Arrive": each block below the fold rises once as it reaches the screen.
  *
- * The owner asked twice for content to be seen arriving. The scroll-linked version it replaces
- * could not do that, for a structural reason rather than a tuning one: a view timeline has no
- * duration, so the entrance only advances while the wheel is turning and is finished the moment it
- * stops. One flick and everything below has already played; a slow scroll leaves blocks sitting
- * half-faded. A one-shot owns its own 0.55s and therefore always completes in front of the eye.
- *
- * **Nothing is hidden unless this is running.** The stylesheet hides nothing on its own: the
- * `reveal-pending` rule is behind `html[data-reveal="on"]`, and that attribute is set here, after
- * hydration. So JavaScript failing to load, failing to parse or failing to run can only ever leave
- * readable content readable — which is the rule in CLAUDE.md section 9 that D31 chose CSS to
- * satisfy, met here by a different route.
- *
- * **Only what is below the fold is ever hidden.** Anything already on screen when this runs is left
- * exactly as the server rendered it, so hydration cannot make visible content blink. That also caps
- * the blast radius: in the worst imaginable case, the only elements that could be stuck invisible
- * are ones nobody has scrolled to yet.
- *
- * **The stagger is per batch, not per `nth-child`.** Items that arrive in the same observer
- * callback — a row of cards — are delayed 70ms apart so they cascade. A block arriving on its own
- * gets no delay at all, where a delay baked into `nth-child` would have made a single late card
- * hang for a third of a second before moving.
- *
- * It reads the same `.stagger` containers the CSS always used, so no markup changed, and it applies
- * the same two exclusions: a container that staggers its own children does not animate itself, and
- * neither does an element holding one further down.
+ * Nothing is hidden unless this is running. The stylesheet waits for `data-reveal`, which is set
+ * here, and only blocks that are off screen at that moment are marked, so nothing on screen blinks
+ * and a script that never loads leaves every word readable. Blocks that arrive together cascade.
  */
 const STEP_MS = 70;
 /** At most six items cascade; past that they share the last step rather than drifting further. */
 const MAX_STEPS = 5;
 
 export function RevealOnScroll() {
+  // Each page has its own blocks to watch.
+  const pathname = usePathname();
+
   useEffect(() => {
     const root = document.documentElement;
 
@@ -75,7 +57,8 @@ export function RevealOnScroll() {
       },
       // The negative bottom margin starts the entrance once the block is properly on screen rather
       // than the instant its first pixel appears, which is where the eye already is.
-      { rootMargin: "0px 0px -8% 0px", threshold: 0 },
+      // The huge top margin counts a block that was jumped over as arrived, so none stays hidden.
+      { rootMargin: "100000px 0px -8% 0px", threshold: 0 },
     );
 
     for (const element of pending) observer.observe(element);
@@ -88,7 +71,7 @@ export function RevealOnScroll() {
         element.style.animationDelay = "";
       }
     };
-  }, []);
+  }, [pathname]);
 
   return null;
 }

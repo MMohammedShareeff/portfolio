@@ -2,16 +2,13 @@
   "name": "Mohammed Shareef",
   "title": "Software Engineer",
   "initials": "MS",
-  "tagline": "Software engineer and competitive programmer with interests in football, chess, puzzles and design.",
+  "tagline": "I build backend services in Java, Kotlin and Spring Boot, and tune them to hold up under load.",
   "about": [
-    "I'm a software engineer from Palestine, studying computer science at Palestine Polytechnic University. Most of my work is on the backend: services in Java, Kotlin and Spring Boot, the databases underneath them, and tuning both to hold up under load.",
-    "I also solve problems for sport. At Code Academy I coordinate the problem solving team, coach, and set problems for the contests we organise for students.",
-    "Away from the keyboard it is football, chess, puzzles and design."
+    "I study computer science at Palestine Polytechnic University. Most of my work is on the backend: services in Java, Kotlin and Spring Boot, the databases underneath them, and tuning both to hold up under load.",
+    "I also solve problems for sport, and coach others who want to start."
   ],
   "photo": "/images/profile.webp",
-  "photoNote": "that's me!",
-  "interests": ["Football", "Chess", "Puzzles", "Design"],
-  "availability": "Open to internships, junior roles and freelance projects",
+  "availability": "Open to internships, junior roles and freelance projects.",
   "socials": [
     {
       "icon": "email",
