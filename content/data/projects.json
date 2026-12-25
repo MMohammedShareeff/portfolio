@@ -1,5 +1,27 @@
 [
   {
+    "slug": "the-last-slice",
+    "summary": "A story platformer where a pizzeria worker chases the last slice of pizza on Earth across 13 countries, playable in English and Arabic.",
+    "stack": ["blender", "GDscript", "python", "godot"],
+    "results": [
+      {
+        "label": "countries",
+        "value": "13"
+      }
+    ],
+    "problem": [],
+    "plan": [],
+    "plays": [],
+    "learned": [],
+    "gallery": [],
+    "title": "the-last-slice",
+    "type": "desktop game",
+    "cover": "/images/projects/66265d63-222f-48fe-be3e-c3e9551448c1-my2oy2f4sk.webp",
+    "role": "indie game",
+    "timeline": "2026",
+    "team": "Just me"
+  },
+  {
     "slug": "log-service",
     "title": "Log ingestion service",
     "type": "Backend service",
