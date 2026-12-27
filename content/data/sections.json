@@ -15,6 +15,17 @@
     "subtitle": "A backend engineer and competitive programmer from Palestine."
   },
   {
+    "kind": "projects",
+    "title": "Projects",
+    "id": "projects",
+    "nav": "Projects",
+    "place": "home",
+    "body": [],
+    "layout": "cards",
+    "items": [],
+    "homeTitle": "Selected projects"
+  },
+  {
     "kind": "journey",
     "id": "journey",
     "title": "Experience and study",
