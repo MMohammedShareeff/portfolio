@@ -2,7 +2,12 @@
   {
     "slug": "the-last-slice",
     "summary": "A story platformer where a pizzeria worker chases the last slice of pizza on Earth across 13 countries, playable in English and Arabic.",
-    "stack": ["blender", "GDscript", "python", "godot"],
+    "stack": [
+      "blender",
+      "GDscript",
+      "python",
+      "godot"
+    ],
     "results": [
       {
         "label": "countries",
@@ -26,7 +31,10 @@
     "title": "Log ingestion service",
     "type": "Backend service",
     "summary": "Takes in a heavy stream of logs on half a CPU core, while the system already holds more than a million rows.",
-    "stack": ["PostgreSQL", "Docker"],
+    "stack": [
+      "PostgreSQL",
+      "Docker"
+    ],
     "repoUrl": "https://github.com/MMohammedShareeff/log-service",
     "timeline": "August 2026",
     "results": [
@@ -74,7 +82,12 @@
     "title": "Naji Game",
     "type": "Game backend",
     "summary": "The backend of an online game: accounts, rooms, rounds and live updates.",
-    "stack": ["Java", "Spring Boot", "WebSockets", "JWT"],
+    "stack": [
+      "Java",
+      "Spring Boot",
+      "WebSockets",
+      "JWT"
+    ],
     "repoUrl": "https://github.com/MMohammedShareeff/NajiGameBackend",
     "role": "Backend developer",
     "timeline": "Sep to Nov 2024",
@@ -110,7 +123,12 @@
     "title": "This portfolio",
     "type": "Website",
     "summary": "A fast static site, with its own private editor behind it.",
-    "stack": ["Next.js", "TypeScript", "React", "Tailwind CSS"],
+    "stack": [
+      "Next.js",
+      "TypeScript",
+      "React",
+      "Tailwind CSS"
+    ],
     "timeline": "2026",
     "results": [
       {
@@ -138,5 +156,45 @@
     "plays": [],
     "learned": [],
     "gallery": []
+  },
+  {
+    "slug": "word-search",
+    "title": "Word Search",
+    "type": "Browswer Game",
+    "summary": "A word search game for Code Academy's newcomers ceremony, where the host picks the words, the win goal and the timer.",
+    "stack": [
+      "JavaScript",
+      "HTML",
+      "CSS"
+    ],
+    "results": [
+      {
+        "label": "difficulity levels",
+        "value": "3"
+      },
+      {
+        "label": "word directions on hard",
+        "value": "8"
+      },
+      {
+        "label": "ords in one game, at most",
+        "value": "40"
+      }
+    ],
+    "problem": [],
+    "plan": [],
+    "drawing": "none",
+    "plays": [],
+    "learned": [],
+    "gallery": [
+      "/images/projects/screenshot-2026-12-27-191907-my64raeyce.webp",
+      "/images/projects/screenshot-2026-12-27-192140-my64raiulv.webp",
+      "/images/projects/screenshot-2026-12-27-192258-my64ran1hu.webp"
+    ],
+    "repoUrl": "https://github.com/codeacademyppu/word-search-game",
+    "demoUrl": "https://codeacademyppu.github.io/word-search-game/",
+    "timeline": "September 2026",
+    "role": "Solo developer",
+    "cover": "/images/projects/logo2-my64q8rvwu.webp"
   }
 ]

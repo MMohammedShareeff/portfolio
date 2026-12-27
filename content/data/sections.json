@@ -1,13 +1,5 @@
 [
   {
-    "kind": "projects",
-    "id": "projects",
-    "title": "Projects",
-    "nav": "Projects",
-    "homeTitle": "Selected projects",
-    "subtitle": "Services I designed, built and tuned. Open one to see the problem, the approach and the result."
-  },
-  {
     "kind": "cp",
     "id": "cp",
     "title": "Problem solving",
