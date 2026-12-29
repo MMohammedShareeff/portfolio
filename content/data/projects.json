@@ -18,7 +18,24 @@
     "plan": [],
     "plays": [],
     "learned": [],
-    "gallery": [],
+    "gallery": [
+      "/images/projects/title-screen-my92x8wims.webp",
+      "/images/projects/kg-gate-my92ymmtgt.webp",
+      "/images/projects/iq-end-my92ymnhcr.webp",
+      "/images/projects/iq-sky2-my92ympaes.webp",
+      "/images/projects/lm-camp-my92ympxji.webp",
+      "/images/projects/lm-petra-my92ymqq6l.webp",
+      "/images/projects/screenshot-2026-12-02-174800-my93043r55.webp",
+      "/images/projects/screenshot-2026-12-29-211346-my93e3ce7x.webp",
+      "/images/projects/screenshot-2026-12-29-211400-my93e3jjin.webp",
+      "/images/projects/screenshot-2026-12-29-211429-my93e3pb52.webp",
+      "/images/projects/screenshot-2026-12-29-211512-my93e3wfcw.webp",
+      "/images/projects/screenshot-2026-12-29-211556-my93e43ptx.webp",
+      "/images/projects/screenshot-2026-12-29-211644-my93e49nt7.webp",
+      "/images/projects/screenshot-2026-12-29-211737-my93e4gdfx.webp",
+      "/images/projects/screenshot-2026-12-29-212056-my93e4nbw5.webp",
+      "/images/projects/screenshot-2026-12-29-212114-my93e4uabt.webp"
+    ],
     "title": "the-last-slice",
     "type": "desktop game",
     "cover": "/images/projects/66265d63-222f-48fe-be3e-c3e9551448c1-my2oy2f4sk.webp",
@@ -116,7 +133,15 @@
       }
     ],
     "learned": [],
-    "gallery": []
+    "gallery": [
+      "/images/projects/1791137203078-my93tuc6sg.webp",
+      "/images/projects/1791137202906-my93tu3v89.webp",
+      "/images/projects/1791137202819-my93tu14f2.webp",
+      "/images/projects/1791137203039-my93tu4kx0.webp",
+      "/images/projects/1791137203151-my93tu6hr5.webp",
+      "/images/projects/1791137202930-my93tu9epm.webp"
+    ],
+    "cover": "/images/projects/naji-logo-my93ppfrfo.webp"
   },
   {
     "slug": "this-portfolio",
