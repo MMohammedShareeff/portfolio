@@ -129,16 +129,13 @@
             "/images/design/icon-my90d8sruj.webp",
             "/images/design/lm-baghdad-my91sm5szw.webp",
             "/images/design/lm-palace-my91sm6agt.webp",
-            "/images/design/clk-elephant-my91sm6skj.webp",
             "/images/design/lm-camp-my91sm79uh.webp",
             "/images/design/lm-petra-my91sm7tfg.webp",
             "/images/design/syf-hall-wall-my91sm8dc9.webp",
             "/images/design/syf-now-mosque-my91sm8sts.webp",
             "/images/design/title-screen-my91smhljk.webp",
             "/images/design/sy-h-citadel-my91smi5mk.webp",
-            "/images/design/cp-pots-my91smihsy.webp",
-            "/images/design/brz-donkey1-my91smitb6.webp",
-            "/images/design/brz-idle-my91smj5ap.webp"
+            "/images/design/cp-pots-my91smihsy.webp"
           ],
           "videos": [
             {
@@ -171,7 +168,12 @@
           "cover": "/images/design/screenshot-2026-12-29-195922-my90gsy6hg.webp",
           "text": "The visual identity of the app.",
           "photos": [],
-          "videos": [],
+          "videos": [
+            {
+              "title": "Demo Promo",
+              "link": "https://youtu.be/SAQkA32AJjA"
+            }
+          ],
           "files": [
             {
               "title": "Visual Identity",
@@ -181,7 +183,8 @@
             },
             {
               "title": "Application Introduction",
-              "file": "/files/design/file-my925acyst.pdf"
+              "file": "/files/design/file-my925acyst.pdf",
+              "cover": "/images/design/screenshot-2026-12-29-195922-my92kuqid4.webp"
             }
           ],
           "pieces": []
