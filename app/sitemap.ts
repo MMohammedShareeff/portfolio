@@ -15,7 +15,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...menu.map((link) => link.href),
     ...projects.map((project) => `/projects/${project.slug}/`),
     ...posts.map((post) => `/posts/${post.slug}/`),
-    ...rooms.map((room) => `/hobbies/${room.id}/`),
+    ...rooms.flatMap((room) => [
+      `/hobbies/${room.id}/`,
+      ...(room.design?.albums ?? []).map((album) => `/hobbies/${room.id}/${album.slug}/`),
+    ]),
     ...(moments.length > 0 ? ["/certificates/"] : []),
   ];
   return paths.map((path) => ({ url: `${siteUrl}${path}`, lastModified: new Date() }));

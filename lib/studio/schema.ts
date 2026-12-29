@@ -68,6 +68,8 @@ export type Field = {
   upload?: UploadTarget;
   /** `group` and `list` only. */
   fields?: readonly Field[];
+  /** `list` only: entries are long, so each one folds away under its title. */
+  folds?: boolean;
   /** `list` only: each entry needs at least one of these fields. */
   oneOf?: readonly string[];
   /** `group` only: the whole object may be absent, e.g. a moment with no certificate. */
@@ -131,6 +133,60 @@ function videoFields(upload: UploadTarget, poster: UploadTarget): readonly Field
     },
   ];
 }
+
+/** What a gallery can hold, whether it is the whole design gallery or one album in it. */
+const GALLERY_FIELDS: readonly Field[] = [
+  {
+    name: "photos",
+    label: "Pictures",
+    kind: "images",
+    upload: "design-piece",
+    help: "Choose as many as you like at once. They need no titles.",
+  },
+  {
+    name: "videos",
+    label: "Videos",
+    kind: "list",
+    help: "Each one needs a link or a file. A YouTube link is best for anything longer than a minute.",
+    oneOf: ["link", "file"],
+    fields: videoFields("design-video", "design-piece"),
+  },
+  {
+    name: "files",
+    label: "Files",
+    kind: "list",
+    help: "Presentations, brochures, booklets. A PDF opens on the page; PowerPoint and Word files are downloaded.",
+    fields: [
+      { name: "title", label: "Title", kind: "text", required: true },
+      { name: "kind", label: "Kind", kind: "text", placeholder: "Presentation" },
+      {
+        name: "file",
+        label: "File",
+        kind: "file",
+        required: true,
+        upload: "design-file",
+        help: "PDF, PowerPoint or Word, up to 25 MB.",
+      },
+      {
+        name: "cover",
+        label: "Cover picture",
+        kind: "image",
+        upload: "design-piece",
+        help: "Optional. A picture of the first page looks best.",
+      },
+    ],
+  },
+  {
+    name: "pieces",
+    label: "Pictures with a title",
+    kind: "list",
+    fields: [
+      { name: "title", label: "Title", kind: "text", required: true },
+      { name: "kind", label: "Kind", kind: "text", required: true, placeholder: "Poster" },
+      { name: "file", label: "Image", kind: "image", required: true, upload: "design-piece" },
+    ],
+  },
+];
 
 const HIDDEN: Field = {
   name: "hidden",
@@ -878,55 +934,30 @@ const rooms: Collection = {
       optional: true,
       fields: [
         {
-          name: "photos",
-          label: "Pictures",
-          kind: "images",
-          upload: "design-piece",
-          help: "Choose as many as you like at once. They need no titles.",
-        },
-        {
-          name: "videos",
-          label: "Videos",
+          name: "albums",
+          label: "Albums",
           kind: "list",
-          help: "Each one needs a link or a file. A YouTube link is best for anything longer than a minute.",
-          oneOf: ["link", "file"],
-          fields: videoFields("design-video", "design-piece"),
-        },
-        {
-          name: "files",
-          label: "Files",
-          kind: "list",
-          help: "Presentations, brochures, booklets. A PDF opens on the page; PowerPoint and Word files are downloaded.",
+          folds: true,
+          help: "Everything about one thing together: its pictures, videos and files. Each album gets a card and a page of its own.",
           fields: [
             { name: "title", label: "Title", kind: "text", required: true },
-            { name: "kind", label: "Kind", kind: "text", placeholder: "Presentation" },
-            {
-              name: "file",
-              label: "File",
-              kind: "file",
-              required: true,
-              upload: "design-file",
-              help: "PDF, PowerPoint or Word, up to 25 MB.",
-            },
             {
               name: "cover",
               label: "Cover picture",
               kind: "image",
               upload: "design-piece",
-              help: "Optional. A picture of the first page looks best.",
+              help: "Optional. Without one, the card shows the album's first picture.",
             },
+            {
+              name: "text",
+              label: "Description",
+              kind: "textarea",
+              help: "Optional. One or two sentences about it.",
+            },
+            ...GALLERY_FIELDS,
           ],
         },
-        {
-          name: "pieces",
-          label: "Pictures with a title",
-          kind: "list",
-          fields: [
-            { name: "title", label: "Title", kind: "text", required: true },
-            { name: "kind", label: "Kind", kind: "text", required: true, placeholder: "Poster" },
-            { name: "file", label: "Image", kind: "image", required: true, upload: "design-piece" },
-          ],
-        },
+        ...GALLERY_FIELDS,
       ],
     },
     HIDDEN,

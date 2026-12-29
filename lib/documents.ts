@@ -1,7 +1,7 @@
 import { moments } from "@/content/moments";
 import { profile } from "@/content/profile";
 import { projects } from "@/content/projects";
-import { rooms } from "@/content/rooms";
+import { rooms, type DesignFile, type DesignPiece } from "@/content/rooms";
 import type { HashRoute } from "./useHashRoute";
 
 /**
@@ -137,33 +137,46 @@ export function designHashFor(file: string): string {
  * The Design room's gallery (T-064). CLAUDE.md's "where documents open from" table routes it to the
  * same viewer in image mode, so the room needs no lightbox of its own.
  */
-const designPictures: ViewerDocument[] = rooms
-  .flatMap((room) => room.design?.pieces ?? [])
-  .map((piece) => ({
+const pictureDocuments = (pieces: DesignPiece[], fallback: string): ViewerDocument[] =>
+  pieces.map((piece) => ({
     hash: designHashFor(piece.file),
-    kind: "image" as const,
-    title: piece.title || "Design",
+    kind: "image",
+    title: piece.title || fallback,
     meta: piece.kind,
     file: piece.file,
     thumb: piece.file,
-    downloadName: fileNameFor(piece.title || "design", piece.file),
+    downloadName: fileNameFor(piece.title || fallback, piece.file),
   }));
 
 export const isPdf = (file: string) => file.toLowerCase().endsWith(".pdf");
 
-/** The design gallery's PDFs. Other files have no viewer, so they are plain downloads. */
-const designPdfs: ViewerDocument[] = rooms
-  .flatMap((room) => room.design?.files ?? [])
-  .filter((entry) => isPdf(entry.file))
-  .map((entry) => ({
-    hash: designHashFor(entry.file),
-    kind: "pdf" as const,
-    title: entry.title,
-    meta: entry.kind || "PDF",
-    file: entry.file,
-    thumb: entry.cover,
-    downloadName: fileNameFor(entry.title, entry.file),
-  }));
+/** Files that are not PDFs have no viewer, so they are plain downloads. */
+const pdfDocuments = (files: DesignFile[]): ViewerDocument[] =>
+  files
+    .filter((entry) => isPdf(entry.file))
+    .map((entry) => ({
+      hash: designHashFor(entry.file),
+      kind: "pdf",
+      title: entry.title,
+      meta: entry.kind || "PDF",
+      file: entry.file,
+      thumb: entry.cover,
+      downloadName: fileNameFor(entry.title, entry.file),
+    }));
+
+/** One list per place, so the arrows stay inside the album that was opened. */
+const designGalleries = rooms.flatMap(({ design }) =>
+  design
+    ? [
+        pictureDocuments(design.pieces, "Design"),
+        pdfDocuments(design.files),
+        ...design.albums.flatMap((album) => [
+          pictureDocuments(album.pieces, album.title),
+          pdfDocuments(album.files),
+        ]),
+      ]
+    : [],
+);
 
 /**
  * Resolves a `#photo-…` id that belongs to a project, which is either `{slug}` or `{slug}-{n}`.
@@ -210,11 +223,10 @@ export function galleryForRoute(route: HashRoute): ViewerGallery | null {
         return { id: "moment-photos", documents: momentPhotoDocuments, index: moment };
       }
 
-      const picture = designPictures.findIndex((doc) => doc.hash === hash);
-      if (picture !== -1) return { id: "design", documents: designPictures, index: picture };
-
-      const pdf = designPdfs.findIndex((doc) => doc.hash === hash);
-      if (pdf !== -1) return { id: "design-files", documents: designPdfs, index: pdf };
+      for (const [place, documents] of designGalleries.entries()) {
+        const index = documents.findIndex((doc) => doc.hash === hash);
+        if (index !== -1) return { id: `design-${place}`, documents, index };
+      }
 
       return projectPhoto(route.id);
     }

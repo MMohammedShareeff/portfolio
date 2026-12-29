@@ -115,28 +115,58 @@
     "oneLiner": "The visual side of building things.",
     "intro": "Things I designed and notes on how.",
     "design": {
-      "photos": [
-        "/images/design/blitz-cup-official-2-my90d8rvjf.webp",
-        "/images/design/icon-my90d8sruj.webp",
-        "/images/design/last-my90d90szq.webp",
-        "/images/design/stickers-my90d9h4kp.webp",
-        "/images/design/treasure-hunt-my90d9k6cw.webp"
-      ],
-      "videos": [
+      "photos": [],
+      "videos": [],
+      "files": [],
+      "pieces": [],
+      "albums": [
         {
-          "title": "The Last Slice Teasure",
-          "file": "/videos/design/last-slice-teaser-wide-my90mcr3hz.mp4"
-        }
-      ],
-      "files": [
+          "title": "The Last Slice",
+          "cover": "/images/design/stickers-my90d9h4kp.webp",
+          "text": "The teaser, icon and stickers for my game.",
+          "photos": [
+            "/images/design/stickers-my90d9h4kp.webp",
+            "/images/design/icon-my90d8sruj.webp"
+          ],
+          "videos": [
+            {
+              "title": "The Last Slice Teasure",
+              "file": "/videos/design/last-slice-teaser-wide-my90mcr3hz.mp4"
+            }
+          ],
+          "files": [],
+          "pieces": []
+        },
         {
-          "title": "الهوية البصرية لتطبيق اية وراية",
-          "file": "/files/design/file-my90e2r2y.pdf",
-          "kind": "visual identity ",
-          "cover": "/images/design/screenshot-2026-12-29-195922-my90gsy6hg.webp"
+          "title": "Code Academy",
+          "cover": "/images/design/blitz-cup-official-2-my90d8rvjf.webp",
+          "text": "Posters for the Blitz Cup and the Treasure Hunt.",
+          "photos": [
+            "/images/design/blitz-cup-official-2-my90d8rvjf.webp",
+            "/images/design/last-my90d90szq.webp",
+            "/images/design/treasure-hunt-my90d9k6cw.webp"
+          ],
+          "videos": [],
+          "files": [],
+          "pieces": []
+        },
+        {
+          "title": "Aya wa Raya",
+          "cover": "/images/design/screenshot-2026-12-29-195922-my90gsy6hg.webp",
+          "text": "The visual identity of the app.",
+          "photos": [],
+          "videos": [],
+          "files": [
+            {
+              "title": "الهوية البصرية لتطبيق اية وراية",
+              "file": "/files/design/file-my90e2r2y.pdf",
+              "kind": "visual identity ",
+              "cover": "/images/design/screenshot-2026-12-29-195922-my90gsy6hg.webp"
+            }
+          ],
+          "pieces": []
         }
-      ],
-      "pieces": []
+      ]
     }
   }
 ]

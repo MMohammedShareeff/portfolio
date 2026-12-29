@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, Plus, Trash2, Upload, X } from "lucide-react";
 import { useUploads, type UploadResult } from "./uploads";
 import { uploadExtensions, type Field as FieldSchema } from "@/lib/studio/schema";
@@ -717,6 +717,34 @@ function GroupField({
   );
 }
 
+const hasErrors = (errors: Map<string, string[]>, index: number) =>
+  [...errors.keys()].some((path) => path.startsWith(`${index}.`));
+
+/** A long list entry closes under its own title. A new one, which has no title yet, starts open. */
+function Fold({
+  on,
+  title,
+  invalid,
+  children,
+}: {
+  on: boolean;
+  title: Json | undefined;
+  invalid: boolean;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(!title);
+  if (!on) return <div className="flex flex-col gap-4">{children}</div>;
+  return (
+    <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary className="cursor-pointer py-1 text-h4 font-bold">
+        <span dir="auto">{typeof title === "string" && title ? title : "New album"}</span>
+        {invalid ? <span className="text-ui text-danger"> needs fixing</span> : null}
+      </summary>
+      <div className="mt-4 flex flex-col gap-4">{children}</div>
+    </details>
+  );
+}
+
 function ListField({
   field,
   value,
@@ -746,7 +774,7 @@ function ListField({
             {field.label} {index + 1}
           </legend>
 
-          <div className="flex flex-col gap-4">
+          <Fold on={field.folds === true} title={entry.title} invalid={hasErrors(errors, index)}>
             {(field.fields ?? []).map((child) => (
               <Field
                 key={child.name}
@@ -761,7 +789,7 @@ function ListField({
                 }}
               />
             ))}
-          </div>
+          </Fold>
 
           <div className="mt-4 flex items-center gap-4 text-ui font-semibold text-muted">
             <button

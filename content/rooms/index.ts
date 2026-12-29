@@ -51,6 +51,21 @@ export type DesignPiece = {
 /** A document in the design gallery, such as a presentation. */
 export type DesignFile = { title: string; kind?: string; file: string; cover?: string };
 
+/** Pictures, videos and files shown together. */
+export type Gallery = { pieces: DesignPiece[]; videos: Video[]; files: DesignFile[] };
+
+/** One thing's pictures, videos and files, with a page of its own. */
+export type Album = Gallery & {
+  /** The end of its address, made from the title. */
+  slug: string;
+  title: string;
+  text?: string;
+  cover?: string;
+};
+
+type GalleryRecord = Partial<Gallery> & { photos?: string[] };
+type AlbumRecord = GalleryRecord & { title: string; text?: string; cover?: string };
+
 export type Room = {
   id: string;
   title: string;
@@ -84,19 +99,57 @@ export type Room = {
     bests: PersonalBest[];
   };
   /** The Design room's twist: the gallery, which opens in the document viewer. */
-  design?: {
-    pieces: DesignPiece[];
-    videos: Video[];
-    files: DesignFile[];
-  };
+  design?: Gallery & { albums: Album[] };
 };
 
 type RoomRecord = Omit<Room, "football" | "chess" | "puzzles" | "design"> & {
   football?: Partial<NonNullable<Room["football"]>>;
   chess?: Partial<NonNullable<Room["chess"]>>;
   puzzles?: Partial<NonNullable<Room["puzzles"]>>;
-  design?: Partial<NonNullable<Room["design"]>> & { photos?: string[] };
+  design?: GalleryRecord & { albums?: AlbumRecord[] };
 };
+
+function toGallery({ videos, files, pieces, photos }: GalleryRecord): Gallery {
+  return {
+    videos: (videos ?? []).map(withAssets),
+    files: (files ?? []).map((entry) => ({
+      ...entry,
+      file: asset(entry.file),
+      cover: entry.cover ? asset(entry.cover) : undefined,
+    })),
+    pieces: [
+      ...(pieces ?? []),
+      // Pictures added many at a time have no title of their own.
+      ...(photos ?? []).map((file) => ({ file, title: "", kind: "" })),
+    ].map((piece) => ({ ...piece, file: asset(piece.file) })),
+  };
+}
+
+function toAlbums(records: AlbumRecord[]): Album[] {
+  const taken = new Set<string>();
+  return records.map((record, index) => {
+    // A title with no Latin letters, such as an Arabic one, is numbered instead.
+    const base =
+      record.title
+        .toLowerCase()
+        .normalize("NFKD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "") || `album-${index + 1}`;
+    let slug = base;
+    for (let n = 2; taken.has(slug); n += 1) slug = `${base}-${n}`;
+    taken.add(slug);
+
+    const gallery = toGallery(record);
+    return {
+      ...gallery,
+      slug,
+      title: record.title,
+      text: record.text,
+      cover: record.cover ? asset(record.cover) : gallery.pieces[0]?.file,
+    };
+  });
+}
 
 export const rooms: Room[] = (data as RoomRecord[])
   .filter((room) => !room.hidden)
@@ -114,16 +167,7 @@ export const rooms: Room[] = (data as RoomRecord[])
       bests: room.puzzles.bests ?? [],
     },
     design: room.design && {
-      videos: (room.design.videos ?? []).map(withAssets),
-      files: (room.design.files ?? []).map((entry) => ({
-        ...entry,
-        file: asset(entry.file),
-        cover: entry.cover ? asset(entry.cover) : undefined,
-      })),
-      pieces: [
-        ...(room.design.pieces ?? []),
-        // Pictures added many at a time have no title of their own.
-        ...(room.design.photos ?? []).map((file) => ({ file, title: "", kind: "" })),
-      ].map((piece) => ({ ...piece, file: asset(piece.file) })),
+      ...toGallery(room.design),
+      albums: toAlbums(room.design.albums ?? []),
     },
   }));

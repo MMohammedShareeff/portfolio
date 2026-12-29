@@ -7,7 +7,9 @@ export function VideoGrid({ videos }: { videos: Video[] }) {
       {videos.map((video, index) => (
         <li key={index} className="overflow-hidden rounded-(--radius-card) bg-surface">
           <VideoPlayer video={video} />
-          <p className="px-5 py-4 font-bold">{video.title}</p>
+          <p dir="auto" className="px-5 py-4 text-left font-bold">
+            {video.title}
+          </p>
         </li>
       ))}
     </ul>
