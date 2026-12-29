@@ -1,9 +1,13 @@
 "use client";
 
-import { useId, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, Plus, Trash2, Upload, X } from "lucide-react";
 import { useUploads, type UploadResult } from "./uploads";
-import { uploadExtensions, type Field as FieldSchema } from "@/lib/studio/schema";
+import {
+  uploadExtensions,
+  type Field as FieldSchema,
+  type UploadTarget,
+} from "@/lib/studio/schema";
 import { matches, type Json } from "@/lib/studio/validate";
 import { cn } from "@/lib/cn";
 
@@ -611,17 +615,19 @@ function ImagesField({
         </ul>
       ) : null}
 
-      <button
-        type="button"
-        onClick={() => inputRef.current?.click()}
-        className={cn(
-          "inline-flex min-h-11 w-fit items-center gap-1.5 rounded-(--radius-btn) bg-tint px-4 text-ui font-bold hover:bg-line",
-          invalid && "shadow-[inset_0_0_0_2px_var(--danger)]",
-        )}
-      >
-        <Upload aria-hidden="true" className="h-3.5 w-3.5" />
-        {status === "uploading" ? "Preparing…" : "Add images"}
-      </button>
+      {field.fromMedia ? null : (
+        <button
+          type="button"
+          onClick={() => inputRef.current?.click()}
+          className={cn(
+            "inline-flex min-h-11 w-fit items-center gap-1.5 rounded-(--radius-btn) bg-tint px-4 text-ui font-bold hover:bg-line",
+            invalid && "shadow-[inset_0_0_0_2px_var(--danger)]",
+          )}
+        >
+          <Upload aria-hidden="true" className="h-3.5 w-3.5" />
+          {status === "uploading" ? "Preparing…" : "Add images"}
+        </button>
+      )}
 
       <input
         ref={inputRef}
@@ -681,26 +687,23 @@ function GroupField({
       <legend className="px-1 text-ui font-semibold text-muted">{field.label}</legend>
 
       <div className="flex flex-col gap-4">
-        {(field.fields ?? []).map((child) => (
-          <Field
-            key={child.name}
-            field={child}
-            value={record[child.name]}
-            errors={nest(errors, child.name)}
-            suggestions={suggestions}
-            onChange={(next) => onChange({ ...record, [child.name]: next as Json })}
-            onUpload={(name, result) => {
-              // A certificate's file decides whether it is a PDF or an image, so the sibling
-              // "kind" field is filled in rather than asked about twice.
-              const siblingKind = (field.fields ?? []).find((sibling) => sibling.name === "kind");
-              if (name === "file" && siblingKind) {
-                onChange({ ...record, file: result.publicPath, kind: result.kind });
-              }
-              // A group inside a group may care too.
-              onUpload?.(name, result);
-            }}
-          />
-        ))}
+        <Fields
+          fields={field.fields ?? []}
+          record={record}
+          errors={errors}
+          suggestions={suggestions}
+          onChange={onChange}
+          onUpload={(name, result) => {
+            // A certificate's file decides whether it is a PDF or an image, so the sibling
+            // "kind" field is filled in rather than asked about twice.
+            const siblingKind = (field.fields ?? []).find((sibling) => sibling.name === "kind");
+            if (name === "file" && siblingKind) {
+              onChange({ ...record, file: result.publicPath, kind: result.kind });
+            }
+            // A group inside a group may care too.
+            onUpload?.(name, result);
+          }}
+        />
       </div>
 
       {field.optional ? (
@@ -714,6 +717,237 @@ function GroupField({
         </button>
       ) : null}
     </fieldset>
+  );
+}
+
+type Record_ = Record<string, Json>;
+
+/** The fields of a group or of one list entry. */
+function Fields({
+  fields,
+  record,
+  errors,
+  suggestions,
+  onChange,
+  onUpload,
+}: {
+  fields: readonly FieldSchema[];
+  record: Record_;
+  errors: Map<string, string[]>;
+  suggestions?: readonly string[];
+  onChange: (next: Record_) => void;
+  onUpload?: (fieldName: string, result: UploadResult) => void;
+}) {
+  const firstMedia = fields.find((child) => child.fromMedia);
+  return fields.map((child) => {
+    const value = record[child.name];
+    const empty = !Array.isArray(value) || value.length === 0;
+    return (
+      <Fragment key={child.name}>
+        {child === firstMedia ? (
+          <MediaPicker fields={fields} record={record} onChange={onChange} />
+        ) : null}
+        {child.fromMedia && empty ? null : (
+          <Field
+            field={child}
+            value={value}
+            errors={nest(errors, child.name)}
+            suggestions={suggestions}
+            onUpload={onUpload}
+            onChange={(next) => onChange({ ...record, [child.name]: next as Json })}
+          />
+        )}
+        {child.pickFrom ? (
+          <PicturePicker
+            pictures={child.pickFrom.flatMap((name) => picturesIn(record[name]))}
+            value={value}
+            onPick={(path) => onChange({ ...record, [child.name]: path })}
+          />
+        ) : null}
+      </Fragment>
+    );
+  });
+}
+
+/** The picture paths in a list of pictures, or in a list of records that each hold one. */
+const picturesIn = (value: Json | undefined): string[] =>
+  (Array.isArray(value) ? value : [])
+    .map((entry) => (typeof entry === "string" ? entry : (entry as Record_ | null)?.file))
+    .filter((path): path is string => typeof path === "string" && path !== "");
+
+function PicturePicker({
+  pictures,
+  value,
+  onPick,
+}: {
+  pictures: string[];
+  value: Json | undefined;
+  onPick: (path: string) => void;
+}) {
+  const { preview } = useUploads();
+  if (pictures.length === 0) return null;
+  return (
+    <div>
+      <p className="text-ui font-semibold text-muted">Choose the cover from this album:</p>
+      <ul className="mt-2 flex flex-wrap gap-2">
+        {pictures.map((path, index) => (
+          <li key={path}>
+            <button
+              type="button"
+              onClick={() => onPick(path)}
+              aria-label={`Use picture ${index + 1} as the cover`}
+              aria-pressed={path === value}
+              className={cn(
+                "block overflow-hidden rounded-lg border-3",
+                path === value ? "border-gold" : "border-transparent hover:border-line",
+              )}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={preview(path)} alt="" className="h-20 w-24 object-cover" />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** "last-slice_teaser.mp4" to "Last slice teaser". */
+function titleFrom(fileName: string): string {
+  const words = fileName
+    .replace(/\.[^.]+$/, "")
+    .replace(/[-_\s]+/g, " ")
+    .trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+const MEDIA: readonly { target: UploadTarget; field: string }[] = [
+  { target: "design-piece", field: "photos" },
+  { target: "design-video", field: "videos" },
+  { target: "design-file", field: "files" },
+];
+
+/** One box for everything: each file goes to the pictures, the videos or the files by its type. */
+function MediaPicker({
+  fields,
+  record,
+  onChange,
+}: {
+  fields: readonly FieldSchema[];
+  record: Record_;
+  onChange: (next: Record_) => void;
+}) {
+  const { add } = useUploads();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [over, setOver] = useState(false);
+  const [problems, setProblems] = useState<string[]>([]);
+
+  // Files take a moment to prepare, and the form may have been typed in meanwhile.
+  const latest = useRef({ record, onChange });
+  useEffect(() => {
+    latest.current = { record, onChange };
+  });
+
+  const listOf = (from: Record_, name: string) =>
+    Array.isArray(from[name]) ? (from[name] as Json[]) : [];
+
+  async function sort(chosen: File[]) {
+    setBusy(true);
+    const failed: string[] = [];
+    const added: Record<string, Json[]> = {};
+    for (const file of chosen) {
+      const extension = file.name.slice(file.name.lastIndexOf(".")).toLowerCase();
+      const place = MEDIA.find(({ target }) => uploadExtensions[target].includes(extension));
+      try {
+        if (!place) {
+          const allowed = MEDIA.flatMap(({ target }) => uploadExtensions[target]);
+          throw new Error(`This type does not work here. Use ${allowed.join(", ")}.`);
+        }
+        const { publicPath } = await add(file, place.target);
+        (added[place.field] ??= []).push(
+          place.field === "photos" ? publicPath : { title: titleFrom(file.name), file: publicPath },
+        );
+      } catch (error) {
+        failed.push(`${file.name}: ${(error as Error).message}`);
+      }
+    }
+    const now = latest.current;
+    const next = { ...now.record };
+    for (const [name, entries] of Object.entries(added)) {
+      next[name] = [...listOf(now.record, name), ...entries];
+    }
+    if (Object.keys(added).length > 0) now.onChange(next);
+    setProblems(failed);
+    setBusy(false);
+  }
+
+  function addBlank(name: string, extra: Record_ = {}) {
+    const inner = fields.find((child) => child.name === name)?.fields ?? [];
+    onChange({ ...record, [name]: [...listOf(record, name), { ...blankRecord(inner), ...extra }] });
+  }
+
+  const quiet = "min-h-11 font-bold text-link hover:underline";
+  return (
+    <div
+      onDragOver={(event) => {
+        event.preventDefault();
+        setOver(true);
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(event) => {
+        event.preventDefault();
+        setOver(false);
+        const dropped = Array.from(event.dataTransfer.files);
+        if (dropped.length > 0 && !busy) void sort(dropped);
+      }}
+      className={cn(
+        "rounded-(--radius-card) border-2 border-dashed p-5",
+        over ? "border-link bg-tint" : "border-field",
+      )}
+    >
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => inputRef.current?.click()}
+        className="inline-flex min-h-12 items-center gap-2 rounded-(--radius-btn) bg-navy px-5 font-bold text-white hover:brightness-125 disabled:opacity-60"
+      >
+        <Upload aria-hidden="true" className="h-4 w-4" />
+        {busy ? "Preparing…" : "Add media"}
+      </button>
+      <p className="mt-3 text-ui text-muted">
+        Choose pictures, videos and files together, or drop them here. Each one is put in its own
+        part. Pictures up to 12 MB; videos (MP4, WebM), PDF, PowerPoint and Word up to 25 MB.
+      </p>
+      <div className="mt-1 flex flex-wrap gap-x-6 text-ui">
+        <button type="button" className={quiet} onClick={() => addBlank("videos", { link: "" })}>
+          Add a YouTube link
+        </button>
+        <button type="button" className={quiet} onClick={() => addBlank("pieces")}>
+          Add a picture with a title
+        </button>
+      </div>
+      <input
+        ref={inputRef}
+        type="file"
+        multiple
+        hidden
+        aria-label="Media files"
+        accept={MEDIA.flatMap(({ target }) => uploadExtensions[target]).join(",")}
+        onChange={(event) => {
+          const chosen = Array.from(event.target.files ?? []);
+          event.target.value = "";
+          if (chosen.length > 0) void sort(chosen);
+        }}
+      />
+      {problems.length > 0 ? (
+        <ul role="alert" className="mt-2 text-ui font-semibold text-danger">
+          {problems.map((problem) => (
+            <li key={problem}>{problem}</li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
   );
 }
 
@@ -775,20 +1009,13 @@ function ListField({
           </legend>
 
           <Fold on={field.folds === true} title={entry.title} invalid={hasErrors(errors, index)}>
-            {(field.fields ?? []).map((child) => (
-              <Field
-                key={child.name}
-                field={child}
-                value={entry[child.name]}
-                errors={nest(errors, `${index}.${child.name}`)}
-                onUpload={onUpload}
-                onChange={(next) => {
-                  const copy = [...entries];
-                  copy[index] = { ...entry, [child.name]: next as Json };
-                  onChange(copy);
-                }}
-              />
-            ))}
+            <Fields
+              fields={field.fields ?? []}
+              record={entry}
+              errors={nest(errors, String(index))}
+              onChange={(next) => onChange(entries.map((other, i) => (i === index ? next : other)))}
+              onUpload={onUpload}
+            />
           </Fold>
 
           <div className="mt-4 flex items-center gap-4 text-ui font-semibold text-muted">
@@ -822,14 +1049,16 @@ function ListField({
         </fieldset>
       ))}
 
-      <button
-        type="button"
-        onClick={() => onChange([...entries, blankRecord(field.fields ?? [])])}
-        className="inline-flex min-h-11 w-fit items-center gap-1.5 rounded-(--radius-btn) bg-tint px-4 text-ui font-bold hover:bg-line"
-      >
-        <Plus aria-hidden="true" className="h-3.5 w-3.5" />
-        Add {field.label.toLowerCase().replace(/s$/, "")}
-      </button>
+      {field.fromMedia ? null : (
+        <button
+          type="button"
+          onClick={() => onChange([...entries, blankRecord(field.fields ?? [])])}
+          className="inline-flex min-h-11 w-fit items-center gap-1.5 rounded-(--radius-btn) bg-tint px-4 text-ui font-bold hover:bg-line"
+        >
+          <Plus aria-hidden="true" className="h-3.5 w-3.5" />
+          Add {field.label.toLowerCase().replace(/s$/, "")}
+        </button>
+      )}
     </div>
   );
 }

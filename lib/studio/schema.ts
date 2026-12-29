@@ -68,6 +68,10 @@ export type Field = {
   upload?: UploadTarget;
   /** `group` and `list` only. */
   fields?: readonly Field[];
+  /** Filled by the one "add media" box above it, so it has no add button and hides while empty. */
+  fromMedia?: boolean;
+  /** `image` only: also offer the pictures already in these sibling fields. */
+  pickFrom?: readonly string[];
   /** `list` only: entries are long, so each one folds away under its title. */
   folds?: boolean;
   /** `list` only: each entry needs at least one of these fields. */
@@ -138,6 +142,7 @@ function videoFields(upload: UploadTarget, poster: UploadTarget): readonly Field
 const GALLERY_FIELDS: readonly Field[] = [
   {
     name: "photos",
+    fromMedia: true,
     label: "Pictures",
     kind: "images",
     upload: "design-piece",
@@ -145,6 +150,7 @@ const GALLERY_FIELDS: readonly Field[] = [
   },
   {
     name: "videos",
+    fromMedia: true,
     label: "Videos",
     kind: "list",
     help: "Each one needs a link or a file. A YouTube link is best for anything longer than a minute.",
@@ -153,6 +159,7 @@ const GALLERY_FIELDS: readonly Field[] = [
   },
   {
     name: "files",
+    fromMedia: true,
     label: "Files",
     kind: "list",
     help: "Presentations, brochures, booklets. A PDF opens on the page; PowerPoint and Word files are downloaded.",
@@ -178,6 +185,7 @@ const GALLERY_FIELDS: readonly Field[] = [
   },
   {
     name: "pieces",
+    fromMedia: true,
     label: "Pictures with a title",
     kind: "list",
     fields: [
@@ -942,19 +950,20 @@ const rooms: Collection = {
           fields: [
             { name: "title", label: "Title", kind: "text", required: true },
             {
-              name: "cover",
-              label: "Cover picture",
-              kind: "image",
-              upload: "design-piece",
-              help: "Optional. Without one, the card shows the album's first picture.",
-            },
-            {
               name: "text",
               label: "Description",
               kind: "textarea",
               help: "Optional. One or two sentences about it.",
             },
             ...GALLERY_FIELDS,
+            {
+              name: "cover",
+              label: "Cover picture",
+              kind: "image",
+              upload: "design-piece",
+              pickFrom: ["photos", "pieces"],
+              help: "Optional. Choose one of the album's pictures or upload another. Without one, the card shows the first picture.",
+            },
           ],
         },
         ...GALLERY_FIELDS,
