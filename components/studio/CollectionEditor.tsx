@@ -186,11 +186,16 @@ export function CollectionEditor({
                           index + 1,
                         );
                       }}
-                      onDelete={() =>
-                        replaceAll(
-                          records.filter((_, i) => i !== index),
-                          index < selected ? selected - 1 : selected,
-                        )
+                      // The site's own sections can be hidden but not deleted: one wrong press here
+                      // once took every project off the home page.
+                      onDelete={
+                        collection.name === "sections" && entry.kind !== "custom"
+                          ? undefined
+                          : () =>
+                              replaceAll(
+                                records.filter((_, i) => i !== index),
+                                index < selected ? selected - 1 : selected,
+                              )
                       }
                     />
                   </li>
@@ -257,7 +262,8 @@ function RecordRow({
   onSelect: () => void;
   onMove: (step: number) => void;
   onDuplicate: () => void;
-  onDelete: () => void;
+  /** Left out for a record that must stay. */
+  onDelete?: () => void;
   /** Left out for a collection that has no "hidden" field. */
   onToggleHidden?: () => void;
 }) {
@@ -269,7 +275,7 @@ function RecordRow({
     .filter((value): value is string => typeof value === "string" && value !== "")
     .join(" · ");
 
-  if (confirming) {
+  if (confirming && onDelete) {
     return (
       <div className="flex items-center gap-2 rounded-lg border border-danger px-2 py-1.5">
         <p className="min-w-0 flex-1 truncate text-ui font-semibold">Delete “{title}”?</p>
@@ -341,9 +347,11 @@ function RecordRow({
       <RowButton label={`Duplicate ${title}`} onClick={onDuplicate}>
         <Copy aria-hidden="true" className="h-3.5 w-3.5" />
       </RowButton>
-      <RowButton label={`Delete ${title}`} onClick={() => setConfirming(true)}>
-        <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
-      </RowButton>
+      {onDelete ? (
+        <RowButton label={`Delete ${title}`} onClick={() => setConfirming(true)}>
+          <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
+        </RowButton>
+      ) : null}
     </div>
   );
 }

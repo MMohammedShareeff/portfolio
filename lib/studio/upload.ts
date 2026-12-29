@@ -1,9 +1,15 @@
-import { MAX_UPLOAD_BYTES, uploadExtensions, uploadFolders, type UploadTarget } from "./schema";
+import {
+  MAX_UPLOAD_BYTES,
+  MAX_VIDEO_BYTES,
+  uploadExtensions,
+  uploadFolders,
+  type UploadTarget,
+} from "./schema";
 
 /** Wide enough for a full-screen photo on a sharp display, small enough to load on a phone. */
 const MAX_WIDTH = 1600;
 
-export type PreparedUpload = { path: string; blob: Blob; kind: "pdf" | "image" };
+export type PreparedUpload = { path: string; blob: Blob; kind: "pdf" | "image" | "video" };
 
 /**
  * Checks a chosen file and gets it ready to publish. Photos are scaled down and turned into WebP
@@ -19,9 +25,11 @@ export async function prepareUpload(file: File, target: UploadTarget): Promise<P
     throw new Error(`${extension || "That file"} does not work here. Use ${allowed.join(", ")}.`);
   }
   if (file.size === 0) throw new Error("That file is empty.");
-  if (file.size > MAX_UPLOAD_BYTES) {
+  const video = extension === ".mp4" || extension === ".webm";
+  const limit = video ? MAX_VIDEO_BYTES : MAX_UPLOAD_BYTES;
+  if (file.size > limit) {
     throw new Error(
-      `That file is ${(file.size / 1048576).toFixed(1)} MB. The limit is ${MAX_UPLOAD_BYTES / 1048576} MB.`,
+      `That file is ${(file.size / 1048576).toFixed(1)} MB. The limit is ${limit / 1048576} MB.${video ? " Put it on YouTube and paste the link instead." : ""}`,
     );
   }
 
@@ -37,6 +45,10 @@ export async function prepareUpload(file: File, target: UploadTarget): Promise<P
     // A CV keeps its own name, because that is the name it is downloaded under.
     const name = target === "cv" ? stem || "CV" : unique(stem);
     return { path: `/${folder}/${name}.pdf`, blob: file, kind: "pdf" };
+  }
+
+  if (video) {
+    return { path: `/${folder}/${unique(stem)}${extension}`, blob: file, kind: "video" };
   }
 
   const { blob, suffix } = await shrink(file, extension);

@@ -65,6 +65,7 @@ function Drawing({ collection, record }: { collection: string; record: Record_ }
       plays: list(record.plays),
       learned: [],
       gallery: [],
+      videos: [],
     };
     return <ProjectRow project={project} preview />;
   }

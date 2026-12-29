@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { Split } from "@/components/ui/Split";
 import { TextLink } from "@/components/ui/TextLink";
+import { VideoGrid } from "@/components/ui/VideoGrid";
 import { platforms } from "@/content/platforms";
 import type { Room } from "@/content/rooms";
 import { cn } from "@/lib/cn";
@@ -15,6 +16,14 @@ export function RoomExtras({ room }: { room: Room }) {
       {room.chess ? <Chess {...room.chess} /> : null}
       {room.puzzles && room.puzzles.kinds.length + room.puzzles.bests.length > 0 ? (
         <Puzzles {...room.puzzles} />
+      ) : null}
+      {room.design && room.design.videos.length > 0 ? (
+        <section aria-labelledby="videos" className="wrap pt-18 last:pb-18">
+          <h2 id="videos" className="font-display text-h2 font-bold">
+            Videos
+          </h2>
+          <VideoGrid videos={room.design.videos} />
+        </section>
       ) : null}
       {room.design && room.design.pieces.length > 0 ? <Gallery {...room.design} /> : null}
     </>
@@ -171,8 +180,11 @@ function Puzzles({ kinds, bests }: NonNullable<Room["puzzles"]>) {
 
 function Gallery({ pieces }: NonNullable<Room["design"]>) {
   return (
-    <section aria-label="Gallery" className="wrap py-18">
-      <ul className="gap-6 sm:columns-2 lg:columns-3">
+    <section aria-labelledby="gallery" className="wrap py-18">
+      <h2 id="gallery" className="font-display text-h2 font-bold">
+        Pictures
+      </h2>
+      <ul className="mt-8 gap-6 sm:columns-2 lg:columns-3">
         {pieces.map((piece) => (
           <li key={piece.file} className="mb-6 break-inside-avoid">
             <a
@@ -181,15 +193,17 @@ function Gallery({ pieces }: NonNullable<Room["design"]>) {
             >
               <Image
                 src={piece.file}
-                alt={`${piece.title}, open full size`}
+                alt={`${piece.title || "Design"}, open full size`}
                 width={1200}
                 height={1500}
                 className="h-auto w-full"
               />
-              <span className="block px-5 py-4">
-                <span className="block font-bold">{piece.title}</span>
-                <span className="text-ui text-muted">{piece.kind}</span>
-              </span>
+              {piece.title ? (
+                <span className="block px-5 py-4">
+                  <span className="block font-bold">{piece.title}</span>
+                  <span className="text-ui text-muted">{piece.kind}</span>
+                </span>
+              ) : null}
             </a>
           </li>
         ))}

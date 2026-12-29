@@ -169,6 +169,15 @@ function validateField(field: Field, value: Json | undefined, prefix: string): V
           return;
         }
         errors.push(...validateFields(field.fields ?? [], entry, `${path}.${index}`));
+        if (field.oneOf && field.oneOf.every((name) => isBlank(entry[name]))) {
+          const names = (field.fields ?? [])
+            .filter((child) => field.oneOf!.includes(child.name))
+            .map((child) => child.label.replace(/^Or /, ""));
+          errors.push({
+            path: `${path}.${index}.${field.oneOf[0]}`,
+            message: `Add one of these: ${names.join(", ")}.`,
+          });
+        }
       });
       break;
     }

@@ -1,6 +1,7 @@
 // The hobby rooms live in content/data/rooms.json and are changed in the editor.
 import data from "../data/rooms.json";
 import { asset } from "@/lib/asset";
+import { withAssets, type Video } from "@/lib/video";
 
 /** A dot on the formation board. `x` and `y` are percentages of the pitch, 0 to 100. */
 export type FormationPlayer = {
@@ -82,6 +83,7 @@ export type Room = {
   /** The Design room's twist: the gallery, which opens in the document viewer. */
   design?: {
     pieces: DesignPiece[];
+    videos: Video[];
   };
 };
 
@@ -89,7 +91,7 @@ type RoomRecord = Omit<Room, "football" | "chess" | "puzzles" | "design"> & {
   football?: Partial<NonNullable<Room["football"]>>;
   chess?: Partial<NonNullable<Room["chess"]>>;
   puzzles?: Partial<NonNullable<Room["puzzles"]>>;
-  design?: Partial<NonNullable<Room["design"]>>;
+  design?: Partial<NonNullable<Room["design"]>> & { photos?: string[] };
 };
 
 export const rooms: Room[] = (data as RoomRecord[])
@@ -108,6 +110,11 @@ export const rooms: Room[] = (data as RoomRecord[])
       bests: room.puzzles.bests ?? [],
     },
     design: room.design && {
-      pieces: (room.design.pieces ?? []).map((piece) => ({ ...piece, file: asset(piece.file) })),
+      videos: (room.design.videos ?? []).map(withAssets),
+      pieces: [
+        ...(room.design.pieces ?? []),
+        // Pictures added many at a time have no title of their own.
+        ...(room.design.photos ?? []).map((file) => ({ file, title: "", kind: "" })),
+      ].map((piece) => ({ ...piece, file: asset(piece.file) })),
     },
   }));

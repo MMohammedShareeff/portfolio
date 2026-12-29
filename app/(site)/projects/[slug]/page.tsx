@@ -7,6 +7,7 @@ import { projectHref } from "@/components/projects/ProjectCards";
 import { Button } from "@/components/ui/Button";
 import { Split } from "@/components/ui/Split";
 import { TextLink } from "@/components/ui/TextLink";
+import { VideoGrid } from "@/components/ui/VideoGrid";
 import { projectBySlug, projects, type Project } from "@/content/projects";
 import { projectGallery } from "@/lib/documents";
 import { NONE, orNone, pageMeta } from "@/lib/pageMeta";
@@ -112,6 +113,15 @@ export default async function ProjectPage({ params }: Props) {
               ))}
             </ul>
           </Split>
+        </section>
+      ) : null}
+
+      {project.videos.length > 0 ? (
+        <section aria-labelledby="videos" className="wrap py-22">
+          <h2 id="videos" className="font-display text-h2 font-bold">
+            Videos
+          </h2>
+          <VideoGrid videos={project.videos} />
         </section>
       ) : null}
 

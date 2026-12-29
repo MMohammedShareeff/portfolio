@@ -49,6 +49,8 @@ export type UploadTarget =
   | "post-cover"
   | "section-image"
   | "design-piece"
+  | "project-video"
+  | "design-video"
   | "profile-photo"
   | "cv";
 
@@ -65,6 +67,8 @@ export type Field = {
   upload?: UploadTarget;
   /** `group` and `list` only. */
   fields?: readonly Field[];
+  /** `list` only: each entry needs at least one of these fields. */
+  oneOf?: readonly string[];
   /** `group` only: the whole object may be absent, e.g. a moment with no certificate. */
   optional?: boolean;
   /** `select` only: friendlier names for options that are short codes. */
@@ -100,6 +104,33 @@ export type Collection = {
 };
 
 /** Every collection of cards has this, so something can be drafted, or rested, without deleting it. */
+/** A video, by link or as a file. Used by projects and by the design gallery. */
+function videoFields(upload: UploadTarget, poster: UploadTarget): readonly Field[] {
+  return [
+    { name: "title", label: "Title", kind: "text", required: true },
+    {
+      name: "link",
+      label: "YouTube or Vimeo link",
+      kind: "url",
+      placeholder: "https://www.youtube.com/watch?v=",
+    },
+    {
+      name: "file",
+      label: "Or a video file",
+      kind: "file",
+      upload,
+      help: "MP4 or WebM, up to 25 MB.",
+    },
+    {
+      name: "poster",
+      label: "Cover picture",
+      kind: "image",
+      upload: poster,
+      help: "Optional. YouTube videos already have one.",
+    },
+  ];
+}
+
 const HIDDEN: Field = {
   name: "hidden",
   label: "Hide from the site",
@@ -352,6 +383,14 @@ const projects: Collection = {
       kind: "images",
       upload: "project-cover",
       help: "Screenshots, opened full size in the document viewer.",
+    },
+    {
+      name: "videos",
+      label: "Videos",
+      kind: "list",
+      help: "Each one needs a link or a file. A YouTube link is best for anything longer than a minute.",
+      oneOf: ["link", "file"],
+      fields: videoFields("project-video", "project-cover"),
     },
     HIDDEN,
   ],
@@ -838,8 +877,23 @@ const rooms: Collection = {
       optional: true,
       fields: [
         {
+          name: "photos",
+          label: "Pictures",
+          kind: "images",
+          upload: "design-piece",
+          help: "Choose as many as you like at once. They need no titles.",
+        },
+        {
+          name: "videos",
+          label: "Videos",
+          kind: "list",
+          help: "Each one needs a link or a file. A YouTube link is best for anything longer than a minute.",
+          oneOf: ["link", "file"],
+          fields: videoFields("design-video", "design-piece"),
+        },
+        {
           name: "pieces",
-          label: "Pieces",
+          label: "Pictures with a title",
           kind: "list",
           fields: [
             { name: "title", label: "Title", kind: "text", required: true },
@@ -877,9 +931,13 @@ export const uploadFolders: Record<UploadTarget, string> = {
   "post-cover": "images/posts",
   "section-image": "images/sections",
   "design-piece": "images/design",
+  "project-video": "videos/projects",
+  "design-video": "videos/design",
   "profile-photo": "images",
   cv: "cv",
 };
+
+const VIDEO = [".mp4", ".webm"];
 
 export const uploadExtensions: Record<UploadTarget, readonly string[]> = {
   certificate: [".pdf", ".png", ".jpg", ".jpeg", ".webp", ".avif"],
@@ -888,9 +946,14 @@ export const uploadExtensions: Record<UploadTarget, readonly string[]> = {
   "post-cover": [".png", ".jpg", ".jpeg", ".webp", ".avif"],
   "section-image": [".png", ".jpg", ".jpeg", ".webp", ".avif"],
   "design-piece": [".png", ".jpg", ".jpeg", ".webp", ".avif"],
+  "project-video": VIDEO,
+  "design-video": VIDEO,
   "profile-photo": [".png", ".jpg", ".jpeg", ".webp", ".avif"],
   cv: [".pdf", ".png", ".jpg", ".jpeg", ".webp", ".avif"],
 };
 
 /** 12 MB. A certificate scan or a CV has no business being larger. */
 export const MAX_UPLOAD_BYTES = 12 * 1024 * 1024;
+
+/** 25 MB. The file is sent in one request and stays in the repository for good. */
+export const MAX_VIDEO_BYTES = 25 * 1024 * 1024;

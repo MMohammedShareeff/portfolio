@@ -142,11 +142,11 @@ export const designDocuments: ViewerDocument[] = rooms
   .map((piece) => ({
     hash: designHashFor(piece.file),
     kind: "image" as const,
-    title: piece.title,
-    meta: `${piece.kind} `,
+    title: piece.title || "Design",
+    meta: piece.kind,
     file: piece.file,
     thumb: piece.file,
-    downloadName: fileNameFor(piece.title, piece.file),
+    downloadName: fileNameFor(piece.title || "design", piece.file),
   }));
 
 /**

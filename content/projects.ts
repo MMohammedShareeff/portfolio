@@ -3,6 +3,7 @@
 // fields and grow its case study later, and the page leaves out whatever is not written yet.
 import data from "./data/projects.json";
 import { asset } from "@/lib/asset";
+import { withAssets, type Video } from "@/lib/video";
 
 /** One step of "The approach", or one of the three "What it does". */
 export type ProjectStep = {
@@ -36,10 +37,11 @@ export type Project = {
   learned: string[];
   /** Screenshots, opened full size in the document viewer. */
   gallery: string[];
+  videos: Video[];
   hidden?: boolean;
 };
 
-type Lists = "results" | "problem" | "plan" | "plays" | "learned" | "gallery";
+type Lists = "results" | "problem" | "plan" | "plays" | "learned" | "gallery" | "videos";
 
 export const projects: Project[] = (data as (Omit<Project, Lists> & Partial<Project>)[])
   .filter((project) => !project.hidden)
@@ -52,6 +54,7 @@ export const projects: Project[] = (data as (Omit<Project, Lists> & Partial<Proj
     plays: project.plays ?? [],
     learned: project.learned ?? [],
     gallery: (project.gallery ?? []).map(asset),
+    videos: (project.videos ?? []).map(withAssets),
   }));
 
 export function projectBySlug(slug: string): Project | undefined {
