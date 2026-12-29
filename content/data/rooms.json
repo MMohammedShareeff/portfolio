@@ -122,7 +122,7 @@
       "albums": [
         {
           "title": "The Last Slice",
-          "cover": "/images/design/stickers-my90d9h4kp.webp",
+          "cover": "/images/design/title-screen-my91smhljk.webp",
           "text": "The teaser, icon and stickers for my game.",
           "photos": [
             "/images/design/stickers-my90d9h4kp.webp",
@@ -178,6 +178,29 @@
               "file": "/files/design/file-my90e2r2y.pdf",
               "kind": "visual identity ",
               "cover": "/images/design/screenshot-2026-12-29-195922-my90gsy6hg.webp"
+            }
+          ],
+          "pieces": []
+        },
+        {
+          "title": "I fix store",
+          "photos": [
+            "/images/design/i-fix-store-my924dd29y.webp"
+          ],
+          "videos": [],
+          "files": [
+            {
+              "title": "IFix Store إثبات عمل",
+              "file": "/files/design/ifix-store-my91xbu8x4.pdf",
+              "kind": "document"
+            },
+            {
+              "title": "IFix Store Card Back",
+              "file": "/files/design/ifix-store-card-back-my91ymafpu.pdf"
+            },
+            {
+              "title": "IFix Store Card Front",
+              "file": "/files/design/ifix-store-card-front-my91ymak69.pdf"
             }
           ],
           "pieces": []
