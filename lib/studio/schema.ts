@@ -51,6 +51,7 @@ export type UploadTarget =
   | "design-piece"
   | "project-video"
   | "design-video"
+  | "design-file"
   | "profile-photo"
   | "cv";
 
@@ -892,6 +893,31 @@ const rooms: Collection = {
           fields: videoFields("design-video", "design-piece"),
         },
         {
+          name: "files",
+          label: "Files",
+          kind: "list",
+          help: "Presentations, brochures, booklets. A PDF opens on the page; PowerPoint and Word files are downloaded.",
+          fields: [
+            { name: "title", label: "Title", kind: "text", required: true },
+            { name: "kind", label: "Kind", kind: "text", placeholder: "Presentation" },
+            {
+              name: "file",
+              label: "File",
+              kind: "file",
+              required: true,
+              upload: "design-file",
+              help: "PDF, PowerPoint or Word, up to 25 MB.",
+            },
+            {
+              name: "cover",
+              label: "Cover picture",
+              kind: "image",
+              upload: "design-piece",
+              help: "Optional. A picture of the first page looks best.",
+            },
+          ],
+        },
+        {
           name: "pieces",
           label: "Pictures with a title",
           kind: "list",
@@ -933,6 +959,7 @@ export const uploadFolders: Record<UploadTarget, string> = {
   "design-piece": "images/design",
   "project-video": "videos/projects",
   "design-video": "videos/design",
+  "design-file": "files/design",
   "profile-photo": "images",
   cv: "cv",
 };
@@ -948,6 +975,7 @@ export const uploadExtensions: Record<UploadTarget, readonly string[]> = {
   "design-piece": [".png", ".jpg", ".jpeg", ".webp", ".avif"],
   "project-video": VIDEO,
   "design-video": VIDEO,
+  "design-file": [".pdf", ".pptx", ".docx"],
   "profile-photo": [".png", ".jpg", ".jpeg", ".webp", ".avif"],
   cv: [".pdf", ".png", ".jpg", ".jpeg", ".webp", ".avif"],
 };
@@ -955,5 +983,5 @@ export const uploadExtensions: Record<UploadTarget, readonly string[]> = {
 /** 12 MB. A certificate scan or a CV has no business being larger. */
 export const MAX_UPLOAD_BYTES = 12 * 1024 * 1024;
 
-/** 25 MB. The file is sent in one request and stays in the repository for good. */
-export const MAX_VIDEO_BYTES = 25 * 1024 * 1024;
+/** 25 MB, for videos and design files. Each is sent in one request and stays in the repository. */
+export const MAX_LARGE_BYTES = 25 * 1024 * 1024;

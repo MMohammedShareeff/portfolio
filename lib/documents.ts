@@ -137,7 +137,7 @@ export function designHashFor(file: string): string {
  * The Design room's gallery (T-064). CLAUDE.md's "where documents open from" table routes it to the
  * same viewer in image mode, so the room needs no lightbox of its own.
  */
-export const designDocuments: ViewerDocument[] = rooms
+const designPictures: ViewerDocument[] = rooms
   .flatMap((room) => room.design?.pieces ?? [])
   .map((piece) => ({
     hash: designHashFor(piece.file),
@@ -147,6 +147,22 @@ export const designDocuments: ViewerDocument[] = rooms
     file: piece.file,
     thumb: piece.file,
     downloadName: fileNameFor(piece.title || "design", piece.file),
+  }));
+
+export const isPdf = (file: string) => file.toLowerCase().endsWith(".pdf");
+
+/** The design gallery's PDFs. Other files have no viewer, so they are plain downloads. */
+const designPdfs: ViewerDocument[] = rooms
+  .flatMap((room) => room.design?.files ?? [])
+  .filter((entry) => isPdf(entry.file))
+  .map((entry) => ({
+    hash: designHashFor(entry.file),
+    kind: "pdf" as const,
+    title: entry.title,
+    meta: entry.kind || "PDF",
+    file: entry.file,
+    thumb: entry.cover,
+    downloadName: fileNameFor(entry.title, entry.file),
   }));
 
 /**
@@ -194,8 +210,11 @@ export function galleryForRoute(route: HashRoute): ViewerGallery | null {
         return { id: "moment-photos", documents: momentPhotoDocuments, index: moment };
       }
 
-      const design = designDocuments.findIndex((doc) => doc.hash === hash);
-      if (design !== -1) return { id: "design", documents: designDocuments, index: design };
+      const picture = designPictures.findIndex((doc) => doc.hash === hash);
+      if (picture !== -1) return { id: "design", documents: designPictures, index: picture };
+
+      const pdf = designPdfs.findIndex((doc) => doc.hash === hash);
+      if (pdf !== -1) return { id: "design-files", documents: designPdfs, index: pdf };
 
       return projectPhoto(route.id);
     }

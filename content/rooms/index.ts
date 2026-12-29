@@ -48,6 +48,9 @@ export type DesignPiece = {
   kind: string;
 };
 
+/** A document in the design gallery, such as a presentation. */
+export type DesignFile = { title: string; kind?: string; file: string; cover?: string };
+
 export type Room = {
   id: string;
   title: string;
@@ -84,6 +87,7 @@ export type Room = {
   design?: {
     pieces: DesignPiece[];
     videos: Video[];
+    files: DesignFile[];
   };
 };
 
@@ -111,6 +115,11 @@ export const rooms: Room[] = (data as RoomRecord[])
     },
     design: room.design && {
       videos: (room.design.videos ?? []).map(withAssets),
+      files: (room.design.files ?? []).map((entry) => ({
+        ...entry,
+        file: asset(entry.file),
+        cover: entry.cover ? asset(entry.cover) : undefined,
+      })),
       pieces: [
         ...(room.design.pieces ?? []),
         // Pictures added many at a time have no title of their own.

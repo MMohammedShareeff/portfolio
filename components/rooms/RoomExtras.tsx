@@ -1,11 +1,12 @@
 import Image from "next/image";
+import { FileText } from "lucide-react";
 import { Split } from "@/components/ui/Split";
 import { TextLink } from "@/components/ui/TextLink";
 import { VideoGrid } from "@/components/ui/VideoGrid";
 import { platforms } from "@/content/platforms";
 import type { Room } from "@/content/rooms";
 import { cn } from "@/lib/cn";
-import { designHashFor } from "@/lib/documents";
+import { designHashFor, isPdf } from "@/lib/documents";
 import { dayOf, readStats } from "@/lib/stats/read";
 
 /** Whatever a room has beyond its introduction. Each part appears only once it has been filled in. */
@@ -26,6 +27,7 @@ export function RoomExtras({ room }: { room: Room }) {
         </section>
       ) : null}
       {room.design && room.design.pieces.length > 0 ? <Gallery {...room.design} /> : null}
+      {room.design && room.design.files.length > 0 ? <Files {...room.design} /> : null}
     </>
   );
 }
@@ -207,6 +209,55 @@ function Gallery({ pieces }: NonNullable<Room["design"]>) {
             </a>
           </li>
         ))}
+      </ul>
+    </section>
+  );
+}
+
+/** Presentations and other documents. A PDF opens in the viewer; anything else is a download. */
+function Files({ files }: NonNullable<Room["design"]>) {
+  return (
+    <section aria-labelledby="files" className="wrap py-18">
+      <h2 id="files" className="font-display text-h2 font-bold">
+        Files
+      </h2>
+      <ul className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {files.map((entry) => {
+          const pdf = isPdf(entry.file);
+          const type = entry.file.slice(entry.file.lastIndexOf(".") + 1).toUpperCase();
+          return (
+            <li key={entry.file}>
+              <a
+                href={pdf ? designHashFor(entry.file) : entry.file}
+                download={pdf ? undefined : ""}
+                className="lift flex h-full flex-col overflow-hidden rounded-(--radius-card) bg-surface"
+              >
+                {entry.cover ? (
+                  <Image
+                    src={entry.cover}
+                    alt=""
+                    width={800}
+                    height={600}
+                    className="aspect-[4/3] w-full object-cover object-top"
+                  />
+                ) : (
+                  <span className="flex aspect-[4/3] items-center justify-center bg-board text-gold">
+                    <FileText aria-hidden="true" className="h-14 w-14" strokeWidth={1.5} />
+                  </span>
+                )}
+                <span className="flex flex-1 flex-col px-5 py-4">
+                  <span className="font-bold">{entry.title}</span>
+                  <span className="text-ui text-muted">
+                    {[entry.kind, type].filter(Boolean).join(", ")}
+                  </span>
+                  <span className="mt-auto pt-3 font-bold text-link">
+                    {pdf ? "Open" : "Download"}
+                  </span>
+                </span>
+              </a>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );
